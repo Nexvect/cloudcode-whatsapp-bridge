@@ -1,0 +1,185 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+
+import { Button, FormError, SelectField, TextField } from "@/components/ui/form";
+import { Loading, PageHeader } from "@/components/ui/page";
+import {
+  useContactMutations,
+  useCustomFields,
+  useTags,
+  type CustomField,
+} from "@/features/contacts/api";
+import { ContactsNav, EmptyState, TagChip } from "@/features/contacts/shared";
+import { RequirePermission } from "@/features/settings/require-permission";
+import { useAuth } from "@/lib/auth/auth-provider";
+
+export function TagsAndFields() {
+  return (
+    <RequirePermission permission="contacts.read" what="contacts">
+      {(organizationId) => <Settings organizationId={organizationId} />}
+    </RequirePermission>
+  );
+}
+
+function Settings({ organizationId }: { organizationId: string }) {
+  const { can } = useAuth();
+  const canManage = can("contacts.manage");
+  return (
+    <div className="max-w-4xl space-y-6">
+      <PageHeader title="Contacts" />
+      <ContactsNav current="/contacts/fields/" />
+      <TagList organizationId={organizationId} canManage={canManage} />
+      <FieldList organizationId={organizationId} canManage={canManage} />
+    </div>
+  );
+}
+
+function TagList({ organizationId, canManage }: { organizationId: string; canManage: boolean }) {
+  const tags = useTags(organizationId);
+  const { createTag, deleteTag } = useContactMutations(organizationId);
+  const [name, setName] = useState("");
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    createTag.mutate({ name: name.trim() }, { onSuccess: () => setName("") });
+  };
+
+  return (
+    <section aria-label="Tags" className="space-y-3 rounded border border-gray-200 p-4">
+      <h2 className="font-medium">Tags</h2>
+      {tags.isPending ? (
+        <Loading />
+      ) : tags.data?.length === 0 ? (
+        <EmptyState>No tags yet.</EmptyState>
+      ) : (
+        <ul className="space-y-1 text-sm">
+          {tags.data?.map((tag) => (
+            <li key={tag.id} className="flex items-center gap-3">
+              <TagChip tag={tag} />
+              {canManage ? (
+                <Button
+                  variant="danger"
+                  onClick={() => {
+                    if (window.confirm(`Delete the tag "${tag.name}" from every contact?`)) {
+                      deleteTag.mutate(tag.id);
+                    }
+                  }}
+                >
+                  Delete
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canManage ? (
+        <form onSubmit={onSubmit} className="flex items-end gap-3">
+          <TextField
+            label="New tag"
+            required
+            maxLength={64}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <Button type="submit" busy={createTag.isPending}>
+            Add tag
+          </Button>
+        </form>
+      ) : null}
+      <FormError error={createTag.error ?? deleteTag.error ?? tags.error} />
+    </section>
+  );
+}
+
+const TYPE_LABELS: Record<CustomField["field_type"], string> = {
+  text: "Text",
+  number: "Number",
+  date: "Date",
+  boolean: "Yes or no",
+};
+
+function FieldList({ organizationId, canManage }: { organizationId: string; canManage: boolean }) {
+  const fields = useCustomFields(organizationId);
+  const { createField, archiveField } = useContactMutations(organizationId);
+  const [label, setLabel] = useState("");
+  const [key, setKey] = useState("");
+  const [fieldType, setFieldType] = useState<CustomField["field_type"]>("text");
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    createField.mutate(
+      { key: key.trim(), label: label.trim(), field_type: fieldType },
+      {
+        onSuccess: () => {
+          setLabel("");
+          setKey("");
+        },
+      },
+    );
+  };
+
+  return (
+    <section aria-label="Custom fields" className="space-y-3 rounded border border-gray-200 p-4">
+      <h2 className="font-medium">Custom fields</h2>
+      {fields.data?.length === 0 ? (
+        <EmptyState>No custom fields yet.</EmptyState>
+      ) : (
+        <ul className="space-y-1 text-sm">
+          {fields.data?.map((field) => (
+            <li key={field.id} className="flex items-center gap-3">
+              <span className={field.archived_at ? "text-gray-400 line-through" : ""}>
+                {field.label}
+              </span>
+              <span className="font-mono text-gray-500">{field.key}</span>
+              <span className="text-gray-500">{TYPE_LABELS[field.field_type]}</span>
+              {canManage ? (
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    archiveField.mutate({ fieldId: field.id, archived: !field.archived_at })
+                  }
+                >
+                  {field.archived_at ? "Restore" : "Archive"}
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canManage ? (
+        <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
+          <TextField
+            label="Label"
+            required
+            value={label}
+            onChange={(event) => setLabel(event.target.value)}
+          />
+          <TextField
+            label="Key"
+            required
+            pattern="[a-z][a-z0-9_]*"
+            hint="Lower case letters, digits and _. Cannot be changed later."
+            value={key}
+            onChange={(event) => setKey(event.target.value)}
+          />
+          <SelectField
+            label="Type"
+            value={fieldType}
+            onChange={(event) => setFieldType(event.target.value as CustomField["field_type"])}
+          >
+            {Object.entries(TYPE_LABELS).map(([value, text]) => (
+              <option key={value} value={value}>
+                {text}
+              </option>
+            ))}
+          </SelectField>
+          <Button type="submit" busy={createField.isPending}>
+            Add field
+          </Button>
+        </form>
+      ) : null}
+      <FormError error={createField.error ?? archiveField.error ?? fields.error} />
+    </section>
+  );
+}

@@ -9,12 +9,13 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, select, tuple_
+from sqlalchemy import func, select, tuple_, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.pagination import Page, PageParams
 from app.core.time import utcnow
+from app.db.tenancy import bind_tenant
 from app.infrastructure.audit import AuditActor
 from app.modules.contacts import IdentityRef, get_identities
 from app.modules.messaging import media as media_files
@@ -281,3 +282,24 @@ class MessagingService:
             actor=actor,
         )
         return message_read(message)
+
+
+def move_contact_conversations(
+    session: Session, organization_id: UUID, *, from_contact_id: UUID, to_contact_id: UUID
+) -> int:
+    """After two contacts were merged: point the merged one's conversations at the kept one.
+
+    Safe to run again (nothing left to move). Conversations are keyed by the sender number and
+    the customer identity, and identities moved with the merge, so no two can collide.
+    """
+    bind_tenant(session, organization_id)
+    result = session.execute(
+        update(Conversation)
+        .where(
+            Conversation.organization_id == organization_id,
+            Conversation.contact_id == from_contact_id,
+        )
+        .values(contact_id=to_contact_id)
+    )
+    session.commit()
+    return int(getattr(result, "rowcount", 0) or 0)

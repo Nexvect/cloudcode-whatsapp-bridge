@@ -129,6 +129,24 @@ A send whose answer was lost becomes UNKNOWN_OUTCOME and is never retried automa
 status webhook or a person resolves it. Kill switches hold messages at send time. ADR
 [0010](adr/0010-messaging-and-webhooks.md).
 
+## Contacts and CSV
+
+```
+POST …/contact-imports (raw CSV) ─▶ private storage + import_jobs (UPLOADED)
+   ─▶ /preview (same row rules, first rows, writes nothing) ─▶ /start ─▶ outbox ─▶ bulk queue
+         ImportRunner: chunk ─▶ savepoint per row ─▶ created | updated | skipped | failed
+                       checkpoint commit per chunk (restart resumes), file deleted at the end
+
+POST …/contact-exports ─▶ export_jobs (filter frozen) ─▶ bulk queue ─▶ CSV in storage (1 day)
+   ─▶ /download-url (5-minute signed link, audited). Every cell is formula-neutralized.
+
+POST …/contacts/{keep}/merge ─▶ move numbers, identities, tags; loser MERGED; outbox
+   ─▶ messaging.move_merged_contact (default queue) moves conversations
+```
+
+Contacts never write messaging tables; the merge event lets messaging move its own rows.
+ADR [0012](adr/0012-contacts-and-csv.md).
+
 ## Safe retries: API idempotency keys
 
 Clients send `Idempotency-Key` on POSTs that create things. The first request claims the key and
@@ -141,7 +159,7 @@ stores the response. A retry with the same key and the same body gets the stored
 | --- | --- | --- |
 | `webhooks` | Meta webhook processing | Must keep up in real time |
 | `outbound` | 1:1 agent replies | Humans are waiting |
-| `bulk` | Campaign sends | Huge bursts must not block the above. Separate worker in prod |
+| `bulk` | Campaign sends, contact CSV imports and exports | Huge bursts must not block the above. Separate worker in prod |
 | `automation` | Rules, auto-replies | |
 | `notifications` | Email/in-app | |
 | `default` | Everything else, event handlers | |

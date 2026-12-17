@@ -44,6 +44,9 @@ function isApiErrorBody(value: unknown): value is ApiErrorBody {
 
 type RequestOptions = Omit<RequestInit, "body"> & {
   json?: unknown;
+  /** A raw body (for example a CSV file) sent as is with `contentType`. Not used with `json`. */
+  raw?: Blob;
+  contentType?: string;
   /** Send for create/send/run operations so a retried request is not applied twice. */
   idempotencyKey?: string;
   /** Public endpoints (login, password reset): no token, no refresh-and-retry. */
@@ -51,18 +54,21 @@ type RequestOptions = Omit<RequestInit, "body"> & {
 };
 
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { json, idempotencyKey, headers, anonymous = false, ...init } = options;
+  const { json, raw, contentType, idempotencyKey, headers, anonymous = false, ...init } = options;
 
   const send = (token: string | null) => {
     const requestHeaders = new Headers(headers);
     requestHeaders.set("Accept", "application/json");
     if (json !== undefined) requestHeaders.set("Content-Type", "application/json");
+    if (raw !== undefined) {
+      requestHeaders.set("Content-Type", contentType ?? (raw.type || "application/octet-stream"));
+    }
     if (idempotencyKey) requestHeaders.set("Idempotency-Key", idempotencyKey);
     if (token && !anonymous) requestHeaders.set("Authorization", `Bearer ${token}`);
     return fetch(`${config.apiBaseUrl}${path}`, {
       ...init,
       headers: requestHeaders,
-      body: json === undefined ? undefined : JSON.stringify(json),
+      body: raw ?? (json === undefined ? undefined : JSON.stringify(json)),
       credentials: "include",
     });
   };

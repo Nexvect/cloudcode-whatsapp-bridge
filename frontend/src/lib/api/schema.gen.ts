@@ -244,6 +244,392 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organization_id}/contact-duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List likely duplicate contacts
+         * @description Groups of contacts that share a phone number (one holds it as a number, the other as a WhatsApp identity) or an email address. Up to 100 groups.
+         */
+        get: operations["list_duplicates_api_v1_organizations__organization_id__contact_duplicates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contact-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List exports */
+        get: operations["list_exports_api_v1_organizations__organization_id__contact_exports_get"];
+        put?: never;
+        /**
+         * Export contacts to CSV
+         * @description Exports the contacts matching the filters as they are now. The file is ready shortly after and kept for a day.
+         */
+        post: operations["create_export_api_v1_organizations__organization_id__contact_exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contact-exports/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get an export */
+        get: operations["get_export_api_v1_organizations__organization_id__contact_exports__export_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contact-exports/{export_id}/download-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a short-lived link to download an export
+         * @description Only for `completed` exports. Each link is recorded in the audit log.
+         */
+        get: operations["get_export_download_url_api_v1_organizations__organization_id__contact_exports__export_id__download_url_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contact-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List custom fields */
+        get: operations["list_fields_api_v1_organizations__organization_id__contact_fields_get"];
+        put?: never;
+        /** Create a custom field */
+        post: operations["create_field_api_v1_organizations__organization_id__contact_fields_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contact-fields/{field_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename or archive a custom field */
+        patch: operations["update_field_api_v1_organizations__organization_id__contact_fields__field_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contact-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List imports */
+        get: operations["list_imports_api_v1_organizations__organization_id__contact_imports_get"];
+        put?: never;
+        /**
+         * Upload a CSV file to import
+         * @description The first line must name the columns. Limits: 10 MB, 50,000 rows, 50 columns. Nothing is imported yet: preview, then start. The same file again is refused with `IMPORT_DUPLICATE_FILE` unless `allow_duplicate=true`.
+         */
+        post: operations["upload_import_api_v1_organizations__organization_id__contact_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contact-imports/{import_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get an import and its totals */
+        get: operations["get_import_api_v1_organizations__organization_id__contact_imports__import_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contact-imports/{import_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an import
+         * @description A running import stops after the rows it is working on; rows already imported stay imported.
+         */
+        post: operations["cancel_import_api_v1_organizations__organization_id__contact_imports__import_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contact-imports/{import_id}/errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the rows that were skipped or failed */
+        get: operations["list_import_errors_api_v1_organizations__organization_id__contact_imports__import_id__errors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contact-imports/{import_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show what the first rows would do with this mapping
+         * @description Writes nothing. Each row is `created`, `updated`, `skipped` or `failed`, with the reason. Rows later in the file can still fail.
+         */
+        post: operations["preview_import_api_v1_organizations__organization_id__contact_imports__import_id__preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contact-imports/{import_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start the import with this mapping */
+        post: operations["start_import_api_v1_organizations__organization_id__contact_imports__import_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contact-tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List tags */
+        get: operations["list_tags_api_v1_organizations__organization_id__contact_tags_get"];
+        put?: never;
+        /** Create a tag */
+        post: operations["create_tag_api_v1_organizations__organization_id__contact_tags_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contact-tags/{tag_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a tag (it is removed from every contact) */
+        delete: operations["delete_tag_api_v1_organizations__organization_id__contact_tags__tag_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename or recolour a tag */
+        patch: operations["update_tag_api_v1_organizations__organization_id__contact_tags__tag_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List and search contacts */
+        get: operations["list_contacts_api_v1_organizations__organization_id__contacts_get"];
+        put?: never;
+        /** Create a contact */
+        post: operations["create_contact_api_v1_organizations__organization_id__contacts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contacts/{contact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a contact */
+        get: operations["get_contact_api_v1_organizations__organization_id__contacts__contact_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a contact's name, email or status */
+        patch: operations["update_contact_api_v1_organizations__organization_id__contacts__contact_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contacts/{contact_id}/custom-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set or clear custom field values */
+        put: operations["set_custom_fields_api_v1_organizations__organization_id__contacts__contact_id__custom_fields_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contacts/{contact_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge another contact into this one
+         * @description Moves the other contact's numbers, WhatsApp identities, tags and missing details here; its conversations follow shortly after. The other contact stays, marked `merged`, pointing here. This cannot be undone from the API.
+         */
+        post: operations["merge_contact_api_v1_organizations__organization_id__contacts__contact_id__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contacts/{contact_id}/phones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a phone number */
+        post: operations["add_phone_api_v1_organizations__organization_id__contacts__contact_id__phones_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contacts/{contact_id}/phones/{phone_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a phone number */
+        delete: operations["remove_phone_api_v1_organizations__organization_id__contacts__contact_id__phones__phone_id__delete"];
+        options?: never;
+        head?: never;
+        /** Change a number's label, primary flag, opt-in or suppression */
+        patch: operations["update_phone_api_v1_organizations__organization_id__contacts__contact_id__phones__phone_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/contacts/{contact_id}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a contact's tags */
+        put: operations["set_tags_api_v1_organizations__organization_id__contacts__contact_id__tags_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organization_id}/conversations": {
         parameters: {
             query?: never;
@@ -926,6 +1312,134 @@ export interface components {
          * @enum {string}
          */
         ConnectionState: "created" | "in_progress" | "code_received" | "token_exchanged" | "assets_discovered" | "webhook_subscribed" | "syncing" | "validating" | "active" | "action_required" | "failed" | "disconnected";
+        /** ContactCreate */
+        ContactCreate: {
+            /** Custom Fields */
+            custom_fields?: {
+                [key: string]: string;
+            };
+            /** Display Name */
+            display_name?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Phones */
+            phones?: components["schemas"]["PhoneCreate"][];
+            /** Tag Ids */
+            tag_ids?: string[];
+        };
+        /**
+         * ContactFilter
+         * @description The filters a contact list or an export accepts (an allowlist: nothing else).
+         */
+        ContactFilter: {
+            /**
+             * Q
+             * @description Part of a name, email or phone number.
+             */
+            q?: string | null;
+            /** @description Default: active and archived (merged contacts are hidden). */
+            status?: components["schemas"]["ContactStatus"] | null;
+            /** Tag Id */
+            tag_id?: string | null;
+        };
+        /** ContactRead */
+        ContactRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Custom Fields
+             * @description Field key → value (active fields only).
+             */
+            custom_fields: {
+                [key: string]: string;
+            };
+            /** Display Name */
+            display_name: string | null;
+            /** Email */
+            email: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Identities */
+            identities: components["schemas"]["IdentityRead"][];
+            /** Merged At */
+            merged_at: string | null;
+            /** Merged Into Id */
+            merged_into_id: string | null;
+            /** Phones */
+            phones: components["schemas"]["PhoneRead"][];
+            /** Primary Phone */
+            primary_phone: string | null;
+            source: components["schemas"]["ContactSource"];
+            status: components["schemas"]["ContactStatus"];
+            /** Tags */
+            tags: components["schemas"]["TagRead"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ContactSource
+         * @enum {string}
+         */
+        ContactSource: "whatsapp_inbound" | "outbound" | "manual" | "csv_import";
+        /**
+         * ContactStatus
+         * @enum {string}
+         */
+        ContactStatus: "active" | "archived" | "merged";
+        /** ContactSummary */
+        ContactSummary: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Display Name */
+            display_name: string | null;
+            /** Email */
+            email: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Primary Phone */
+            primary_phone: string | null;
+            source: components["schemas"]["ContactSource"];
+            status: components["schemas"]["ContactStatus"];
+            /** Tags */
+            tags: components["schemas"]["TagRead"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ContactTagsSet */
+        ContactTagsSet: {
+            /** Tag Ids */
+            tag_ids: string[];
+        };
+        /**
+         * ContactUpdate
+         * @description Only the fields sent are changed; send ``null`` to clear a name or email.
+         */
+        ContactUpdate: {
+            /** Display Name */
+            display_name?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Status */
+            status?: ("active" | "archived") | null;
+        };
         /** ConversationRead */
         ConversationRead: {
             automation_state: components["schemas"]["AutomationState"];
@@ -993,6 +1507,54 @@ export interface components {
          * @enum {string}
          */
         ConversationStatus: "open" | "pending" | "resolved";
+        /** CustomFieldCreate */
+        CustomFieldCreate: {
+            field_type: components["schemas"]["CustomFieldType"];
+            /**
+             * Key
+             * @description Stable machine name, e.g. `city`. Cannot be changed.
+             */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** CustomFieldRead */
+        CustomFieldRead: {
+            /** Archived At */
+            archived_at: string | null;
+            field_type: components["schemas"]["CustomFieldType"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * CustomFieldType
+         * @enum {string}
+         */
+        CustomFieldType: "text" | "number" | "date" | "boolean";
+        /** CustomFieldUpdate */
+        CustomFieldUpdate: {
+            /** Archived */
+            archived?: boolean | null;
+            /** Label */
+            label?: string | null;
+        };
+        /** CustomFieldValuesSet */
+        CustomFieldValuesSet: {
+            /**
+             * Values
+             * @description Field key → value; null or empty clears it.
+             */
+            values: {
+                [key: string]: string | null;
+            };
+        };
         /** CustomerRead */
         CustomerRead: {
             /**
@@ -1010,6 +1572,28 @@ export interface components {
             identity_id: string;
             /** Profile Name */
             profile_name: string | null;
+        };
+        /** DownloadLink */
+        DownloadLink: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Url */
+            url: string;
+        };
+        /** DuplicateGroup */
+        DuplicateGroup: {
+            /** Contacts */
+            contacts: components["schemas"]["ContactSummary"][];
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "phone" | "email";
+            /** Value */
+            value: string;
         };
         /**
          * EmbeddedSignupSessionInfo
@@ -1039,6 +1623,48 @@ export interface components {
             /** Waba Id */
             waba_id?: string | null;
         };
+        /** ExportCreate */
+        ExportCreate: {
+            filters?: components["schemas"]["ContactFilter"];
+        };
+        /** ExportRead */
+        ExportRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error Code */
+            error_code: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /** Filters */
+            filters: {
+                [key: string]: unknown;
+            };
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Row Count */
+            row_count: number | null;
+            /** Size Bytes */
+            size_bytes: number | null;
+            /**
+             * Snapshot At
+             * Format: date-time
+             */
+            snapshot_at: string;
+            state: components["schemas"]["ExportState"];
+        };
+        /**
+         * ExportState
+         * @enum {string}
+         */
+        ExportState: "queued" | "running" | "completed" | "failed" | "expired";
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
             /** Email */
@@ -1049,11 +1675,184 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** IdentityRead */
+        IdentityRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            identifier_type: components["schemas"]["IdentityType"];
+            /** Identifier Value */
+            identifier_value: string;
+            /** Profile Name */
+            profile_name: string | null;
+        };
         /**
          * IdentityType
          * @enum {string}
          */
         IdentityType: "wa_id" | "bsuid";
+        /** ImportMapping */
+        ImportMapping: {
+            /**
+             * Columns
+             * @description CSV header → `display_name`, `email`, `phone`, `opt_in_status`, `tags` (separated by `;` or `|`), `custom:<key>` or `ignore`. Unlisted columns are ignored. At least one column must be `phone`; several may be.
+             */
+            columns: {
+                [key: string]: string;
+            };
+            options?: components["schemas"]["ImportOptions"];
+        };
+        /** ImportOptions */
+        ImportOptions: {
+            /**
+             * Default Country
+             * @description ISO country (e.g. PK) for numbers written without +.
+             */
+            default_country?: string | null;
+            /**
+             * Tag Ids
+             * @description Tags added to every imported contact.
+             */
+            tag_ids?: string[];
+            /**
+             * Update Existing
+             * @description A row whose phone number already belongs to a contact updates that contact (empty cells never erase anything). If false, such rows are skipped.
+             * @default true
+             */
+            update_existing: boolean;
+        };
+        /** ImportPreview */
+        ImportPreview: {
+            /** Rows */
+            rows: components["schemas"]["PreviewRow"][];
+        };
+        /** ImportRead */
+        ImportRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Count */
+            created_count: number;
+            /** Error Code */
+            error_code: string | null;
+            /** Failed Count */
+            failed_count: number;
+            /** Filename */
+            filename: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Headers */
+            headers: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mapping */
+            mapping: {
+                [key: string]: unknown;
+            } | null;
+            /** Options */
+            options: {
+                [key: string]: unknown;
+            } | null;
+            /** Processed Rows */
+            processed_rows: number;
+            /** Queued At */
+            queued_at: string | null;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Skipped Count */
+            skipped_count: number;
+            /** Started At */
+            started_at: string | null;
+            state: components["schemas"]["ImportState"];
+            /** Total Rows */
+            total_rows: number;
+            /** Updated Count */
+            updated_count: number;
+        };
+        /** ImportRowErrorRead */
+        ImportRowErrorRead: {
+            /** Column */
+            column: string | null;
+            /** Error Code */
+            error_code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            outcome: components["schemas"]["RowOutcome"];
+            /** Row Number */
+            row_number: number;
+            /** Value Excerpt */
+            value_excerpt: string | null;
+        };
+        /**
+         * ImportState
+         * @enum {string}
+         */
+        ImportState: "uploaded" | "queued" | "running" | "completed" | "failed" | "cancelled";
+        /** ImportUploaded */
+        ImportUploaded: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Count */
+            created_count: number;
+            /** Error Code */
+            error_code: string | null;
+            /** Failed Count */
+            failed_count: number;
+            /** Filename */
+            filename: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Headers */
+            headers: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mapping */
+            mapping: {
+                [key: string]: unknown;
+            } | null;
+            /** Options */
+            options: {
+                [key: string]: unknown;
+            } | null;
+            /** Processed Rows */
+            processed_rows: number;
+            /** Queued At */
+            queued_at: string | null;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Skipped Count */
+            skipped_count: number;
+            /** Started At */
+            started_at: string | null;
+            state: components["schemas"]["ImportState"];
+            /**
+             * Suggested Mapping
+             * @description A guess from the header names; check it before starting.
+             */
+            suggested_mapping: {
+                [key: string]: string;
+            };
+            /** Total Rows */
+            total_rows: number;
+            /** Updated Count */
+            updated_count: number;
+        };
         /** InviteMemberRequest */
         InviteMemberRequest: {
             /** Email */
@@ -1247,6 +2046,32 @@ export interface components {
             permissions: components["schemas"]["Permission"][];
             role: components["schemas"]["OrganizationRole"];
         };
+        /** MergeRequest */
+        MergeRequest: {
+            /**
+             * Merge Contact Id
+             * Format: uuid
+             * @description The contact folded into this one. It stays readable, marked as merged.
+             */
+            merge_contact_id: string;
+        };
+        /** MergeResult */
+        MergeResult: {
+            /** Added Tags */
+            added_tags: number;
+            contact: components["schemas"]["ContactRead"];
+            /** Filled Custom Fields */
+            filled_custom_fields: number;
+            /**
+             * Merged Contact Id
+             * Format: uuid
+             */
+            merged_contact_id: string;
+            /** Moved Identities */
+            moved_identities: number;
+            /** Moved Phones */
+            moved_phones: number;
+        };
         /**
          * MessageCreate
          * @description Reply in an existing conversation. Send an `Idempotency-Key` header so a retried
@@ -1432,6 +2257,13 @@ export interface components {
              */
             state: string;
         };
+        /**
+         * OptInStatus
+         * @description What the customer agreed to about marketing messages (spec 14). Bulk sends (Phase 8)
+         *     skip ``opted_out``; ``unknown`` means nobody recorded an answer.
+         * @enum {string}
+         */
+        OptInStatus: "unknown" | "opted_in" | "opted_out";
         /** OrganizationCreate */
         OrganizationCreate: {
             /** Name */
@@ -1526,10 +2358,50 @@ export interface components {
              */
             next_cursor?: string | null;
         };
+        /** Page[ContactSummary] */
+        Page_ContactSummary_: {
+            /** Items */
+            items: components["schemas"]["ContactSummary"][];
+            /**
+             * Next Cursor
+             * @description Pass as `after` to fetch the next page; null on the last page.
+             */
+            next_cursor?: string | null;
+        };
         /** Page[ConversationRead] */
         Page_ConversationRead_: {
             /** Items */
             items: components["schemas"]["ConversationRead"][];
+            /**
+             * Next Cursor
+             * @description Pass as `after` to fetch the next page; null on the last page.
+             */
+            next_cursor?: string | null;
+        };
+        /** Page[ExportRead] */
+        Page_ExportRead_: {
+            /** Items */
+            items: components["schemas"]["ExportRead"][];
+            /**
+             * Next Cursor
+             * @description Pass as `after` to fetch the next page; null on the last page.
+             */
+            next_cursor?: string | null;
+        };
+        /** Page[ImportRead] */
+        Page_ImportRead_: {
+            /** Items */
+            items: components["schemas"]["ImportRead"][];
+            /**
+             * Next Cursor
+             * @description Pass as `after` to fetch the next page; null on the last page.
+             */
+            next_cursor?: string | null;
+        };
+        /** Page[ImportRowErrorRead] */
+        Page_ImportRowErrorRead_: {
+            /** Items */
+            items: components["schemas"]["ImportRowErrorRead"][];
             /**
              * Next Cursor
              * @description Pass as `after` to fetch the next page; null on the last page.
@@ -1576,6 +2448,28 @@ export interface components {
          * @enum {string}
          */
         Permission: "organization.read" | "organization.update" | "users.read" | "users.manage" | "teams.read" | "teams.manage" | "teams.members.manage" | "audit.read" | "meta_accounts.read" | "meta_accounts.manage" | "contacts.read" | "contacts.manage" | "inbox.handle" | "inbox.supervise" | "bulk.manage" | "bulk.reports.read" | "automation.read" | "automation.manage" | "reports.read";
+        /** PhoneCreate */
+        PhoneCreate: {
+            /**
+             * Default Country
+             * @description ISO country (e.g. PK) for numbers written without +.
+             */
+            default_country?: string | null;
+            /**
+             * Is Primary
+             * @default false
+             */
+            is_primary: boolean;
+            /** Label */
+            label?: string | null;
+            /**
+             * Number
+             * @description Any common format; E.164 (+923001234567) best.
+             */
+            number: string;
+            /** @default unknown */
+            opt_in_status: components["schemas"]["OptInStatus"];
+        };
         /** PhoneNumberRead */
         PhoneNumberRead: {
             /** Coexistence Sync Deadline At */
@@ -1620,6 +2514,45 @@ export interface components {
             /** Sending Paused */
             sending_paused: boolean;
         };
+        /** PhoneRead */
+        PhoneRead: {
+            /** E164 */
+            e164: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Primary */
+            is_primary: boolean;
+            /** Label */
+            label: string | null;
+            /** Opt In Changed At */
+            opt_in_changed_at: string | null;
+            opt_in_status: components["schemas"]["OptInStatus"];
+            /** Suppressed At */
+            suppressed_at: string | null;
+            /** Suppression Reason */
+            suppression_reason: string | null;
+        };
+        /** PhoneUpdate */
+        PhoneUpdate: {
+            /**
+             * Is Primary
+             * @description Make this the primary number (the others stop being primary).
+             */
+            is_primary?: true | null;
+            /** Label */
+            label?: string | null;
+            opt_in_status?: components["schemas"]["OptInStatus"] | null;
+            /**
+             * Suppressed
+             * @description Never send bulk messages here.
+             */
+            suppressed?: boolean | null;
+            /** Suppression Reason */
+            suppression_reason?: string | null;
+        };
         /**
          * PlatformPermission
          * @enum {string}
@@ -1631,6 +2564,28 @@ export interface components {
          * @enum {string}
          */
         PlatformRole: "platform_super_admin" | "platform_admin_support";
+        /** PreviewRow */
+        PreviewRow: {
+            /** Column */
+            column?: string | null;
+            /**
+             * Contact Id
+             * @description The contact a row would update.
+             */
+            contact_id?: string | null;
+            /** Error Code */
+            error_code?: string | null;
+            outcome: components["schemas"]["RowOutcome"];
+            /** Row Number */
+            row_number: number;
+            /**
+             * Values
+             * @description Normalized values the row would write.
+             */
+            values: {
+                [key: string]: string;
+            };
+        };
         /**
          * ProcessingState
          * @enum {string}
@@ -1669,6 +2624,11 @@ export interface components {
             token: string;
         };
         /**
+         * RowOutcome
+         * @enum {string}
+         */
+        RowOutcome: "created" | "updated" | "skipped" | "failed";
+        /**
          * SignupConfig
          * @description What the browser needs to open Embedded Signup. All public values: no secrets.
          */
@@ -1694,6 +2654,32 @@ export interface components {
          * @enum {string}
          */
         SyncState: "not_applicable" | "requested" | "completed" | "expired";
+        /** TagCreate */
+        TagCreate: {
+            /** Color */
+            color?: string | null;
+            /** Name */
+            name: string;
+        };
+        /** TagRead */
+        TagRead: {
+            /** Color */
+            color: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** TagUpdate */
+        TagUpdate: {
+            /** Color */
+            color?: string | null;
+            /** Name */
+            name?: string | null;
+        };
         /** TeamCreate */
         TeamCreate: {
             /** Description */
@@ -2393,6 +3379,1005 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AuditEventRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_duplicates_api_v1_organizations__organization_id__contact_duplicates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateGroup"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_exports_api_v1_organizations__organization_id__contact_exports_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                after?: string | null;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ExportRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_export_api_v1_organizations__organization_id__contact_exports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_export_api_v1_organizations__organization_id__contact_exports__export_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_export_download_url_api_v1_organizations__organization_id__contact_exports__export_id__download_url_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_fields_api_v1_organizations__organization_id__contact_fields_get: {
+        parameters: {
+            query?: {
+                include_archived?: boolean;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomFieldRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_field_api_v1_organizations__organization_id__contact_fields_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomFieldCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomFieldRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_field_api_v1_organizations__organization_id__contact_fields__field_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                field_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomFieldUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomFieldRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_imports_api_v1_organizations__organization_id__contact_imports_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                after?: string | null;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ImportRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_import_api_v1_organizations__organization_id__contact_imports_post: {
+        parameters: {
+            query?: {
+                filename?: string | null;
+                allow_duplicate?: boolean;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description The CSV file's bytes as the whole body (UTF-8; comma, semicolon or tab). */
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportUploaded"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_import_api_v1_organizations__organization_id__contact_imports__import_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_import_api_v1_organizations__organization_id__contact_imports__import_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_import_errors_api_v1_organizations__organization_id__contact_imports__import_id__errors_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                after?: string | null;
+            };
+            header?: never;
+            path: {
+                import_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ImportRowErrorRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_import_api_v1_organizations__organization_id__contact_imports__import_id__preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportMapping"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_import_api_v1_organizations__organization_id__contact_imports__import_id__start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportMapping"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tags_api_v1_organizations__organization_id__contact_tags_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_tag_api_v1_organizations__organization_id__contact_tags_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_tag_api_v1_organizations__organization_id__contact_tags__tag_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tag_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_tag_api_v1_organizations__organization_id__contact_tags__tag_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tag_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_contacts_api_v1_organizations__organization_id__contacts_get: {
+        parameters: {
+            query?: {
+                /** @description Part of a name, email or phone number. */
+                q?: string | null;
+                tag_id?: string | null;
+                status?: components["schemas"]["ContactStatus"] | null;
+                limit?: number;
+                after?: string | null;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ContactSummary_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_contact_api_v1_organizations__organization_id__contacts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_contact_api_v1_organizations__organization_id__contacts__contact_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_contact_api_v1_organizations__organization_id__contacts__contact_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_custom_fields_api_v1_organizations__organization_id__contacts__contact_id__custom_fields_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomFieldValuesSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_contact_api_v1_organizations__organization_id__contacts__contact_id__merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_phone_api_v1_organizations__organization_id__contacts__contact_id__phones_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_phone_api_v1_organizations__organization_id__contacts__contact_id__phones__phone_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+                phone_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_phone_api_v1_organizations__organization_id__contacts__contact_id__phones__phone_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+                phone_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_tags_api_v1_organizations__organization_id__contacts__contact_id__tags_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactTagsSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactRead"];
                 };
             };
             /** @description Validation Error */

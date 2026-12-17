@@ -1,0 +1,122 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { ContactSummary } from "@/features/contacts/api";
+import { ContactList } from "@/features/contacts/contact-list";
+import { Group } from "@/features/contacts/duplicates";
+
+const auth = vi.hoisted(() => ({ permissions: ["contacts.read", "contacts.manage"] }));
+
+vi.mock("@/lib/auth/auth-provider", () => ({
+  useAuth: () => ({
+    organizationId: "org1",
+    can: (permission: string) => auth.permissions.includes(permission),
+  }),
+}));
+
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+
+const summary = (id: string, name: string): ContactSummary => ({
+  id,
+  display_name: name,
+  email: null,
+  status: "active",
+  source: "manual",
+  primary_phone: "+923001234567",
+  tags: [{ id: "t1", name: "VIP", color: null }],
+  created_at: "2026-12-17T00:00:00Z",
+  updated_at: "2026-12-17T00:00:00Z",
+});
+
+function wrap(children: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}>{children}</QueryClientProvider>);
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  auth.permissions = ["contacts.read", "contacts.manage"];
+});
+
+describe("ContactList", () => {
+  it("lists contacts and searches with the filters", async () => {
+    const fetchMock = vi.fn((url: string) =>
+      Promise.resolve(
+        url.includes("/contacts?")
+          ? json(200, { items: [summary("c1", "Ali Khan")], next_cursor: null })
+          : json(200, url.includes("/contact-exports") ? { items: [] } : []),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    wrap(<ContactList />);
+
+    expect(await screen.findByRole("link", { name: "Ali Khan" })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/^\/contacts\/view\/?\?id=c1$/),
+    );
+    expect(screen.getAllByText("VIP").length).toBeGreaterThan(0);
+
+    fireEvent.change(screen.getByLabelText("Search"), { target: { value: " 0300 " } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/organizations/org1/contacts?q=0300&status=active"),
+        expect.anything(),
+      ),
+    );
+  });
+
+  it("hides adding and exporting from people who can only read", async () => {
+    auth.permissions = ["contacts.read"];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          json(200, url.includes("/contacts?") ? { items: [], next_cursor: null } : []),
+        ),
+      ),
+    );
+    wrap(<ContactList />);
+    expect(await screen.findByText("No contacts match.")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Add a contact" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Exports" })).not.toBeInTheDocument();
+  });
+});
+
+describe("duplicate Group", () => {
+  const group = {
+    reason: "phone" as const,
+    value: "+923001234567",
+    contacts: [summary("old", "Ali"), summary("new", "Ali K")],
+  };
+
+  it("merges the other contact into the kept one after a confirmation", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const onMerge = vi.fn();
+    wrap(<Group group={group} canMerge busy={false} onMerge={onMerge} />);
+    fireEvent.click(screen.getByRole("button", { name: "Merge Ali K into the kept contact" }));
+    expect(onMerge).toHaveBeenCalledWith("old", "new");
+  });
+
+  it("lets people keep the newer contact instead", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const onMerge = vi.fn();
+    wrap(<Group group={group} canMerge busy={false} onMerge={onMerge} />);
+    fireEvent.click(screen.getAllByLabelText("Keep")[1]!);
+    fireEvent.click(screen.getByRole("button", { name: "Merge Ali into the kept contact" }));
+    expect(onMerge).toHaveBeenCalledWith("new", "old");
+  });
+
+  it("does nothing when the confirmation is declined, and shows no buttons to readers", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    const onMerge = vi.fn();
+    const { unmount } = wrap(<Group group={group} canMerge busy={false} onMerge={onMerge} />);
+    fireEvent.click(screen.getByRole("button", { name: "Merge Ali K into the kept contact" }));
+    expect(onMerge).not.toHaveBeenCalled();
+    unmount();
+    wrap(<Group group={group} canMerge={false} busy={false} onMerge={onMerge} />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});
