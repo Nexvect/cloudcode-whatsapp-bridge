@@ -65,6 +65,24 @@ from app.modules.messaging.schemas import (
 )
 from app.modules.teams import is_active_team, is_team_member, team_names, teams_of_user
 
+
+def require_eligible_assignee(
+    session: Session, organization_id: UUID, team_id: UUID | None, user_id: UUID
+) -> None:
+    """Raise unless this person may be assigned a conversation of this team. Shared by the
+    inbox and automation rules (Phase 7)."""
+    role = active_member_role(session, organization_id, user_id)
+    if role is None:
+        raise AssigneeNotEligibleError(details={"reason": "not_an_active_member"})
+    permissions = permissions_for(role)
+    if Permission.INBOX_SUPERVISE in permissions:
+        return  # admins see every conversation, team or not
+    if Permission.INBOX_HANDLE not in permissions:
+        raise AssigneeNotEligibleError(details={"reason": "cannot_handle_inbox"})
+    if team_id is None or not is_team_member(session, organization_id, team_id, user_id):
+        raise AssigneeNotEligibleError(details={"reason": "not_in_team"})
+
+
 # --- who sees what -------------------------------------------------------------------------------
 
 
@@ -473,16 +491,7 @@ class Inbox:
         return True
 
     def _require_eligible(self, team_id: UUID | None, user_id: UUID) -> None:
-        role = active_member_role(self.session, self.org, user_id)
-        if role is None:
-            raise AssigneeNotEligibleError(details={"reason": "not_an_active_member"})
-        permissions = permissions_for(role)
-        if Permission.INBOX_SUPERVISE in permissions:
-            return  # admins see every conversation, team or not
-        if Permission.INBOX_HANDLE not in permissions:
-            raise AssigneeNotEligibleError(details={"reason": "cannot_handle_inbox"})
-        if team_id is None or not is_team_member(self.session, self.org, team_id, user_id):
-            raise AssigneeNotEligibleError(details={"reason": "not_in_team"})
+        require_eligible_assignee(self.session, self.org, team_id, user_id)
 
     def _set_assignee(
         self,

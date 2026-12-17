@@ -19,3 +19,4 @@ that supersedes it. Do not rewrite history.
 | [0011](0011-message-media.md) | Files in messages: private storage, fetched copies, short-lived links |
 | [0012](0012-contacts-and-csv.md) | Contacts: phone-first records, final merges, background CSV jobs |
 | [0013](0013-inbox-and-live-updates.md) | Shared inbox: visibility in queries, conversation history, live hints over SSE |
+| [0014](0014-automation-rules.md) | Automation rules: fixed shapes, first match wins, one run per event |

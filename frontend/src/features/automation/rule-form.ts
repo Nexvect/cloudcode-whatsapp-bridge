@@ -1,0 +1,178 @@
+/**
+ * Pure helpers for the automation pages: labels, defaults for new conditions and actions,
+ * one-line summaries, and moving a rule up or down. No React here, so they are easy to test.
+ */
+import type { Action, Condition, Trigger } from "@/features/automation/api";
+
+export type ConditionType = Condition["type"];
+export type ActionType = Action["type"];
+
+export const TRIGGER_LABELS: Record<Trigger, string> = {
+  message_received: "Any customer message",
+  conversation_opened: "A new conversation (first message)",
+  conversation_reopened: "A resolved conversation is reopened",
+  no_reply: "No reply for a while",
+};
+
+export const CONDITION_LABELS: Record<ConditionType, string> = {
+  keywords: "Message has keywords",
+  regex: "Message matches a pattern",
+  business_hours: "Time is inside or outside opening hours",
+  contact_tags: "Contact has tags",
+  first_message: "First message from this customer",
+  message_type: "Message type",
+};
+
+export const ACTION_LABELS: Record<ActionType, string> = {
+  reply_text: "Reply with text",
+  reply_template: "Reply with a template",
+  assign_team: "Move to a team",
+  assign_user: "Assign to a person",
+  add_tags: "Tag the contact",
+  add_note: "Add an internal note",
+  notify: "Notify people",
+};
+
+/** These read the customer's message, so a "no reply" rule cannot use them. */
+const MESSAGE_CONDITIONS: ReadonlySet<ConditionType> = new Set([
+  "keywords",
+  "regex",
+  "message_type",
+]);
+
+export const MAX_ACTIONS = 5;
+export const MAX_CONDITIONS = 10;
+
+export function conditionTypesFor(trigger: Trigger): ConditionType[] {
+  const all = Object.keys(CONDITION_LABELS) as ConditionType[];
+  if (trigger !== "no_reply") return all;
+  return all.filter((type) => !MESSAGE_CONDITIONS.has(type) && type !== "first_message");
+}
+
+export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+
+export function newCondition(type: ConditionType): Condition {
+  switch (type) {
+    case "keywords":
+      return { type, keywords: [""], mode: "contains", case_sensitive: false };
+    case "regex":
+      return { type, pattern: "", case_sensitive: false };
+    case "business_hours":
+      return {
+        type,
+        timezone: browserTimeZone(),
+        windows: [{ days: ["mon", "tue", "wed", "thu", "fri"], start: "09:00", end: "17:00" }],
+        inside: true,
+      };
+    case "contact_tags":
+      return { type, tag_ids: [], match: "any" };
+    case "first_message":
+      return { type, value: true };
+    case "message_type":
+      return { type, message_types: ["text"] };
+  }
+}
+
+export function newAction(type: ActionType): Action {
+  switch (type) {
+    case "reply_text":
+      return { type, text: "" };
+    case "reply_template":
+      return { type, template_id: "", body_parameters: [] };
+    case "assign_team":
+      return { type, team_id: "" };
+    case "assign_user":
+      return { type, user_id: "" };
+    case "add_tags":
+      return { type, tag_ids: [] };
+    case "add_note":
+      return { type, text: "" };
+    case "notify":
+      return { type, message: "", user_ids: [], team_ids: [] };
+  }
+}
+
+export function browserTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+/** "a, b ,, c" → ["a", "b", "c"] */
+export function splitList(text: string): string[] {
+  return text
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+export type Names = {
+  teams: Map<string, string>;
+  users: Map<string, string>;
+  tags: Map<string, string>;
+};
+
+const nameOf = (names: Map<string, string>, id: string) => names.get(id) ?? "(removed)";
+
+export function describeCondition(condition: Condition, names: Names): string {
+  switch (condition.type) {
+    case "keywords":
+      return `Message ${condition.mode === "exact" ? "is" : condition.mode === "starts_with" ? "starts with" : "contains"} ${condition.keywords.map((word) => `"${word}"`).join(" or ")}`;
+    case "regex":
+      return `Message matches /${condition.pattern}/`;
+    case "business_hours":
+      return `${condition.inside === false ? "Outside" : "Inside"} opening hours (${condition.timezone})`;
+    case "contact_tags":
+      return `Contact has ${condition.match ?? "any"} of: ${condition.tag_ids.map((id) => nameOf(names.tags, id)).join(", ")}`;
+    case "first_message":
+      return condition.value === false ? "Not the first message" : "First message";
+    case "message_type":
+      return `Message is ${condition.message_types.join(" or ")}`;
+  }
+}
+
+export function describeAction(action: Action, names: Names): string {
+  switch (action.type) {
+    case "reply_text":
+      return `Reply: "${action.text}"`;
+    case "reply_template":
+      return "Reply with a template";
+    case "assign_team":
+      return `Move to ${nameOf(names.teams, action.team_id)}`;
+    case "assign_user":
+      return `Assign to ${nameOf(names.users, action.user_id)}`;
+    case "add_tags":
+      return `Tag: ${action.tag_ids.map((id) => nameOf(names.tags, id)).join(", ")}`;
+    case "add_note":
+      return "Add a note";
+    case "notify":
+      return "Notify people";
+  }
+}
+
+/** The rule order after moving the rule at `index` by `delta` places (clamped). */
+export function moveRule(ids: readonly string[], index: number, delta: number): string[] {
+  const order = [...ids];
+  const target = Math.max(0, Math.min(order.length - 1, index + delta));
+  if (index < 0 || index >= order.length || target === index) return order;
+  const [moved] = order.splice(index, 1);
+  order.splice(target, 0, moved as string);
+  return order;
+}
+
+/** Human words for the reasons the backend gives (`details.reason`). */
+export const REASON_LABELS: Record<string, string> = {
+  manual_takeover: "Someone has taken this conversation over",
+  cooldown: "This rule acted on the conversation a moment ago",
+  conversation_hourly_limit: "Rules already acted on this conversation many times this hour",
+  no_reply_minutes_mismatch: "Set the minutes for a no-reply rule, and only for it",
+  condition_needs_message: "This condition reads the message, which a no-reply rule does not have",
+  phone_number_not_found: "One of the numbers no longer exists",
+  team_not_found: "The team no longer exists",
+  user_not_found: "The person is no longer a member",
+  tag_not_found: "A tag no longer exists",
+  template_not_found: "The template no longer exists",
+  not_in_team: "The person is not in the conversation's team",
+};

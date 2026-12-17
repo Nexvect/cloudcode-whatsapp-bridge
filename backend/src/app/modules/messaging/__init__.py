@@ -4,6 +4,17 @@ files in messages (Phase 4b).
 Public API for other modules (the webhooks module records what Meta reports through it).
 """
 
+from app.modules.messaging.automation_support import (
+    ConversationFacts,
+    InboundFacts,
+    add_note_by_automation,
+    assign_by_automation,
+    inbound_facts,
+    is_answered_since,
+    lock_conversation_facts,
+    set_team_by_automation,
+    unanswered_conversations,
+)
 from app.modules.messaging.events import (
     MEDIA_DOWNLOAD_REQUESTED,
     MESSAGE_RECEIVED,
@@ -18,16 +29,35 @@ from app.modules.messaging.inbound import (
     record_inbound,
 )
 from app.modules.messaging.models import MessageSource
+from app.modules.messaging.outbound import (
+    OutboundCommand,
+    TemplateContent,
+    TextContent,
+    submit,
+)
 
 __all__ = [
     "MEDIA_DOWNLOAD_REQUESTED",
     "MESSAGE_RECEIVED",
     "OUTBOUND_QUEUED",
+    "ConversationFacts",
+    "InboundFacts",
     "IncomingMessage",
     "IncomingStatus",
     "MessageSource",
+    "OutboundCommand",
     "StatusTargetNotFoundError",
+    "TemplateContent",
+    "TextContent",
+    "add_note_by_automation",
     "apply_status",
+    "assign_by_automation",
+    "inbound_facts",
+    "is_answered_since",
+    "lock_conversation_facts",
     "record_echo",
     "record_inbound",
+    "set_team_by_automation",
+    "submit",
+    "unanswered_conversations",
 ]

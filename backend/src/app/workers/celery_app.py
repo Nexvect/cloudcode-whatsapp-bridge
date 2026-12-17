@@ -22,6 +22,7 @@ TASK_MODULES = [
     "app.modules.whatsapp_accounts.tasks",
     "app.modules.webhooks.tasks",
     "app.modules.messaging.tasks",
+    "app.modules.automation.tasks",
 ]
 
 
@@ -90,6 +91,11 @@ def create_celery_app(settings: Settings) -> Celery:
                 "task": "contacts.sweep_jobs",
                 "schedule": 300.0,
                 "options": {"queue": QueueName.BULK.value, "expires": 120},
+            },
+            "automation-check-no-reply": {
+                "task": "automation.check_no_reply",
+                "schedule": settings.automation_no_reply_interval_seconds,
+                "options": {"queue": QueueName.AUTOMATION.value, "expires": 50},
             },
             "purge-expired-auth-sessions": {
                 "task": "identity.purge_expired_sessions",

@@ -87,6 +87,118 @@
         "title": "AccessTokenResponse",
         "type": "object"
       },
+      "ActionLogRead": {
+        "properties": {
+          "action_type": {
+            "title": "Action Type",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ActionOutcome"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          }
+        },
+        "required": [
+          "position",
+          "action_type",
+          "outcome",
+          "result",
+          "error_code",
+          "recorded_at"
+        ],
+        "title": "ActionLogRead",
+        "type": "object"
+      },
+      "ActionOutcome": {
+        "enum": [
+          "succeeded",
+          "failed",
+          "skipped",
+          "dry_run"
+        ],
+        "title": "ActionOutcome",
+        "type": "string"
+      },
+      "AddNoteAction": {
+        "additionalProperties": false,
+        "description": "An internal note on the conversation. Customers never see notes.",
+        "properties": {
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "const": "add_note",
+            "default": "add_note",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "AddNoteAction",
+        "type": "object"
+      },
+      "AddTagsAction": {
+        "additionalProperties": false,
+        "properties": {
+          "tag_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Tag Ids",
+            "type": "array"
+          },
+          "type": {
+            "const": "add_tags",
+            "default": "add_tags",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag_ids"
+        ],
+        "title": "AddTagsAction",
+        "type": "object"
+      },
       "AssetStatus": {
         "enum": [
           "active",
@@ -94,6 +206,48 @@
         ],
         "title": "AssetStatus",
         "type": "string"
+      },
+      "AssignTeamAction": {
+        "additionalProperties": false,
+        "properties": {
+          "team_id": {
+            "format": "uuid",
+            "title": "Team Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "assign_team",
+            "default": "assign_team",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team_id"
+        ],
+        "title": "AssignTeamAction",
+        "type": "object"
+      },
+      "AssignUserAction": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "assign_user",
+            "default": "assign_user",
+            "title": "Type",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id"
+        ],
+        "title": "AssignUserAction",
+        "type": "object"
       },
       "AuditActorType": {
         "enum": [
@@ -208,6 +362,74 @@
         ],
         "title": "AutomationState",
         "type": "string"
+      },
+      "BusinessHoursCondition": {
+        "additionalProperties": false,
+        "description": "The message arrived inside (or, with ``inside: false``, outside) opening hours.",
+        "properties": {
+          "inside": {
+            "default": true,
+            "title": "Inside",
+            "type": "boolean"
+          },
+          "timezone": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone",
+            "type": "string"
+          },
+          "type": {
+            "const": "business_hours",
+            "default": "business_hours",
+            "title": "Type",
+            "type": "string"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/OpeningWindow"
+            },
+            "maxItems": 14,
+            "minItems": 1,
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "timezone",
+          "windows"
+        ],
+        "title": "BusinessHoursCondition",
+        "type": "object"
+      },
+      "ConditionCheckRead": {
+        "properties": {
+          "matched": {
+            "title": "Matched",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "matched",
+          "note"
+        ],
+        "title": "ConditionCheckRead",
+        "type": "object"
       },
       "ConnectionMode": {
         "enum": [
@@ -705,6 +927,37 @@
           "updated_at"
         ],
         "title": "ContactSummary",
+        "type": "object"
+      },
+      "ContactTagsCondition": {
+        "additionalProperties": false,
+        "description": "The customer's contact has any / all / none of these tags.",
+        "properties": {
+          "match": {
+            "$ref": "#/components/schemas/TagMatch",
+            "default": "any"
+          },
+          "tag_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Tag Ids",
+            "type": "array"
+          },
+          "type": {
+            "const": "contact_tags",
+            "default": "contact_tags",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag_ids"
+        ],
+        "title": "ContactTagsCondition",
         "type": "object"
       },
       "ContactTagsSet": {
@@ -1540,6 +1793,125 @@
         "title": "EmbeddedSignupSessionInfo",
         "type": "object"
       },
+      "ExecutionRead": {
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ActionLogRead"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "conversation_id": {
+            "format": "uuid",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "message_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Id"
+          },
+          "rule_id": {
+            "format": "uuid",
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "rule_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Name"
+          },
+          "rule_version": {
+            "title": "Rule Version",
+            "type": "integer"
+          },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ExecutionStatus"
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/RuleTrigger"
+          }
+        },
+        "required": [
+          "id",
+          "rule_id",
+          "rule_name",
+          "rule_version",
+          "trigger",
+          "conversation_id",
+          "message_id",
+          "status",
+          "skip_reason",
+          "dry_run",
+          "started_at",
+          "finished_at",
+          "actions"
+        ],
+        "title": "ExecutionRead",
+        "type": "object"
+      },
+      "ExecutionStatus": {
+        "enum": [
+          "succeeded",
+          "partially_failed",
+          "failed",
+          "skipped",
+          "dry_run"
+        ],
+        "title": "ExecutionStatus",
+        "type": "string"
+      },
       "ExportCreate": {
         "properties": {
           "filters": {
@@ -1657,6 +2029,25 @@
         ],
         "title": "ExportState",
         "type": "string"
+      },
+      "FirstMessageCondition": {
+        "additionalProperties": false,
+        "description": "This is (or, with ``value: false``, is not) the customer's first message in this\nconversation.",
+        "properties": {
+          "type": {
+            "const": "first_message",
+            "default": "first_message",
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "default": true,
+            "title": "Value",
+            "type": "boolean"
+          }
+        },
+        "title": "FirstMessageCondition",
+        "type": "object"
       },
       "ForgotPasswordRequest": {
         "additionalProperties": false,
@@ -2200,6 +2591,52 @@
         ],
         "title": "InviteMemberRequest",
         "type": "object"
+      },
+      "KeywordCondition": {
+        "additionalProperties": false,
+        "description": "The customer's text (or a file's caption) contains one of these words.",
+        "properties": {
+          "case_sensitive": {
+            "default": false,
+            "title": "Case Sensitive",
+            "type": "boolean"
+          },
+          "keywords": {
+            "items": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Keywords",
+            "type": "array"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/KeywordMode",
+            "default": "contains"
+          },
+          "type": {
+            "const": "keywords",
+            "default": "keywords",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "keywords"
+        ],
+        "title": "KeywordCondition",
+        "type": "object"
+      },
+      "KeywordMode": {
+        "enum": [
+          "contains",
+          "exact",
+          "starts_with"
+        ],
+        "title": "KeywordMode",
+        "type": "string"
       },
       "LiveResponse": {
         "properties": {
@@ -2935,6 +3372,34 @@
         "title": "MessageSource",
         "type": "string"
       },
+      "MessageTypeCondition": {
+        "additionalProperties": false,
+        "description": "The customer sent one of these kinds of message (text, image, document, ...).",
+        "properties": {
+          "message_types": {
+            "items": {
+              "maxLength": 32,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Message Types",
+            "type": "array"
+          },
+          "type": {
+            "const": "message_type",
+            "default": "message_type",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_types"
+        ],
+        "title": "MessageTypeCondition",
+        "type": "object"
+      },
       "MessagingAccountRead": {
         "properties": {
           "assets_synced_at": {
@@ -3141,6 +3606,47 @@
         "title": "MfaVerifyRequest",
         "type": "object"
       },
+      "NotifyAction": {
+        "additionalProperties": false,
+        "description": "Ask for a notification to these people or teams. The notification centre arrives in\nPhase 9; until then the request is recorded (and visible in the execution log).",
+        "properties": {
+          "message": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "team_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Team Ids",
+            "type": "array"
+          },
+          "type": {
+            "const": "notify",
+            "default": "notify",
+            "title": "Type",
+            "type": "string"
+          },
+          "user_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "User Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "NotifyAction",
+        "type": "object"
+      },
       "OnboardingCancel": {
         "additionalProperties": false,
         "properties": {
@@ -3276,6 +3782,36 @@
           "expires_at"
         ],
         "title": "OnboardingSessionStarted",
+        "type": "object"
+      },
+      "OpeningWindow": {
+        "additionalProperties": false,
+        "description": "Open from ``start`` to ``end`` (24-hour \"HH:MM\", local time) on these days. An end\nearlier than the start runs past midnight into the next day (\"22:00\" to \"06:00\").",
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            },
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Days",
+            "type": "array"
+          },
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "days",
+          "start",
+          "end"
+        ],
+        "title": "OpeningWindow",
         "type": "object"
       },
       "OptInStatus": {
@@ -3621,6 +4157,35 @@
           "items"
         ],
         "title": "Page[ConversationRead]",
+        "type": "object"
+      },
+      "Page_ExecutionRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExecutionRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `after` to fetch the next page; null on the last page.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[ExecutionRead]",
         "type": "object"
       },
       "Page_ExportRead_": {
@@ -4333,6 +4898,89 @@
         "title": "RecoveryCodesResponse",
         "type": "object"
       },
+      "RegexCondition": {
+        "additionalProperties": false,
+        "description": "The text matches a pattern. Patterns are short and every match has a time limit, so a\npattern that would take too long simply does not match (and is logged).",
+        "properties": {
+          "case_sensitive": {
+            "default": false,
+            "title": "Case Sensitive",
+            "type": "boolean"
+          },
+          "pattern": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Pattern",
+            "type": "string"
+          },
+          "type": {
+            "const": "regex",
+            "default": "regex",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pattern"
+        ],
+        "title": "RegexCondition",
+        "type": "object"
+      },
+      "ReplyTemplateAction": {
+        "additionalProperties": false,
+        "description": "Reply with an approved template (works outside the window too).",
+        "properties": {
+          "body_parameters": {
+            "items": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Body Parameters",
+            "type": "array"
+          },
+          "template_id": {
+            "format": "uuid",
+            "title": "Template Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "reply_template",
+            "default": "reply_template",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template_id"
+        ],
+        "title": "ReplyTemplateAction",
+        "type": "object"
+      },
+      "ReplyTextAction": {
+        "additionalProperties": false,
+        "description": "Reply with free text. Only possible inside the 24-hour customer-service window; outside\nit the action fails (``window_closed``) and nothing is sent.",
+        "properties": {
+          "text": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "const": "reply_text",
+            "default": "reply_text",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "ReplyTextAction",
+        "type": "object"
+      },
       "ResetPasswordRequest": {
         "additionalProperties": false,
         "properties": {
@@ -4365,6 +5013,702 @@
         ],
         "title": "RowOutcome",
         "type": "string"
+      },
+      "RuleCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "cooldown_seconds": {
+            "default": 600,
+            "maximum": 86400.0,
+            "minimum": 0.0,
+            "title": "Cooldown Seconds",
+            "type": "integer"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/RuleDefinition"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "dry_run": {
+            "default": false,
+            "description": "Record what the rule would do without doing it. A dry-run match does not stop the rules below it.",
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "no_reply_minutes": {
+            "anyOf": [
+              {
+                "maximum": 10080.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Required for the no_reply trigger, and only for it.",
+            "title": "No Reply Minutes"
+          },
+          "phone_number_ids": {
+            "description": "Sender numbers this rule listens on. Empty means every number.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Phone Number Ids",
+            "type": "array"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lower runs first. Default: last.",
+            "title": "Priority"
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/RuleTrigger"
+          }
+        },
+        "required": [
+          "name",
+          "trigger",
+          "definition"
+        ],
+        "title": "RuleCreate",
+        "type": "object"
+      },
+      "RuleDefinition": {
+        "additionalProperties": false,
+        "description": "Every condition must hold (AND). Actions run in order.",
+        "properties": {
+          "actions": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "add_note": "#/components/schemas/AddNoteAction",
+                  "add_tags": "#/components/schemas/AddTagsAction",
+                  "assign_team": "#/components/schemas/AssignTeamAction",
+                  "assign_user": "#/components/schemas/AssignUserAction",
+                  "notify": "#/components/schemas/NotifyAction",
+                  "reply_template": "#/components/schemas/ReplyTemplateAction",
+                  "reply_text": "#/components/schemas/ReplyTextAction"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ReplyTextAction"
+                },
+                {
+                  "$ref": "#/components/schemas/ReplyTemplateAction"
+                },
+                {
+                  "$ref": "#/components/schemas/AssignTeamAction"
+                },
+                {
+                  "$ref": "#/components/schemas/AssignUserAction"
+                },
+                {
+                  "$ref": "#/components/schemas/AddTagsAction"
+                },
+                {
+                  "$ref": "#/components/schemas/AddNoteAction"
+                },
+                {
+                  "$ref": "#/components/schemas/NotifyAction"
+                }
+              ]
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Actions",
+            "type": "array"
+          },
+          "conditions": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "business_hours": "#/components/schemas/BusinessHoursCondition",
+                  "contact_tags": "#/components/schemas/ContactTagsCondition",
+                  "first_message": "#/components/schemas/FirstMessageCondition",
+                  "keywords": "#/components/schemas/KeywordCondition",
+                  "message_type": "#/components/schemas/MessageTypeCondition",
+                  "regex": "#/components/schemas/RegexCondition"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/KeywordCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/RegexCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/BusinessHoursCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/ContactTagsCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/FirstMessageCondition"
+                },
+                {
+                  "$ref": "#/components/schemas/MessageTypeCondition"
+                }
+              ]
+            },
+            "maxItems": 10,
+            "title": "Conditions",
+            "type": "array"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "actions"
+        ],
+        "title": "RuleDefinition",
+        "type": "object"
+      },
+      "RuleRead": {
+        "properties": {
+          "cooldown_seconds": {
+            "title": "Cooldown Seconds",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By User Id"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/RuleDefinition"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "no_reply_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Reply Minutes"
+          },
+          "phone_number_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Phone Number Ids",
+            "type": "array"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RuleStatus"
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/RuleTrigger"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "updated_by_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By User Id"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "status",
+          "trigger",
+          "no_reply_minutes",
+          "phone_number_ids",
+          "dry_run",
+          "cooldown_seconds",
+          "priority",
+          "definition",
+          "version",
+          "created_by_user_id",
+          "updated_by_user_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RuleRead",
+        "type": "object"
+      },
+      "RuleReorder": {
+        "additionalProperties": false,
+        "properties": {
+          "rule_ids": {
+            "description": "Every rule that is not deleted, in the new order (first runs first).",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Rule Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rule_ids"
+        ],
+        "title": "RuleReorder",
+        "type": "object"
+      },
+      "RuleStatus": {
+        "enum": [
+          "active",
+          "disabled",
+          "archived"
+        ],
+        "title": "RuleStatus",
+        "type": "string"
+      },
+      "RuleTestRequest": {
+        "additionalProperties": false,
+        "description": "A made-up event. Nothing is stored or sent; the answer says which rule would run.",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it happens. Default: now.",
+            "title": "At"
+          },
+          "contact_tag_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Contact Tag Ids",
+            "type": "array"
+          },
+          "conversation_reopened": {
+            "default": false,
+            "title": "Conversation Reopened",
+            "type": "boolean"
+          },
+          "first_message": {
+            "default": false,
+            "title": "First Message",
+            "type": "boolean"
+          },
+          "message_type": {
+            "default": "text",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Message Type",
+            "type": "string"
+          },
+          "no_reply_minutes": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For the no_reply trigger: how long the customer has been waiting.",
+            "title": "No Reply Minutes"
+          },
+          "phone_number_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sender number the message arrived on. Empty: any.",
+            "title": "Phone Number Id"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 4096,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/RuleTrigger",
+            "default": "message_received"
+          }
+        },
+        "title": "RuleTestRequest",
+        "type": "object"
+      },
+      "RuleTestResult": {
+        "properties": {
+          "actions": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "add_note": "#/components/schemas/AddNoteAction",
+                  "add_tags": "#/components/schemas/AddTagsAction",
+                  "assign_team": "#/components/schemas/AssignTeamAction",
+                  "assign_user": "#/components/schemas/AssignUserAction",
+                  "notify": "#/components/schemas/NotifyAction",
+                  "reply_template": "#/components/schemas/ReplyTemplateAction",
+                  "reply_text": "#/components/schemas/ReplyTextAction"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ReplyTextAction"
+                },
+                {
+                  "$ref": "#/components/schemas/ReplyTemplateAction"
+                },
+                {
+                  "$ref": "#/components/schemas/AssignTeamAction"
+                },
+                {
+                  "$ref": "#/components/schemas/AssignUserAction"
+                },
+                {
+                  "$ref": "#/components/schemas/AddTagsAction"
+                },
+                {
+                  "$ref": "#/components/schemas/AddNoteAction"
+                },
+                {
+                  "$ref": "#/components/schemas/NotifyAction"
+                }
+              ]
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "dry_run_rule_ids": {
+            "description": "Rules in dry-run mode that would record a match.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Dry Run Rule Ids",
+            "type": "array"
+          },
+          "matched_rule_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The rule that would act (first match wins). Empty: no rule acts, and the conversation keeps its default team routing.",
+            "title": "Matched Rule Id"
+          },
+          "not_checked": {
+            "description": "Safety checks this panel cannot know about for a made-up event.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Not Checked",
+            "type": "array"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleTestRuleResult"
+            },
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "matched_rule_id",
+          "actions",
+          "dry_run_rule_ids",
+          "rules",
+          "not_checked"
+        ],
+        "title": "RuleTestResult",
+        "type": "object"
+      },
+      "RuleTestRuleResult": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ConditionCheckRead"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "listens": {
+            "description": "The rule's trigger and sender numbers fit this event.",
+            "title": "Listens",
+            "type": "boolean"
+          },
+          "matched": {
+            "title": "Matched",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "rule_id": {
+            "format": "uuid",
+            "title": "Rule Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_id",
+          "name",
+          "priority",
+          "dry_run",
+          "listens",
+          "matched",
+          "checks"
+        ],
+        "title": "RuleTestRuleResult",
+        "type": "object"
+      },
+      "RuleTrigger": {
+        "enum": [
+          "message_received",
+          "conversation_opened",
+          "conversation_reopened",
+          "no_reply"
+        ],
+        "title": "RuleTrigger",
+        "type": "string"
+      },
+      "RuleUpdate": {
+        "additionalProperties": false,
+        "description": "Send only what changes, plus the ``version`` you last read.",
+        "properties": {
+          "cooldown_seconds": {
+            "anyOf": [
+              {
+                "maximum": 86400.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cooldown Seconds"
+          },
+          "definition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleDefinition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "dry_run": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dry Run"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "no_reply_minutes": {
+            "anyOf": [
+              {
+                "maximum": 10080.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Reply Minutes"
+          },
+          "phone_number_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Number Ids"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "RuleUpdate",
+        "type": "object"
       },
       "SignupConfig": {
         "description": "What the browser needs to open Embedded Signup. All public values: no secrets.",
@@ -4479,6 +5823,15 @@
         ],
         "title": "TagCreate",
         "type": "object"
+      },
+      "TagMatch": {
+        "enum": [
+          "any",
+          "all",
+          "none"
+        ],
+        "title": "TagMatch",
+        "type": "string"
       },
       "TagRead": {
         "properties": {
@@ -5044,6 +6397,19 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "Weekday": {
+        "enum": [
+          "mon",
+          "tue",
+          "wed",
+          "thu",
+          "fri",
+          "sat",
+          "sun"
+        ],
+        "title": "Weekday",
+        "type": "string"
       }
     },
     "securitySchemes": {
@@ -5893,6 +7259,608 @@
         "summary": "List audit events (newest first)",
         "tags": [
           "audit"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/automation/executions": {
+      "get": {
+        "operationId": "list_executions_api_v1_organizations__organization_id__automation_executions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rule_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rule Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "conversation_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Conversation Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ExecutionStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ExecutionRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "What the rules did, newest first",
+        "tags": [
+          "automation"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/automation/executions/{execution_id}": {
+      "get": {
+        "operationId": "get_execution_api_v1_organizations__organization_id__automation_executions__execution_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "execution_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Execution Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "One rule run with its actions",
+        "tags": [
+          "automation"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/automation/rules": {
+      "get": {
+        "operationId": "list_rules_api_v1_organizations__organization_id__automation_rules_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "trigger",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RuleTrigger"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Trigger"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleRead"
+                  },
+                  "title": "Response List Rules Api V1 Organizations  Organization Id  Automation Rules Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List automation rules in priority order",
+        "tags": [
+          "automation"
+        ]
+      },
+      "post": {
+        "operationId": "create_rule_api_v1_organizations__organization_id__automation_rules_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create a rule",
+        "tags": [
+          "automation"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/automation/rules/order": {
+      "put": {
+        "operationId": "reorder_rules_api_v1_organizations__organization_id__automation_rules_order_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleReorder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleRead"
+                  },
+                  "title": "Response Reorder Rules Api V1 Organizations  Organization Id  Automation Rules Order Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set the order rules run in (first match wins)",
+        "tags": [
+          "automation"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/automation/rules/{rule_id}": {
+      "delete": {
+        "operationId": "delete_rule_api_v1_organizations__organization_id__automation_rules__rule_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete a rule",
+        "tags": [
+          "automation"
+        ]
+      },
+      "get": {
+        "operationId": "get_rule_api_v1_organizations__organization_id__automation_rules__rule_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get a rule",
+        "tags": [
+          "automation"
+        ]
+      },
+      "patch": {
+        "operationId": "update_rule_api_v1_organizations__organization_id__automation_rules__rule_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change a rule (send the version you last read)",
+        "tags": [
+          "automation"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/automation/test": {
+      "post": {
+        "operationId": "test_rules_api_v1_organizations__organization_id__automation_test_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleTestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleTestResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Try the rules on a made-up message (changes nothing)",
+        "tags": [
+          "automation"
         ]
       }
     },

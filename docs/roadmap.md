@@ -295,7 +295,11 @@ replies; resolved conversations reopen correctly.
 
 ---
 
-## Phase 7: Automation engine
+## Phase 7: Automation engine ✅
+
+Built on its own branch; see ADR 0014. Differences from the plan below: rules are reordered with
+up/down buttons rather than drag (the API takes the whole order, so drag can come later), and
+"notify" only records an outbox event until notifications are built in Phase 9.
 
 **Goal:** businesses define safe rules ("if first message contains 'price' → reply template X,
 assign Sales") without writing code.

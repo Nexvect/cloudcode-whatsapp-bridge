@@ -175,7 +175,7 @@ stores the response. A retry with the same key and the same body gets the stored
 | `webhooks` | Meta webhook processing | Must keep up in real time |
 | `outbound` | 1:1 agent replies | Humans are waiting |
 | `bulk` | Campaign sends, contact CSV imports and exports | Huge bursts must not block the above. Separate worker in prod |
-| `automation` | Rules, auto-replies | |
+| `automation` | Rule evaluation on inbound messages, the no-reply check | Rules must not wait behind bulk work; their replies go to `outbound` |
 | `notifications` | Email/in-app | |
 | `default` | Everything else, event handlers | |
 

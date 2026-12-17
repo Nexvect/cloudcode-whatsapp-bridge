@@ -19,7 +19,9 @@ from app.modules.contacts.models import (
     ContactChannelIdentity,
     ContactPhoneNumber,
     ContactSource,
+    ContactTag,
     IdentityType,
+    Tag,
 )
 
 _MAX_WA_ID_DIGITS = 20
@@ -173,3 +175,25 @@ def get_identities(
         )
     ).all()
     return {row.id: _ref(row) for row in rows}
+
+
+def existing_tag_ids(session: Session, organization_id: UUID, ids: set[UUID]) -> set[UUID]:
+    """Which of these tags exist in the organization."""
+    if not ids:
+        return set()
+    return set(
+        session.scalars(
+            select(Tag.id).where(Tag.organization_id == organization_id, Tag.id.in_(ids))
+        )
+    )
+
+
+def contact_tag_ids(session: Session, organization_id: UUID, contact_id: UUID) -> frozenset[UUID]:
+    """The tags on one contact."""
+    return frozenset(
+        session.scalars(
+            select(ContactTag.tag_id).where(
+                ContactTag.organization_id == organization_id, ContactTag.contact_id == contact_id
+            )
+        )
+    )

@@ -269,10 +269,18 @@ def _attach_media(
 
 
 def submit(
-    session: Session, settings: Settings, vault: CredentialVault, command: OutboundCommand
+    session: Session,
+    settings: Settings,
+    vault: CredentialVault,
+    command: OutboundCommand,
+    *,
+    commit: bool = True,
 ) -> tuple[Message, bool]:
     """Validate, then queue. Returns ``(message, created)``; ``created`` is False when the same
-    ``correlation_key`` already queued this exact message (a client retry)."""
+    ``correlation_key`` already queued this exact message (a client retry).
+
+    ``commit=False`` leaves the commit to the caller, so the message and the caller's own
+    records (an automation run) are saved together or not at all."""
     org = command.organization_id
     organization = OrganizationService(session, settings).find_organization(org)
     if organization is None or organization.status is not OrganizationStatus.ACTIVE:
@@ -341,7 +349,10 @@ def submit(
             session, conversation, user_id=command.created_by_user_id, reason="agent_replied"
         )
     queue_conversation_hint(session, conversation, CONVERSATION_MESSAGE)
-    session.commit()
+    if commit:
+        session.commit()
+    else:
+        session.flush()
     return message, True
 
 
