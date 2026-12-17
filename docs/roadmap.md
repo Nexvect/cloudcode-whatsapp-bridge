@@ -266,7 +266,11 @@ identity type yet (nothing sends it), and no "not a duplicate" dismissal list.
 
 ---
 
-## Phase 6: Inbox & real-time updates
+## Phase 6: Inbox & real-time updates ✅
+
+Built on its own branch; see ADR 0013. Differences from the plan below: team-less conversations
+(no default team) are admin-only, and assignment history lives in `conversation_events`, not
+the audit log.
 
 **Goal:** agents handle conversations from several sender numbers, as a team, in real time.
 

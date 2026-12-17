@@ -101,6 +101,16 @@ class Settings(BaseSettings):
     messaging_paused_recheck_seconds: int = Field(default=60, ge=5)
     messaging_text_max_length: int = Field(default=4_096, ge=1, le=4_096)
 
+    # --- Inbox real-time updates (Phase 6) ----------------------------------------------------
+    # A browser's EventSource cannot send an Authorization header, so it opens the stream with
+    # a short-lived, single-use ticket issued to a signed-in caller.
+    inbox_stream_ticket_ttl_seconds: int = Field(default=30, ge=5, le=300)
+    # Streams end after this long; the browser reconnects with a new ticket, so a revoked
+    # sign-in or membership cannot keep a stream open forever.
+    inbox_stream_max_seconds: float = Field(default=900.0, gt=0, le=3_600)
+    inbox_stream_heartbeat_seconds: float = Field(default=20.0, gt=0)
+    inbox_stream_recheck_seconds: float = Field(default=30.0, gt=0)
+
     # --- Media storage (Phase 4b) -------------------------------------------------------------
     # "s3" = any S3-compatible store (MinIO locally, AWS S3 or similar in production).
     # "memory" = an in-process dict (local/test only): files vanish when the process stops.

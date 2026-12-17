@@ -64,7 +64,13 @@ from app.modules.messaging.exceptions import (
     MessageNotSendableError,
     OutboundPausedError,
 )
+from app.modules.messaging.history import pause_automation
 from app.modules.messaging.inbound import get_or_create_conversation
+from app.modules.messaging.live import (
+    CONVERSATION_MESSAGE,
+    queue_conversation_hint,
+    queue_message_hint,
+)
 from app.modules.messaging.media import spooled_file
 from app.modules.messaging.media_types import CAPTION_KINDS, SENDABLE_KINDS
 from app.modules.messaging.models import (
@@ -188,9 +194,9 @@ def _conversation_for(session: Session, command: OutboundCommand) -> Conversatio
     org = command.organization_id
     if command.conversation_id is not None:
         conversation = session.scalars(
-            select(Conversation).where(
-                Conversation.organization_id == org, Conversation.id == command.conversation_id
-            )
+            select(Conversation)
+            .where(Conversation.organization_id == org, Conversation.id == command.conversation_id)
+            .with_for_update()
         ).one_or_none()
         if conversation is None:
             raise ConversationNotFoundError
@@ -329,6 +335,12 @@ def submit(
         organization_id=org,
         payload={"message_id": str(message.id)},
     )
+    if command.source is MessageSource.INBOX_AGENT:
+        # A person answered: automations stay out until someone resumes them.
+        pause_automation(
+            session, conversation, user_id=command.created_by_user_id, reason="agent_replied"
+        )
+    queue_conversation_hint(session, conversation, CONVERSATION_MESSAGE)
     session.commit()
     return message, True
 
@@ -436,8 +448,10 @@ class Deliverer:
             if isinstance(prepared, _NeedsMediaUpload):  # pragma: no cover  # just uploaded
                 prepared = self._reject_now(organization_id, message_id, "media_upload_lost")
         if isinstance(prepared, DeliveryResult):
+            queue_message_hint(self.session, organization_id, message_id)
             self.session.commit()
             return prepared
+        queue_message_hint(self.session, organization_id, message_id)
         self.session.commit()  # SENDING is durable BEFORE we talk to Meta
 
         wamid: str | None = None
@@ -449,6 +463,7 @@ class Deliverer:
         except Exception as exc:  # every failure is classified below
             error = exc
         result = self._record(organization_id, message_id, prepared.attempt, wamid, error)
+        queue_message_hint(self.session, organization_id, message_id)
         self.session.commit()
         return result
 
@@ -847,5 +862,6 @@ def resolve_unknown_outcome(
         entity_id=message.id,
         summary={"action": action.value, "reason": reason[:500]},
     )
+    queue_message_hint(session, organization_id, message.id)
     session.commit()
     return message

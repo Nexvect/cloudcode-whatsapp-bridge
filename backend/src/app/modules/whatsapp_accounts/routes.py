@@ -1,7 +1,9 @@
 """WhatsApp account endpoints (spec sections 7 and 21).
 
 Reading needs ``meta_accounts.read`` (admins and managers); connecting, disconnecting and
-pausing numbers need ``meta_accounts.manage`` (admins).
+pausing numbers need ``meta_accounts.manage`` (admins). The template list is the exception:
+anyone who handles the inbox (agents too) may read it, so they can reply with a template once
+the 24-hour window has closed (Phase 6).
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ router = APIRouter(prefix="/organizations/{organization_id}/whatsapp", tags=["wh
 
 Read = Annotated[OrgAccess, Depends(require_org_access(Permission.META_ACCOUNTS_READ))]
 Manage = Annotated[OrgAccess, Depends(require_org_access(Permission.META_ACCOUNTS_MANAGE))]
+InboxReader = Annotated[OrgAccess, Depends(require_org_access(Permission.INBOX_HANDLE))]
 
 
 def get_service(session: DbSession, settings: AppSettings) -> WhatsAppAccountsService:
@@ -121,7 +124,7 @@ def update_phone_number(
 
 @router.get("/templates", summary="List synced message templates")
 def list_templates(
-    access: Read,
+    access: InboxReader,
     service: Service,
     messaging_account_id: UUID | None = None,
     template_status: Annotated[str | None, "Meta status, e.g. APPROVED"] = None,

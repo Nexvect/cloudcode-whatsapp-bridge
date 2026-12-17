@@ -80,10 +80,12 @@ and docs.
 | 3 | Meta Graph client, fake Meta, Embedded Signup, onboarding pipeline, templates | ✅ on `main` (commit `bcd5ac2`) |
 | 4 | Webhook receiver + Messaging Service | ✅ on `main` (PR #2). The connection test message is still to build |
 | 4b | Media in messages | ✅ on `main` (PR #3) |
-| 5 | Contacts and CSV import/export | 🔶 draft PR, waiting for the owner's review |
-| 6–10 | Inbox, Automation, Bulk, Reports/ops, Hardening | planned in `docs/roadmap.md` |
+| 5 | Contacts and CSV import/export | ✅ on `main` (PR #4) |
+| 6 | Shared inbox and live updates | ✅ PR #5 |
+| 7–10 | Automation, Bulk, Reports/ops, Hardening | planned in `docs/roadmap.md` |
 
-At the time of writing, Phase 5 passes 358 backend tests and 44 frontend tests (Phase 4b: 292
+At the time of writing, Phase 6 passes 389 backend tests and 59 frontend tests (Phase 5: 358
+backend, 44 frontend) (Phase 4b: 292
 backend tests; Phase 4 alone: 229). Phase 3 passed:
 - backend: ruff, mypy, lint-imports, `alembic check`, 184 pytest tests;
 - frontend: 28 vitest tests, typecheck, lint and build;
@@ -198,6 +200,36 @@ Choices made without the spec (check with the owner):
   numbers appear as `'+92…` (the importer strips the `'`);
 - merges are final; conversations move shortly after through an outbox event;
 - an inbound WhatsApp sender joins an existing contact that already has that number.
+
+## 5d. Phase 6: shared inbox and live updates
+
+Design and reasons: ADR [0013](adr/0013-inbox-and-live-updates.md). Code: `modules/messaging`
+(`inbox.py` visibility and actions, `history.py` events and automation pause, `live.py` hints,
+routes), `infrastructure/realtime.py` (Redis publish after commit, tickets, SSE loop),
+`teams/directory.py`. Migration `9e44f7a3232f` adds `conversation_events` and
+`conversation_notes` with RLS and puts existing conversations in the default team. Caddy proxies
+`/api/v1/organizations/*/inbox/stream` unbuffered and uncompressed. Frontend: `features/inbox`
+and `/inbox/?id=`.
+
+Choices made without the spec (check with the owner):
+- admins see every conversation; team managers see all of their teams'; agents see their teams'
+  unassigned conversations and their own; leaving a team hides them at once;
+- new conversations go to the default team; with none, only admins see them;
+- agents can only take an unassigned conversation or give back their own; managers assign within
+  their team and move from their team to any active team; admins assign any eligible member;
+- moving to another team unassigns someone who is not in it;
+- a customer reply reopens a resolved conversation (same team) and turns pending into open; it
+  drops an assignee who can no longer handle it;
+- a person replying, or "take over", pauses automations until someone resumes them;
+- notes are internal, cannot be edited or deleted; unread counts are shared by the team;
+- agents can read the template list (to reply after 24 hours) but not WhatsApp accounts;
+- starting a new conversation, deciding unknown sending outcomes and deleting files stay
+  admin-only;
+- live hints are best effort and carry no content; the screen also refreshes every minute;
+- stream tickets last 30 seconds and work once; a stream lasts 15 minutes, pings every 20 seconds,
+  re-checks access every 30 seconds; no limit on streams per person yet;
+- assignment and status history is in `conversation_events`, not the audit log;
+- the retry sweeper does not publish hints; platform staff cannot open the stream.
 
 ## 6. What the owner must supply for real Meta (later)
 

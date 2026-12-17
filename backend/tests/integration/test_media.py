@@ -305,11 +305,14 @@ class TestDownload:
         expires_at = datetime.fromisoformat(body["expires_at"])
         assert timedelta(0) < expires_at - utcnow() <= timedelta(seconds=ttl)
 
-    def test_agents_cannot_download(self, media_env: MediaEnv, factory: Factory) -> None:
+    def test_agents_outside_the_conversation_cannot_download(
+        self, media_env: MediaEnv, factory: Factory
+    ) -> None:
+        # The agent is in no team, so the conversation (and its files) do not exist for them.
         media_id = media_env.customer_sends_file(JPEG, "image/jpeg")
         media_env.fetch(media_id)
         agent = media_env.member_headers(factory, OrganizationRole.AGENT)
-        assert media_env.download_url(media_id, headers=agent).status_code == 403
+        assert media_env.download_url(media_id, headers=agent).status_code == 404
 
     def test_deleted_file_is_gone_but_the_message_remains(self, media_env: MediaEnv) -> None:
         media_id = media_env.customer_sends_file(JPEG, "image/jpeg")

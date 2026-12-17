@@ -147,6 +147,21 @@ POST …/contacts/{keep}/merge ─▶ move numbers, identities, tags; loser MERG
 Contacts never write messaging tables; the merge event lets messaging move its own rows.
 ADR [0012](adr/0012-contacts-and-csv.md).
 
+## Inbox and live updates
+
+```
+inbound message ─▶ conversation (default team) ─▶ reopen if resolved ─▶ conversation_events
+agent action (status, assign, team, take over, note, reply) ─▶ row + event ─▶ commit
+                                                    └─▶ after_commit: hint ─▶ Redis realtime:org:{id}
+
+browser: POST …/inbox/stream-tickets ─▶ EventSource …/inbox/stream?ticket=…
+   API: consume ticket ─▶ subscribe ─▶ pass on hints this person may see ─▶ browser refetches REST
+        re-check member every 30 s (end: access_revoked); end after 15 min (end: reconnect)
+```
+
+Who sees what is one SQL condition (`InboxScope.visible()`) used by every inbox query. Hints
+carry no content. ADR [0013](adr/0013-inbox-and-live-updates.md).
+
 ## Safe retries: API idempotency keys
 
 Clients send `Idempotency-Key` on POSTs that create things. The first request claims the key and

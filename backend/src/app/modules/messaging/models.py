@@ -48,6 +48,24 @@ class AutomationState(StrEnum):
     PAUSED_FOR_MANUAL = "paused_for_manual"
 
 
+class ConversationEventType(StrEnum):
+    """Every change to a conversation's handling (Phase 6). Messages are not events."""
+
+    CREATED = "created"
+    REOPENED = "reopened"
+    STATUS_CHANGED = "status_changed"
+    TEAM_CHANGED = "team_changed"
+    ASSIGNED = "assigned"
+    UNASSIGNED = "unassigned"
+    AUTOMATION_PAUSED = "automation_paused"
+    AUTOMATION_RESUMED = "automation_resumed"
+
+
+class ConversationActorType(StrEnum):
+    USER = "user"
+    SYSTEM = "system"  # routing, a customer's reply reopening a conversation
+
+
 class MessageDirection(StrEnum):
     INBOUND = "inbound"
     OUTBOUND = "outbound"
@@ -101,8 +119,24 @@ class Conversation(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Base):
             ["contacts.id", "contacts.organization_id"],
             ondelete="RESTRICT",
         ),
+        # Phase 6: the team whose queue holds the conversation, and the person handling it.
+        # Teams are archived, never deleted; memberships are deactivated, never deleted.
+        ForeignKeyConstraint(
+            ["team_id", "organization_id"],
+            ["teams.id", "teams.organization_id"],
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "assignee_user_id"],
+            ["organization_memberships.organization_id", "organization_memberships.user_id"],
+            ondelete="RESTRICT",
+        ),
         Index("ix_conversations_org_last_message", "organization_id", "last_message_at"),
         Index("ix_conversations_org_status", "organization_id", "status"),
+        Index("ix_conversations_org_team_status", "organization_id", "team_id", "status"),
+        Index(
+            "ix_conversations_org_assignee_status", "organization_id", "assignee_user_id", "status"
+        ),
     )
 
     phone_number_id: Mapped[UUID] = mapped_column(index=True)
@@ -124,6 +158,61 @@ class Conversation(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Base):
     # Free-form messages are allowed until this time (last customer message + 24 h).
     window_expires_at: Mapped[datetime | None]
     resolved_at: Mapped[datetime | None]
+    team_id: Mapped[UUID | None]
+    assignee_user_id: Mapped[UUID | None]
+    assigned_at: Mapped[datetime | None]
+    # Manual takeover (spec 11): set when a person took over from automation.
+    automation_paused_at: Mapped[datetime | None]
+    automation_paused_by_user_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+
+class ConversationEvent(UUIDPrimaryKeyMixin, TenantMixin, Base):
+    """Append-only history of a conversation's handling: who changed what, when and why."""
+
+    __tablename__ = "conversation_events"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["conversation_id", "organization_id"],
+            ["conversations.id", "conversations.organization_id"],
+            ondelete="RESTRICT",
+        ),
+        Index("ix_conversation_events_conversation", "conversation_id", "id"),
+    )
+
+    conversation_id: Mapped[UUID]
+    event_type: Mapped[ConversationEventType] = mapped_column(
+        str_enum_column_type(ConversationEventType, "conversation_event_type")
+    )
+    actor_type: Mapped[ConversationActorType] = mapped_column(
+        str_enum_column_type(ConversationActorType, "conversation_actor_type")
+    )
+    actor_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # Plain values (a status, a team ID, a user ID), never message content.
+    from_value: Mapped[str | None] = mapped_column(String(64))
+    to_value: Mapped[str | None] = mapped_column(String(64))
+    reason: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ConversationNote(UUIDPrimaryKeyMixin, TenantMixin, Base):
+    """An internal note on a conversation. Staff only: never sent to the customer."""
+
+    __tablename__ = "conversation_notes"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["conversation_id", "organization_id"],
+            ["conversations.id", "conversations.organization_id"],
+            ondelete="RESTRICT",
+        ),
+        Index("ix_conversation_notes_conversation", "conversation_id", "id"),
+    )
+
+    conversation_id: Mapped[UUID]
+    author_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 class Message(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Base):

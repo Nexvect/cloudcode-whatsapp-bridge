@@ -11,6 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from app.modules.contacts import IdentityType
 from app.modules.messaging.models import (
     AutomationState,
+    ConversationActorType,
+    ConversationEventType,
     ConversationStatus,
     MediaKind,
     MediaState,
@@ -42,6 +44,12 @@ class ConversationRead(BaseModel):
     customer: CustomerRead | None
     status: ConversationStatus
     automation_state: AutomationState
+    automation_paused_at: datetime | None
+    team_id: UUID | None = Field(description="The team whose queue holds it.")
+    team_name: str | None
+    assignee_user_id: UUID | None = Field(description="Who is handling it. Null: unassigned.")
+    assignee_name: str | None
+    assigned_at: datetime | None
     last_inbound_at: datetime | None
     last_outbound_at: datetime | None
     last_message_at: datetime | None
@@ -173,3 +181,61 @@ class OutboundPauseRead(BaseModel):
     reason: str
     created_by_user_id: UUID | None
     created_at: datetime
+
+
+class ConversationStatusSet(BaseModel):
+    status: ConversationStatus
+
+
+class ConversationAssigneeSet(BaseModel):
+    """Who handles the conversation. Null unassigns it. Agents can only take an unassigned
+    conversation for themselves or give back their own; team managers and admins can
+    assign any member of the conversation's team."""
+
+    assignee_user_id: UUID | None
+
+
+class ConversationTeamSet(BaseModel):
+    """Move the conversation to another team's queue. If the assignee is not in that team
+    the conversation becomes unassigned."""
+
+    team_id: UUID
+
+
+class ConversationNoteCreate(BaseModel):
+    body: Annotated[str, StringConstraints(min_length=1, max_length=10_000, strip_whitespace=True)]
+
+
+class ConversationNoteRead(BaseModel):
+    """An internal note. Never sent to the customer."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    conversation_id: UUID
+    author_user_id: UUID | None
+    author_name: str | None = None
+    body: str
+    created_at: datetime
+
+
+class ConversationEventRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    conversation_id: UUID
+    event_type: ConversationEventType
+    actor_type: ConversationActorType
+    actor_user_id: UUID | None
+    actor_name: str | None = None
+    from_value: str | None
+    to_value: str | None
+    reason: str | None
+    created_at: datetime
+
+
+class StreamTicketRead(BaseModel):
+    ticket: str = Field(
+        description="Pass as `?ticket=` to the stream endpoint. Works once, for a few seconds."
+    )
+    expires_in: int = Field(description="Seconds the ticket stays valid.")

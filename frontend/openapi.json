@@ -773,8 +773,266 @@
         "title": "ContactUpdate",
         "type": "object"
       },
+      "ConversationActorType": {
+        "enum": [
+          "user",
+          "system"
+        ],
+        "title": "ConversationActorType",
+        "type": "string"
+      },
+      "ConversationAssigneeSet": {
+        "description": "Who handles the conversation. Null unassigns it. Agents can only take an unassigned\nconversation for themselves or give back their own; team managers and admins can\nassign any member of the conversation's team.",
+        "properties": {
+          "assignee_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee User Id"
+          }
+        },
+        "required": [
+          "assignee_user_id"
+        ],
+        "title": "ConversationAssigneeSet",
+        "type": "object"
+      },
+      "ConversationEventRead": {
+        "properties": {
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Name"
+          },
+          "actor_type": {
+            "$ref": "#/components/schemas/ConversationActorType"
+          },
+          "actor_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor User Id"
+          },
+          "conversation_id": {
+            "format": "uuid",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "event_type": {
+            "$ref": "#/components/schemas/ConversationEventType"
+          },
+          "from_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Value"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "to_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Value"
+          }
+        },
+        "required": [
+          "id",
+          "conversation_id",
+          "event_type",
+          "actor_type",
+          "actor_user_id",
+          "from_value",
+          "to_value",
+          "reason",
+          "created_at"
+        ],
+        "title": "ConversationEventRead",
+        "type": "object"
+      },
+      "ConversationEventType": {
+        "description": "Every change to a conversation's handling (Phase 6). Messages are not events.",
+        "enum": [
+          "created",
+          "reopened",
+          "status_changed",
+          "team_changed",
+          "assigned",
+          "unassigned",
+          "automation_paused",
+          "automation_resumed"
+        ],
+        "title": "ConversationEventType",
+        "type": "string"
+      },
+      "ConversationNoteCreate": {
+        "properties": {
+          "body": {
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "ConversationNoteCreate",
+        "type": "object"
+      },
+      "ConversationNoteRead": {
+        "description": "An internal note. Never sent to the customer.",
+        "properties": {
+          "author_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author Name"
+          },
+          "author_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author User Id"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "conversation_id": {
+            "format": "uuid",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "conversation_id",
+          "author_user_id",
+          "body",
+          "created_at"
+        ],
+        "title": "ConversationNoteRead",
+        "type": "object"
+      },
       "ConversationRead": {
         "properties": {
+          "assigned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned At"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "assignee_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who is handling it. Null: unassigned.",
+            "title": "Assignee User Id"
+          },
+          "automation_paused_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Automation Paused At"
+          },
           "automation_state": {
             "$ref": "#/components/schemas/AutomationState"
           },
@@ -853,6 +1111,30 @@
           "status": {
             "$ref": "#/components/schemas/ConversationStatus"
           },
+          "team_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The team whose queue holds it.",
+            "title": "Team Id"
+          },
+          "team_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Name"
+          },
           "unread_count": {
             "title": "Unread Count",
             "type": "integer"
@@ -882,6 +1164,12 @@
           "customer",
           "status",
           "automation_state",
+          "automation_paused_at",
+          "team_id",
+          "team_name",
+          "assignee_user_id",
+          "assignee_name",
+          "assigned_at",
           "last_inbound_at",
           "last_outbound_at",
           "last_message_at",
@@ -941,6 +1229,33 @@
         ],
         "title": "ConversationStatus",
         "type": "string"
+      },
+      "ConversationStatusSet": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ConversationStatus"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ConversationStatusSet",
+        "type": "object"
+      },
+      "ConversationTeamSet": {
+        "description": "Move the conversation to another team's queue. If the assignee is not in that team\nthe conversation becomes unassigned.",
+        "properties": {
+          "team_id": {
+            "format": "uuid",
+            "title": "Team Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team_id"
+        ],
+        "title": "ConversationTeamSet",
+        "type": "object"
       },
       "CustomFieldCreate": {
         "properties": {
@@ -3221,6 +3536,64 @@
         "title": "Page[ContactSummary]",
         "type": "object"
       },
+      "Page_ConversationEventRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationEventRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `after` to fetch the next page; null on the last page.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[ConversationEventRead]",
+        "type": "object"
+      },
+      "Page_ConversationNoteRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationNoteRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `after` to fetch the next page; null on the last page.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[ConversationNoteRead]",
+        "type": "object"
+      },
       "Page_ConversationRead_": {
         "properties": {
           "items": {
@@ -4048,6 +4421,26 @@
           "embedded_signup_version"
         ],
         "title": "SignupConfig",
+        "type": "object"
+      },
+      "StreamTicketRead": {
+        "properties": {
+          "expires_in": {
+            "description": "Seconds the ticket stays valid.",
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "ticket": {
+            "description": "Pass as `?ticket=` to the stream endpoint. Works once, for a few seconds.",
+            "title": "Ticket",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "expires_in"
+        ],
+        "title": "StreamTicketRead",
         "type": "object"
       },
       "SyncState": {
@@ -7450,6 +7843,7 @@
     },
     "/api/v1/organizations/{organization_id}/conversations": {
       "get": {
+        "description": "Admins see every conversation; team managers see their teams' conversations; agents see their teams' unassigned conversations and those assigned to them.",
         "operationId": "list_conversations_api_v1_organizations__organization_id__conversations_get",
         "parameters": [
           {
@@ -7476,6 +7870,75 @@
                 }
               ],
               "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "team_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Team Id"
+            }
+          },
+          {
+            "description": "`me`, `unassigned`, or a user ID.",
+            "in": "query",
+            "name": "assignee",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(me|unassigned|[0-9a-fA-F-]{36})$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`me`, `unassigned`, or a user ID.",
+              "title": "Assignee"
+            }
+          },
+          {
+            "in": "query",
+            "name": "phone_number_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Phone Number Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "unread",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Unread"
             }
           },
           {
@@ -7535,7 +7998,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "List conversations, most recent activity first",
+        "summary": "List the conversations you can see, most recent activity first",
         "tags": [
           "messaging"
         ]
@@ -7594,6 +8057,161 @@
           }
         ],
         "summary": "Get one conversation",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/assignee": {
+      "put": {
+        "operationId": "set_conversation_assignee_api_v1_organizations__organization_id__conversations__conversation_id__assignee_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationAssigneeSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Assign or unassign",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/events": {
+      "get": {
+        "operationId": "list_conversation_events_api_v1_organizations__organization_id__conversations__conversation_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ConversationEventRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List the conversation's handling history, newest first",
         "tags": [
           "messaging"
         ]
@@ -7686,6 +8304,7 @@
         ]
       },
       "post": {
+        "description": "A reply from a person pauses automations for this conversation until someone resumes them.",
         "operationId": "send_message_api_v1_organizations__organization_id__conversations__conversation_id__messages_post",
         "parameters": [
           {
@@ -7765,6 +8384,567 @@
           }
         ],
         "summary": "Queue a reply (text inside the 24-hour window, or an approved template)",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/notes": {
+      "get": {
+        "operationId": "list_conversation_notes_api_v1_organizations__organization_id__conversations__conversation_id__notes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ConversationNoteRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List internal notes, newest first",
+        "tags": [
+          "messaging"
+        ]
+      },
+      "post": {
+        "operationId": "add_conversation_note_api_v1_organizations__organization_id__conversations__conversation_id__notes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationNoteCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationNoteRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add an internal note (never sent to the customer)",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/read": {
+      "post": {
+        "operationId": "mark_conversation_read_api_v1_organizations__organization_id__conversations__conversation_id__read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mark as read (unread count 0)",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/resume-automation": {
+      "post": {
+        "operationId": "resume_conversation_automation_api_v1_organizations__organization_id__conversations__conversation_id__resume_automation_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Let automations answer this conversation again",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/status": {
+      "put": {
+        "operationId": "set_conversation_status_api_v1_organizations__organization_id__conversations__conversation_id__status_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationStatusSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Open, pend or resolve",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/takeover": {
+      "post": {
+        "operationId": "take_over_conversation_api_v1_organizations__organization_id__conversations__conversation_id__takeover_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Take over from automations (they stay paused until resumed)",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/team": {
+      "put": {
+        "operationId": "set_conversation_team_api_v1_organizations__organization_id__conversations__conversation_id__team_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationTeamSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Move to another team's queue (team managers and admins)",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/inbox/stream": {
+      "get": {
+        "description": "Open with `EventSource` and a ticket from `POST /inbox/stream-tickets`. Events: `ready` once listening, `hint` (`{id, type, entity_id, ts}`: refetch that conversation through the API), and `end` with a `reason` (`reconnect`: open a new stream; `access_revoked`: stop). Hints carry no content and may be lost, so refetch after reconnecting.",
+        "operationId": "inbox_stream_api_v1_organizations__organization_id__inbox_stream_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ticket",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Ticket",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Live updates for the inbox (Server-Sent Events)",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/inbox/stream-tickets": {
+      "post": {
+        "operationId": "create_stream_ticket_api_v1_organizations__organization_id__inbox_stream_tickets_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamTicketRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get a one-time ticket to open the live updates stream",
         "tags": [
           "messaging"
         ]

@@ -20,11 +20,19 @@ from app.core.logging import get_logger
 from app.core.time import utcnow
 from app.infrastructure import outbox
 from app.modules.contacts import ContactSource, IdentityRef, resolve_whatsapp_identity
+from app.modules.identity import Permission, active_member_role, permissions_for
 from app.modules.messaging.events import MESSAGE_RECEIVED
 from app.modules.messaging.exceptions import StatusTargetNotFoundError
+from app.modules.messaging.history import record_event
+from app.modules.messaging.live import (
+    CONVERSATION_MESSAGE,
+    CONVERSATION_UPDATED,
+    queue_conversation_hint,
+)
 from app.modules.messaging.media import register_received_media
 from app.modules.messaging.models import (
     Conversation,
+    ConversationEventType,
     ConversationStatus,
     Message,
     MessageDirection,
@@ -33,6 +41,7 @@ from app.modules.messaging.models import (
     ProcessingState,
     ProviderStatus,
 )
+from app.modules.teams import default_team_id, is_team_member
 
 logger = get_logger(__name__)
 
@@ -80,8 +89,12 @@ def get_or_create_conversation(
     session: Session, organization_id: UUID, phone_number_id: UUID, identity: IdentityRef
 ) -> Conversation:
     """One conversation per (sender number, customer identity), created race-safely and
-    returned LOCKED (``FOR UPDATE``): the caller updates its counters next."""
-    session.execute(
+    returned LOCKED (``FOR UPDATE``): the caller updates its counters next.
+
+    A new conversation goes to the organization's default team (Phase 6 routing). Without
+    an active default team it has no team, and only admins see it until one is set.
+    """
+    created_id = session.execute(
         insert(Conversation)
         .values(
             organization_id=organization_id,
@@ -89,12 +102,14 @@ def get_or_create_conversation(
             identity_id=identity.id,
             contact_id=identity.contact_id,
             status=ConversationStatus.OPEN,
+            team_id=default_team_id(session, organization_id),
         )
         .on_conflict_do_nothing(
             index_elements=["organization_id", "phone_number_id", "identity_id"]
         )
-    )
-    return session.scalars(
+        .returning(Conversation.id)
+    ).scalar_one_or_none()
+    conversation = session.scalars(
         select(Conversation)
         .where(
             Conversation.organization_id == organization_id,
@@ -104,6 +119,70 @@ def get_or_create_conversation(
         .with_for_update()
         .execution_options(populate_existing=True)
     ).one()
+    if created_id is not None:
+        record_event(
+            session,
+            conversation,
+            ConversationEventType.CREATED,
+            actor_user_id=None,
+            to_value=conversation.team_id,
+            reason="routed_to_default_team" if conversation.team_id else "no_default_team",
+        )
+        queue_conversation_hint(session, conversation, CONVERSATION_UPDATED)
+    return conversation
+
+
+def _reopen(session: Session, conversation: Conversation) -> None:
+    """A customer wrote: the conversation needs attention again."""
+    previous = conversation.status
+    if previous is ConversationStatus.RESOLVED:
+        conversation.status = ConversationStatus.OPEN
+        conversation.resolved_at = None
+        record_event(
+            session,
+            conversation,
+            ConversationEventType.REOPENED,
+            actor_user_id=None,
+            from_value=previous,
+            to_value=ConversationStatus.OPEN,
+            reason="customer_replied",
+        )
+    elif previous is ConversationStatus.PENDING:
+        conversation.status = ConversationStatus.OPEN
+        record_event(
+            session,
+            conversation,
+            ConversationEventType.STATUS_CHANGED,
+            actor_user_id=None,
+            from_value=previous,
+            to_value=ConversationStatus.OPEN,
+            reason="customer_replied",
+        )
+    assignee = conversation.assignee_user_id
+    if assignee is not None and not _can_still_handle(session, conversation, assignee):
+        # The assignee left (or was moved out of the team): back to the team's queue.
+        conversation.assignee_user_id = None
+        conversation.assigned_at = None
+        record_event(
+            session,
+            conversation,
+            ConversationEventType.UNASSIGNED,
+            actor_user_id=None,
+            from_value=assignee,
+            reason="assignee_no_longer_available",
+        )
+
+
+def _can_still_handle(session: Session, conversation: Conversation, user_id: UUID) -> bool:
+    role = active_member_role(session, conversation.organization_id, user_id)
+    if role is None:
+        return False
+    permissions = permissions_for(role)
+    if Permission.INBOX_SUPERVISE in permissions:
+        return True
+    if Permission.INBOX_HANDLE not in permissions or conversation.team_id is None:
+        return False
+    return is_team_member(session, conversation.organization_id, conversation.team_id, user_id)
 
 
 def _insert_message(session: Session, values: dict[str, Any]) -> UUID | None:
@@ -173,9 +252,8 @@ def record_inbound(
         window_end = message.occurred_at + CUSTOMER_SERVICE_WINDOW
         if conversation.window_expires_at is None or window_end > conversation.window_expires_at:
             conversation.window_expires_at = window_end
-        if conversation.status is ConversationStatus.RESOLVED:
-            conversation.status = ConversationStatus.OPEN
-            conversation.resolved_at = None
+        previous_assignee = conversation.assignee_user_id
+        _reopen(session, conversation)
         conversation.unread_count += 1
         outbox.add_event(
             session,
@@ -184,6 +262,13 @@ def record_inbound(
             aggregate_id=conversation.id,
             organization_id=organization_id,
             payload={"conversation_id": str(conversation.id), "message_id": str(message_id)},
+        )
+        queue_conversation_hint(
+            session,
+            conversation,
+            CONVERSATION_MESSAGE,
+            previous_assignee_id=previous_assignee,
+            was_unassigned=previous_assignee is None,
         )
     session.flush()
     return message_id
@@ -238,6 +323,7 @@ def record_echo(
     _touch_last_message(conversation, message.occurred_at, message.preview)
     if conversation.last_outbound_at is None or message.occurred_at > conversation.last_outbound_at:
         conversation.last_outbound_at = message.occurred_at
+    queue_conversation_hint(session, conversation, CONVERSATION_MESSAGE)
     session.flush()
     return message_id
 
@@ -310,6 +396,7 @@ def apply_status(
         new = ProviderStatus(status.status)
     except ValueError:
         logger.info("messaging.status_ignored", status=status.status)
+        _hint_message_changed(session, message)
         session.flush()
         return True
 
@@ -333,5 +420,12 @@ def apply_status(
     }.get(new)
     if timestamp_field and getattr(message, timestamp_field) is None:
         setattr(message, timestamp_field, status.occurred_at)
+    _hint_message_changed(session, message)
     session.flush()
     return True
+
+
+def _hint_message_changed(session: Session, message: Message) -> None:
+    conversation = session.get(Conversation, message.conversation_id)
+    if conversation is not None:
+        queue_conversation_hint(session, conversation, CONVERSATION_MESSAGE)

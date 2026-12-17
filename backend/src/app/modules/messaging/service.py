@@ -57,7 +57,12 @@ def _customer(ref: IdentityRef | None) -> CustomerRead | None:
 
 
 def conversation_read(
-    conversation: Conversation, identity: IdentityRef | None, now: datetime
+    conversation: Conversation,
+    identity: IdentityRef | None,
+    now: datetime,
+    *,
+    team_name: str | None = None,
+    assignee_name: str | None = None,
 ) -> ConversationRead:
     return ConversationRead(
         id=conversation.id,
@@ -66,6 +71,12 @@ def conversation_read(
         customer=_customer(identity),
         status=conversation.status,
         automation_state=conversation.automation_state,
+        automation_paused_at=conversation.automation_paused_at,
+        team_id=conversation.team_id,
+        team_name=team_name,
+        assignee_user_id=conversation.assignee_user_id,
+        assignee_name=assignee_name,
+        assigned_at=conversation.assigned_at,
         last_inbound_at=conversation.last_inbound_at,
         last_outbound_at=conversation.last_outbound_at,
         last_message_at=conversation.last_message_at,

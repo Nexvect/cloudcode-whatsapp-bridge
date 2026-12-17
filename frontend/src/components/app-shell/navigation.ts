@@ -14,7 +14,7 @@ export type NavItem = {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Dashboard", href: "/", ready: true },
-  { label: "Inbox", href: "/inbox/", ready: false, permission: "inbox.handle" },
+  { label: "Inbox", href: "/inbox/", ready: true, permission: "inbox.handle" },
   { label: "Contacts", href: "/contacts/", ready: true, permission: "contacts.read" },
   { label: "Bulk Messaging", href: "/bulk-messaging/", ready: false, permission: "bulk.manage" },
   { label: "Automations", href: "/automations/", ready: false, permission: "automation.read" },

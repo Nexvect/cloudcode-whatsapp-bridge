@@ -13,7 +13,15 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.modules.identity.models import MembershipStatus, OrganizationMembership, User
+from app.core.time import utcnow
+from app.modules.identity.models import (
+    MembershipStatus,
+    OrganizationMembership,
+    OrganizationRole,
+    User,
+    UserStatus,
+)
+from app.modules.identity.repository import AuthSessionRepository
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,3 +48,30 @@ def is_organization_member(session: Session, organization_id: UUID, user_id: UUI
         )
     )
     return status is not None and status is not MembershipStatus.DEACTIVATED
+
+
+def active_member_role(
+    session: Session, organization_id: UUID, user_id: UUID
+) -> OrganizationRole | None:
+    """The person's role if they are an ACTIVE member with an active account, else None.
+
+    Needs the tenant bound (RLS). Used where a decision must follow membership changes at
+    once, such as who may still see the inbox.
+    """
+    row = session.execute(
+        select(OrganizationMembership.role, User.status)
+        .join(User, User.id == OrganizationMembership.user_id)
+        .where(
+            OrganizationMembership.organization_id == organization_id,
+            OrganizationMembership.user_id == user_id,
+            OrganizationMembership.status == MembershipStatus.ACTIVE,
+        )
+    ).one_or_none()
+    if row is None or row[1] is not UserStatus.ACTIVE:
+        return None
+    return row[0]
+
+
+def session_family_active(session: Session, family_id: UUID) -> bool:
+    """False once the sign-in session was logged out, revoked or expired."""
+    return AuthSessionRepository(session).family_is_active(family_id, utcnow())

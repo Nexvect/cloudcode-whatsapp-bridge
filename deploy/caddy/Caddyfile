@@ -4,7 +4,11 @@
 }
 
 {$SITE_ADDRESS::80} {
-	encode zstd gzip
+	# The inbox live stream (Server-Sent Events) must not be compressed or buffered:
+	# compression holds small events back until a buffer fills.
+	@stream path_regexp ^/api/v1/organizations/[^/]+/inbox/stream$
+	@compressible not path_regexp ^/api/v1/organizations/[^/]+/inbox/stream$
+	encode @compressible zstd gzip
 
 	# Reject oversized bodies at the edge (raise later for media uploads, per route if needed).
 	request_body {
@@ -18,6 +22,16 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		-Server
+	}
+
+	# Live stream: pass every event through at once; streams end themselves every few minutes.
+	handle @stream {
+		reverse_proxy api:8000 {
+			flush_interval -1
+			health_uri /health/live
+			health_interval 5s
+			health_timeout 3s
+		}
 	}
 
 	# Backend API, Meta webhooks (later) and health checks.
