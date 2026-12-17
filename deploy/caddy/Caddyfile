@@ -1,0 +1,56 @@
+# SITE_ADDRESS: your domain (e.g. app.example.com) for automatic HTTPS, or ":80" for local tests.
+{
+	email {$ACME_EMAIL:admin@example.com}
+}
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# Reject oversized bodies at the edge (raise later for media uploads, per route if needed).
+	request_body {
+		max_size 10MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Backend API, Meta webhooks (later) and health checks.
+	@backend path /api/* /health/*
+	handle @backend {
+		reverse_proxy api:8000 {
+			# Active checks take a crashed API out of rotation; short interval = fast recovery.
+			health_uri /health/live
+			health_interval 5s
+			health_timeout 3s
+			# During a restart, wait briefly for the API instead of failing the request.
+			lb_try_duration 10s
+		}
+	}
+
+	# Static dashboard (Next.js export). Hashed assets can be cached forever.
+	@immutable path /_next/static/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+	handle {
+		root * /srv
+		try_files {path} {path}/index.html
+		file_server
+	}
+
+	handle_errors 404 {
+		root * /srv
+		rewrite * /404.html
+		file_server
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

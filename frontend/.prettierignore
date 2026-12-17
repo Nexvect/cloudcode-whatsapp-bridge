@@ -1,0 +1,6 @@
+out
+.next
+node_modules
+pnpm-lock.yaml
+src/lib/api/schema.gen.ts
+openapi.json

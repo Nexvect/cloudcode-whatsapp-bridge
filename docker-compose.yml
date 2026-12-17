@@ -1,0 +1,103 @@
+# Local development: the whole system with one command.
+#   make up        (or: docker compose up --build)
+# Dashboard: http://localhost:3000   API docs: http://localhost:8000/docs
+#
+# Development-only credentials below are intentionally simple. Never reuse them anywhere else.
+
+x-backend: &backend
+  build:
+    context: ./backend
+    target: dev
+  env_file:
+    - path: .env
+      required: false
+  environment: &backend-env
+    APP_ENV: local
+    LOG_JSON: "false"
+    AUTH_DEV_BYPASS: "true"
+    DATABASE_URL: postgresql+psycopg://cloudcode:cloudcode@postgres:5432/cloudcode
+    REDIS_URL: redis://redis:6379/0
+    CORS_ALLOWED_ORIGINS: http://localhost:3000
+  volumes:
+    - ./backend/src:/app/src
+    - ./backend/migrations:/app/migrations
+    - ./backend/alembic.ini:/app/alembic.ini:ro
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+      APP_DB_USER: cloudcode
+      APP_DB_PASSWORD: cloudcode
+      APP_DB_NAME: cloudcode
+    ports: ["127.0.0.1:5432:5432"] # bound to localhost only
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./deploy/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U cloudcode -d cloudcode"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+
+  api:
+    <<: *backend
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    <<: *backend
+    command:
+      - celery
+      - -A
+      - app.workers.celery_app
+      - worker
+      - -Q
+      - default,webhooks,outbound,bulk,automation,notifications
+      - --concurrency=2
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  beat:
+    <<: *backend
+    command: ["celery", "-A", "app.workers.celery_app", "beat", "-s", "/tmp/celerybeat-schedule"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  frontend:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm dev --hostname 0.0.0.0"
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - ./frontend:/app
+      - frontend-node-modules:/app/node_modules
+
+volumes:
+  postgres-data:
+  redis-data:
+  frontend-node-modules:

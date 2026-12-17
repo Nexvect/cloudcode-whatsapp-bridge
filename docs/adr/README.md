@@ -1,0 +1,15 @@
+# Architecture Decision Records
+
+Short notes explaining **why** we decided something, so nobody has to guess later.
+New decision → copy the format, next number, status `Accepted`. Changing one → write a new ADR
+that supersedes it. Do not rewrite history.
+
+| # | Decision |
+| --- | --- |
+| [0001](0001-modular-monolith.md) | Modular monolith |
+| [0002](0002-sync-sqlalchemy.md) | Synchronous SQLAlchemy |
+| [0003](0003-transactional-outbox.md) | Transactional outbox + idempotent consumers |
+| [0004](0004-postgres-rls-tenancy.md) | Postgres as source of truth, RLS for tenant isolation |
+| [0005](0005-uuidv7-ids.md) | UUIDv7 primary keys |
+| [0006](0006-api-idempotency-keys.md) | API idempotency keys |
+| [0007](0007-static-frontend.md) | Static-export frontend behind Caddy |

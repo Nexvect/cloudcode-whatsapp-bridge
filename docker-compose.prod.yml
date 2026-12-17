@@ -1,0 +1,145 @@
+# Production on ONE server (the low-cost setup). Usage:
+#   cp .env.production.example .env.production   # fill in real values; never commit it
+#   docker compose -f docker-compose.prod.yml --env-file .env.production build
+#   docker compose -f docker-compose.prod.yml --env-file .env.production run --rm migrate
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+#
+# Database: by default this expects a MANAGED Postgres (DATABASE_URL points to it). To run
+# Postgres on this same server instead, add `--profile selfhosted-db` (and set up backups!).
+#
+# Only Caddy publishes ports. Postgres, Redis, the API and workers are reachable only on the
+# private Docker network.
+
+x-app: &app
+  image: cloudcode-backend:${IMAGE_TAG:-latest}
+  build:
+    context: ./backend
+    target: runtime
+  env_file: [.env.production]
+  restart: unless-stopped
+  read_only: true # the app never needs to write to its own filesystem...
+  tmpfs: [/tmp] # ...except temporary files
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging: &logging
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+  depends_on:
+    redis: { condition: service_healthy }
+
+services:
+  caddy:
+    build:
+      context: .
+      dockerfile: deploy/caddy/Dockerfile
+    image: cloudcode-edge:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - caddy-data:/data # certificates: keep this volume!
+      - caddy-config:/config
+    depends_on: [api]
+    mem_limit: 128m
+    logging: *logging
+
+  api:
+    <<: *app
+    mem_limit: 768m
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    <<: *app
+    command:
+      - celery
+      - -A
+      - app.workers.celery_app
+      - worker
+      - -Q
+      - default,webhooks,outbound,automation,notifications
+      - --concurrency=2
+      - --max-tasks-per-child=1000
+    mem_limit: 768m
+
+  # Bulk runs get their own worker, so a 50,000-recipient run cannot delay agent replies,
+  # and its memory limit stops it from starving Postgres on a shared server.
+  worker-bulk:
+    <<: *app
+    command:
+      - celery
+      - -A
+      - app.workers.celery_app
+      - worker
+      - -Q
+      - bulk
+      - --concurrency=2
+      - --max-tasks-per-child=200
+    mem_limit: 512m
+
+  beat: # exactly ONE beat process in the whole system
+    <<: *app
+    command: ["celery", "-A", "app.workers.celery_app", "beat", "-s", "/tmp/celerybeat-schedule"]
+    mem_limit: 256m
+
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    profiles: [tools]
+
+  redis:
+    image: redis:7-alpine
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction # a queue must never silently drop tasks
+    restart: unless-stopped
+    volumes: [redis-data:/data]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 5
+    logging: *logging
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: [selfhosted-db]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD}
+      POSTGRES_DB: postgres
+      APP_DB_USER: ${APP_DB_USER:-cloudcode}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD}
+      APP_DB_NAME: ${APP_DB_NAME:-cloudcode}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./deploy/postgres/init:/docker-entrypoint-initdb.d:ro
+    shm_size: 256m
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 10s
+      retries: 5
+    logging: *logging
+
+volumes:
+  caddy-data:
+  caddy-config:
+  redis-data:
+  postgres-data:

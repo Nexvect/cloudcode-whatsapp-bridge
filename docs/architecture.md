@@ -1,0 +1,114 @@
+# Architecture
+
+## Style: modular monolith
+
+One codebase and one deployable image, split into **modules** with hard boundaries. It is one
+program to run, debug and deploy, but the code is organised so that any module could become a
+separate service later without a rewrite. ADR: [0001](adr/0001-modular-monolith.md).
+
+```
+          ┌──────────────────────── app.main (composition root) ───────────────────────┐
+          │                                                                            │
+   app.api (HTTP: middleware, error handlers, routers)      app.workers (Celery app, beat, routing)
+          │                                                                            │
+          └──────────────────────────────▶ app.modules ◀───────────────────────────────┘
+                                organizations │ (later: identity, whatsapp_accounts,
+                                              │  contacts, conversations, campaigns, ...)
+                                              ▼
+                                     app.infrastructure  (outbox, idempotency, redis, web deps)
+                                              ▼
+                                           app.db        (base model, sessions, tenancy / RLS)
+                                              ▼
+                                          app.core       (config, logging, errors, ids, time)
+```
+
+Arrows point in the only allowed import direction. `lint-imports` fails the build otherwise.
+
+## Process roles (same image, different command)
+
+| Process | Command | Job |
+| --- | --- | --- |
+| api | `uvicorn app.main:create_app --factory` | HTTP requests. Fast, no slow side effects. |
+| worker | `celery ... worker -Q <queues>` | Runs tasks: event handlers, sending, imports |
+| beat | `celery ... beat` | The clock. Schedules periodic tasks. **Exactly one** |
+| migrate | `alembic upgrade head` | One-shot before a release |
+
+## Request lifecycle
+
+```
+request ─▶ RequestContextMiddleware   assigns/validates X-Request-ID, binds it to every log line
+        ─▶ SecurityHeadersMiddleware  CSP, nosniff, frame-deny, HSTS (non-local)
+        ─▶ route                      validates input (Pydantic, extra="forbid")
+        ─▶ dependencies               DB session, principal, Idempotency-Key
+        ─▶ service                    business rules; ONE transaction:
+                                         data rows + outbox event (+ idempotency record)
+        ─▶ commit ─▶ response
+errors  ─▶ exception handlers ─▶ {"error": {"code", "message", "details", "request_id"}}
+```
+
+## Reliable side effects: transactional outbox
+
+Problem: "save to DB, then send to the queue" fails halfway if the process dies between the two
+steps. The record is saved, but the event is lost. Or the event is sent while the DB rolls back.
+
+Solution ([ADR 0003](adr/0003-transactional-outbox.md)):
+
+1. The service writes the event into `outbox_events` **in the same transaction** as the data.
+   Both are saved, or neither is.
+2. Beat runs `maintenance.relay_outbox` every 2 s. It claims due rows with
+   `FOR UPDATE SKIP LOCKED` (several relays never grab the same row), publishes them to Celery,
+   and marks them `published`. Failures retry with exponential backoff, then become `dead`.
+3. Delivery is **at-least-once**, so handlers must be idempotent. `mark_event_processed()` inserts
+   `(event_id, handler)` into `processed_events`. A duplicate delivery hits the primary key and is skipped.
+
+The request ID travels inside the event envelope, so one ID links the HTTP request to every log
+line in the background work it caused.
+
+## Multi-tenancy: two locks
+
+Every business row belongs to one organization (`organization_id`).
+
+1. **Application lock**: `TenantScopedRepository` adds `WHERE organization_id = :current` to
+   every query and refuses to add rows for another tenant.
+2. **Database lock**: Postgres Row-Level Security (`FORCE`d) with the policy
+   `organization_id = current_setting('app.current_organization_id')`. A forgotten filter
+   returns **zero rows**, not another customer's data.
+
+The app's DB role is **not** a superuser, because superusers bypass RLS. Platform-wide jobs
+(outbox relay, purges) opt out explicitly with `set_platform_context()`. ADR [0004](adr/0004-postgres-rls-tenancy.md).
+
+## Safe retries: API idempotency keys
+
+Clients send `Idempotency-Key` on POSTs that create things. The first request claims the key and
+stores the response. A retry with the same key and the same body gets the stored response
+(`Idempotent-Replayed: true`). The same key with a different body gets `409`. ADR [0006](adr/0006-api-idempotency-keys.md).
+
+## Celery queues
+
+| Queue | For | Why separate |
+| --- | --- | --- |
+| `webhooks` | Meta webhook processing | Must keep up in real time |
+| `outbound` | 1:1 agent replies | Humans are waiting |
+| `bulk` | Campaign sends | Huge bursts must not block the above. Separate worker in prod |
+| `automation` | Rules, auto-replies | |
+| `notifications` | Email/in-app | |
+| `default` | Everything else, event handlers | |
+
+Task defaults: JSON only, `acks_late` + `reject_on_worker_lost` (a crashed worker's task is
+redelivered), prefetch 1, time limits. `AppTask` retries **only** `TransientError`, with
+backoff and jitter. A bug is not retried 5 times.
+
+## Frontend
+
+Next.js static export served by Caddy, so no Node server runs in production
+([ADR 0007](adr/0007-static-frontend.md)). Data fetching uses TanStack Query. API types are
+generated from the backend's OpenAPI schema, and CI fails if they drift.
+
+Folders: `app/` (routes only), `features/<name>/` (API hooks + components per feature),
+`components/` (shared UI), `lib/` (API client, config).
+
+## Observability
+
+Structured JSON logs (structlog) with `request_id`, `organization_id` and `event_id` bound
+automatically. Sensitive keys (tokens, secrets, passwords, authorization) are redacted
+centrally. `/health/live` checks the process. `/health/ready` checks DB + Redis.

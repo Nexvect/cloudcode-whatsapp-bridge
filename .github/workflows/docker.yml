@@ -1,0 +1,45 @@
+name: docker
+
+on:
+  pull_request:
+    paths: ["backend/**", "frontend/**", "deploy/**", "docker-compose*.yml", ".github/workflows/docker.yml"]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - name: backend
+            context: backend
+            file: backend/Dockerfile
+            target: runtime
+          - name: edge
+            context: .
+            file: deploy/caddy/Dockerfile
+            target: ""
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - name: Validate compose files
+        run: |
+          docker compose -f docker-compose.yml config --quiet
+          cp .env.production.example .env.production
+          docker compose -f docker-compose.prod.yml --env-file .env.production config --quiet
+      # Builds for x86 and ARM (AWS Graviton). Pushing to a registry is added with deployment.
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
+          platforms: linux/amd64,linux/arm64
+          push: false
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
