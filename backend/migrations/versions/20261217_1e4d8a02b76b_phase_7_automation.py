@@ -16,9 +16,9 @@ from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
 from app.db.tenancy import disable_tenant_rls_sql, enable_tenant_rls_sql
-from sqlalchemy.dialects import postgresql
 
 revision: str = "1e4d8a02b76b"
 down_revision: str | None = "9e44f7a3232f"
