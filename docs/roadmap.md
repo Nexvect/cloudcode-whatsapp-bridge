@@ -191,7 +191,10 @@ synced; standard and Coexistence paths tested separately.
 
 ---
 
-## Phase 4: Webhook receiver & Messaging Service
+## Phase 4: Webhook receiver & Messaging Service ✅
+
+Done, except media (Phase 4b) and the connection test message, which are still to build.
+See ADR 0010.
 
 **Goal:** messages flow both ways, exactly once from the customer's point of view, even when
 Meta retries, workers crash, or the network fails.

@@ -88,6 +88,18 @@ class Settings(BaseSettings):
     meta_onboarding_session_ttl_seconds: int = Field(default=1_800, ge=300, le=24 * 3_600)
     meta_template_sync_interval_seconds: int = Field(default=6 * 3_600, ge=300)
     meta_token_check_interval_seconds: int = Field(default=24 * 3_600, ge=3_600)
+    meta_webhook_max_body_bytes: int = Field(default=1_000_000, ge=10_000)
+
+    # --- Messaging (spec section 10) ---
+    # Safety cap per sender number when Meta gives no lower limit. Not Meta's real capacity:
+    # tune it per deployment (spec 10.7 forbids copying a fixed number as universal truth).
+    messaging_default_messages_per_second: int = Field(default=10, ge=1, le=1_000)
+    messaging_max_send_attempts: int = Field(default=5, ge=1, le=20)
+    # A send stuck in SENDING this long (worker crashed mid-call) becomes UNKNOWN_OUTCOME.
+    messaging_sending_stuck_after_seconds: int = Field(default=300, ge=30)
+    messaging_sweep_interval_seconds: float = Field(default=15.0, gt=0)
+    messaging_paused_recheck_seconds: int = Field(default=60, ge=5)
+    messaging_text_max_length: int = Field(default=4_096, ge=1, le=4_096)
 
     # --- Public URLs ---------------------------------------------------------------------------
     # Used to build links in emails (password reset, invitations).

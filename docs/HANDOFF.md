@@ -78,10 +78,10 @@ and docs.
 | 1 | Foundation (layers, outbox, RLS, idempotency keys, CI, Docker, Caddy) | ✅ on `main` |
 | 2 | Identity, orgs, RBAC, teams, audit + dashboard screens | ✅ on `main` |
 | 3 | Meta Graph client, fake Meta, Embedded Signup, onboarding pipeline, templates | ✅ on `main` (commit `bcd5ac2`) |
-| 4 | Webhook receiver + Messaging Service | 🚧 **in progress** on branch `claude/phase4-wip-1797539763` |
+| 4 | Webhook receiver + Messaging Service | ✅ on branch `claude/phase4-messaging` (draft PR). Media (4b) and the connection test message still to build |
 | 5–10 | Contacts/CSV, Inbox, Automation, Bulk, Reports/ops, Hardening | planned in `docs/roadmap.md` |
 
-At the time of writing, Phase 3 passed:
+At the time of writing, Phase 4 passes 229 backend tests. Phase 3 passed:
 - backend: ruff, mypy, lint-imports, `alembic check`, 184 pytest tests;
 - frontend: 28 vitest tests, typecheck, lint and build;
 - a Playwright browser smoke test against fake Meta.
@@ -121,223 +121,34 @@ cd frontend && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && 
 After changing API schemas, regenerate `frontend/openapi.json` and `schema.gen.ts`; see the
 frontend package scripts. Do not leave a stray `backend/openapi.json` behind.
 
-## 5. Phase 4: design decided so far
+## 5. Phase 4: what was built and what is left
 
-### Already written (on the WIP branch, NOT yet tested, no migration yet)
+Design and reasons: ADR [0010](adr/0010-messaging-and-webhooks.md). Code: `modules/webhooks`
+(receiver, normalizer, processor) and `modules/messaging` (inbound, outbound, pauses, service,
+routes). Migration `4b38af16251e` adds contacts, conversations, messages, status events,
+webhook events and outbound pauses, with RLS on the tenant tables.
 
-- **`infrastructure/meta/client.py`**
-  - `send_message(token, phone_number_id, payload) -> wamid`.
-  - Connect errors (`ConnectError`, `ConnectTimeout`, `PoolTimeout`) raise
-    `MetaTransientError`: the request never left, so a retry is safe.
-  - Other transport errors (e.g. a read timeout) raise **`MetaOutcomeUnknownError`**: Meta may
-    have delivered the message, so it must **never** be resent automatically (spec 10.6).
-- **`infrastructure/meta/fake.py`**
-  - `POST {phone}/messages` records sends in `sent_messages`.
-  - Test hooks: `timeout_after_send` (delivers, then raises `ReadTimeout`) and
-    `refuse_connection` (raises `ConnectError` before sending).
-- **`infrastructure/rate_limit.py`:** `TokenBucket.take(key, per_second)` is a Lua token
-  bucket. It returns the number of seconds to wait (0 means a token was taken).
-- **`core/config.py`:**
-  - `meta_webhook_max_body_bytes`;
-  - `messaging_default_messages_per_second` (a safety cap; the lower of this and the number's
-    own cap wins);
-  - `messaging_max_send_attempts`, `messaging_sending_stuck_after_seconds`,
-    `messaging_sweep_interval_seconds`, `messaging_paused_recheck_seconds`,
-    `messaging_text_max_length`.
-- **`modules/identity/permissions.py`:**
-  - New `Permission.INBOX_SUPERVISE` (admins only, through `_ALL`). Phase 4 conversation
-    endpoints require it, so agents cannot see every conversation before Phase 6 adds
-    team-scoped visibility.
-  - New `PlatformPermission.OUTBOUND_PAUSE` (super admin) for kill switches.
-  - Check whether the frontend has a permission list or test that needs updating.
-- **`modules/contacts/`** (minimal; Phase 5 extends it):
-  - Tables: `Contact` and `ContactChannelIdentity` (type `wa_id` | `bsuid`, unique per org).
-  - `resolve_whatsapp_identity(session, org, wa_id=, bsuid=, profile_name=)` is race-safe:
-    it inserts inside a SAVEPOINT, catches `IntegrityError` and re-reads the row. It prefers
-    the WA_ID identity and stores both identities on the same contact.
-- **`modules/whatsapp_accounts/directory.py`:**
-  - Tenant lookup for webhooks: `locate_phone_number(meta_phone_number_id, meta_waba_id)` (a
-    WABA mismatch means UNMAPPED), `locate_messaging_account`, and
-    `locate_phone_by_display_number` (used by quality webhooks).
-  - Webhook updates: `apply_template_status_update` (updates the status and requests a full
-    template sync) and `apply_phone_quality_update`.
-  - `record_webhook_seen` sets `webhook_verified_at`.
-  - `get_sendable_template(...) -> TemplateSpec`:
-    - the template must be APPROVED, not removed, and in the same WABA as the sender;
-    - BODY placeholders may be positional or NAMED;
-    - media headers, header variables and URL-button variables are rejected for now.
-  - `TemplateSpec.build_payload(body_parameters)`.
-- **`modules/messaging/models.py`:**
-  - `Conversation`: unique `(org, phone_number_id, identity_id)`. It carries status, the
-    automation state, `last_inbound_at`, `last_outbound_at`, `last_message_at`, preview,
-    `unread_count`, `window_expires_at` and `resolved_at`. The 24-hour customer service
-    window lives here: a conversation is exactly one (sender number, customer identity) pair.
-  - `Message`:
-    - wamid is globally unique where not null;
-    - `(org, correlation_key)` is unique where not null, and serves as the send idempotency
-      key;
-    - `processing_state` is used only for outbound messages (enforced by a CHECK
-      constraint), and `provider_status` is stored separately;
-    - partial indexes serve the sweeper.
-  - `MessageStatusEvent`: append-only, with a unique `dedup_key` made of
-    `wamid:status:timestamp`.
-  - `OutboundPause`: a platform table without RLS, with scope `platform` or `organization`.
-    The row's existence is the pause. Number-level pauses already exist as
-    `meta_phone_numbers.sending_paused`.
+Dev helper: `uv run python -m app.cli simulate-inbound --phone-number-id … --waba-id …
+--text "Hi"` signs and posts a fake customer message to the local API (local/test only).
 
-### Still to build for Phase 4 (in this order)
+Choices made without the spec (check with the owner):
+- a send with an unknown outcome is never retried automatically; a person resolves it;
+- echo and history messages are stored as ACCEPTED_BY_META;
+- any status webhook for a message proves the send happened;
+- platform/org pauses refuse new sends (409) and hold queued ones; a number pause does the same;
+- history progress 100 marks the Coexistence sync COMPLETED;
+- BSUID-only customers cannot be messaged yet;
+- the inbox API needs `inbox.supervise` (org admins only today);
+- `account_update` webhooks are stored only; acting on them is Phase 9.
 
-1. **Migration**
-   - Run `alembic revision --autogenerate` for the `contacts`, `contact_channel_identities`,
-     `conversations`, `messages`, `message_status_events`, `outbound_pauses` and
-     `webhook_events` tables.
-   - Add an RLS enable/disable block for every **tenant** table (copy the pattern from
-     `migrations/versions/20261217_fa58d09fcecc_whatsapp_accounts_registry.py`).
-   - Import the new models in `migrations/env.py`.
-2. **`modules/webhooks/`**
-   - **`webhook_events`:** a platform table, no RLS.
-     - Columns: `organization_id` (null until resolved), `field`, `meta_waba_id`,
-       `meta_phone_number_id`, `payload` JSONB, `dedup_key` (UNIQUE), `processing_state`
-       (received / processed / unmapped / unsupported / failed), `error_code`, `attempts`,
-       `received_at`, `processed_at`.
-     - Store **one row per `entry[].changes[]` item**. The dedup key is
-       sha256(entry id + field + canonical JSON of value).
-   - **`GET /api/v1/webhooks/meta`:**
-     - Check `hub.mode == "subscribe"` and compare `hub.verify_token` with
-       `META_WEBHOOK_VERIFY_TOKEN` in constant time.
-     - Return `hub.challenge` as plain text; otherwise 403. Never log the token.
-   - **`POST /api/v1/webhooks/meta`:**
-     - Read the **raw body** first and enforce the maximum size.
-     - Verify `X-Hub-Signature-256: sha256=<hex>`, an HMAC-SHA256 of the raw body with the
-       **App Secret**, using `hmac.compare_digest`. In fake mode use `FakeMeta.APP_SECRET` if
-       none is configured.
-     - Only then parse the JSON.
-     - In the same transaction, insert the rows with `ON CONFLICT (dedup_key) DO NOTHING` and
-       add an outbox event `webhooks.received` with the row IDs.
-     - Return 200 quickly.
-     - On a bad signature: 401, plus a security log line without the payload.
-     - Make sure no auth, CSRF or idempotency middleware blocks this route.
-   - **Worker** on the `webhooks` queue:
-     - Lock the row (`FOR UPDATE`); skip it unless it is `received`.
-     - Normalize it, resolve the tenant via `directory` (never trust a tenant ID from the
-       payload), `bind_tenant`, call the messaging/accounts handlers, then set the state.
-     - Unknown fields become `unsupported` and are kept for review (Phase 9). An unmapped
-       asset becomes `unmapped`, plus a log warning.
-   - **Normalizer**, a pure function with unit tests:
-     - Field `messages` contains:
-       - `value.metadata.phone_number_id`;
-       - `value.contacts[]`: `wa_id`, `profile.name`, possibly `user_id` (BSUID);
-       - `value.messages[]`: `from`, `id`, `timestamp`, `type`, the type's object, `context.id`
-         for replies;
-       - `value.statuses[]`: `id`, `status`, `timestamp`, `recipient_id`,
-         `biz_opaque_callback_data`, `errors[]`.
-     - Coexistence fields: `smb_message_echoes` (business-app messages, stored as OUTBOUND with
-       source `whatsapp_business_app`, never sent by our worker), `history`,
-       `smb_app_state_sync` and `account_update`.
-     - Other fields: `message_template_status_update` and `phone_number_quality_update`.
-     - **Uncertain:** the exact BSUID field names and the history/echo payload shapes. Parse
-       defensively and verify against Meta's docs or real payloads.
-3. **`modules/messaging` services**
-   - **`record_inbound`:**
-     - Resolve the identity and get or create the conversation (`ON CONFLICT DO NOTHING`, then
-       `SELECT ... FOR UPDATE`).
-     - Insert the message with `ON CONFLICT (wamid) DO NOTHING`; a duplicate stops here.
-     - Set `last_inbound_at` and `window_expires_at = max(old, ts + 24h)`. If the conversation
-       was RESOLVED, reopen it (status OPEN, `resolved_at` cleared). Increase `unread_count`.
-     - Add an outbox event `messaging.message_received` for Phase 7 automation.
-     - History-sync messages never reopen a conversation or raise `unread_count`.
-   - **`apply_status`:**
-     - Find the message by wamid, else by `biz_opaque_callback_data`, which holds our message
-       UUID (set on every send).
-     - Insert the status event with `ON CONFLICT (dedup_key) DO NOTHING`.
-     - Provider status only moves forward: SENT < DELIVERED < READ. FAILED applies unless the
-       message is already READ.
-     - If the message is in UNKNOWN_OUTCOME, SENDING or RETRY_WAIT, the send actually
-       happened: set ACCEPTED_BY_META and store the wamid.
-     - If the message is not found yet (the webhook raced the send result), raise a
-       `TransientError` so the task retries. Once retries run out, mark the webhook row
-       `failed` with `status_target_not_found`.
-   - **`submit` (`OutboundCommand`):** content is text or template; sources are INBOX_AGENT,
-     AUTOMATION, BULK_JOB and FUTURE_CONNECTOR.
-     - Validate before queueing:
-       - the organization is active;
-       - `resolve_sender` succeeds (number, account and connection active; credential
-         present);
-       - no platform or org pause is active;
-       - the recipient identity is a WA_ID;
-       - text: the window is open;
-       - template: `get_sendable_template` plus a parameter-count check.
-     - `correlation_key` replays return the existing message. A different payload under the
-       same key is a conflict.
-     - Insert the message as QUEUED, plus an outbox event `messaging.outbound_queued`, routed
-       to the `outbound` queue.
-   - **`deliver`** (worker):
-     - **Transaction 1**, with the message locked `FOR UPDATE`:
-       - Only messages in QUEUED or RETRY_WAIT are processed.
-       - Kill-switch check (platform, org, number). If paused, keep the state, set
-         `next_attempt_at = now + recheck` and `last_error_code = <reason>`.
-       - Re-check the window and the template; on failure set REJECTED.
-       - Take a token from the bucket. If none is available, set `next_attempt_at` and
-         re-enqueue with a countdown.
-       - Otherwise set SENDING, increase `attempt_count`, set `sending_started_at`, and commit.
-     - **Call Meta** outside any transaction. Send `biz_opaque_callback_data = message.id`.
-     - **Transaction 2**, with the message locked again:
-       - Success: ACCEPTED_BY_META with the wamid.
-       - `MetaOutcomeUnknownError` or any unexpected exception: UNKNOWN_OUTCOME.
-       - `MetaTransientError`: RETRY_WAIT with backoff; ABANDONED after the maximum attempts.
-       - Any other `MetaApiError`: REJECTED with the error code; the diagnostic is stored but
-         never shown to users.
-   - **Sweeper** (beat, every 15 s, platform context):
-     - Re-dispatch QUEUED or RETRY_WAIT messages whose `next_attempt_at` is due.
-     - Move SENDING messages older than `messaging_sending_stuck_after_seconds` to
-       UNKNOWN_OUTCOME (the worker crashed mid-call).
-   - **Human resolution:** `POST .../messages/{id}/resolve` with `{action: retry|abandon,
-     reason}`. It is allowed only from UNKNOWN_OUTCOME and is audited.
-4. **Routes**
-   - Prefix `/api/v1/organizations/{org}`, all requiring `INBOX_SUPERVISE`:
-     - `GET /conversations`, `GET /conversations/{id}`, `GET /conversations/{id}/messages`
-       (cursor pagination);
-     - `POST /conversations/{id}/messages` (text or template; `Idempotency-Key` header becomes
-       the correlation key);
-     - `POST /messages` (start a conversation with a template to an E.164 number);
-     - `POST /messages/{id}/resolve`.
-   - Platform kill switches, requiring `OUTBOUND_PAUSE`, audited:
-     - `GET /api/v1/platform/outbound-pauses`;
-     - `PUT/DELETE /api/v1/platform/outbound-pauses/platform`;
-     - `PUT/DELETE /api/v1/platform/outbound-pauses/organizations/{org}`.
-   - Add a dev CLI `simulate-inbound` that signs and POSTs a fake webhook to the local API.
-5. **Wiring**
-   - Add `event_routes.py` entries and Celery beat entries (sweeper).
-   - Add task modules to `celery_app` includes, and the routers to `api/v1/router.py`.
-6. **Tests** (spec exit criteria):
-   - signature valid / tampered / missing / wrong secret;
-   - GET verification;
-   - a duplicate webhook produces one message;
-   - out-of-order statuses: READ then DELIVERED stays READ;
-   - a status before the send result commits;
-   - a worker crash leaves a message in SENDING, which the sweeper moves to UNKNOWN_OUTCOME;
-   - a timeout after sending gives UNKNOWN_OUTCOME and **no second send**
-     (`fake.sent_messages` has length 1);
-   - a connection refused gives RETRY_WAIT and then a successful send;
-   - window expired, so text is rejected but a template is allowed;
-   - the rate limiter delays sends;
-   - each of the three kill switches holds messages, and inbound messages are still stored;
-   - an unmapped phone gives `unmapped`;
-   - cross-tenant access gives 404; RLS on the new tables;
-   - BSUID-only identities;
-   - Coexistence echo stored and never sent.
-7. **Docs:** write ADR 0010 (messaging states, no blind resend, window on the conversation,
-   webhook row per change), update the architecture doc, and mark Phase 4 done in the roadmap.
-8. **Phase 4b (media), separate commit:**
-   - S3-compatible storage (MinIO in docker-compose) and a `message_media` table.
-   - Download inbound media in a worker (Meta media URLs expire, so never store them as
-     permanent).
-   - Media states: UPLOADED, PROCESSING, AVAILABLE, FAILED, DELETED.
-   - Short-lived signed URLs after a permission check; a size/type allowlist.
-
-Also moved into Phase 4 from Phase 3:
-- complete the Coexistence SYNCING state from webhooks;
-- the connection test message (spec 7.2 step 14).
+Still to build:
+1. **Phase 4b (media), separate commit:** S3-compatible storage (MinIO in docker-compose) and a
+   `message_media` table; download inbound media in a worker (Meta media URLs expire); media
+   states UPLOADED, PROCESSING, AVAILABLE, FAILED, DELETED; short-lived signed URLs after a
+   permission check; a size/type allowlist.
+2. The connection test message (spec 7.2 step 14).
+3. Expiring the Coexistence 24-hour sync deadline.
+4. Check the BSUID, echo/history and phone quality payload shapes against real Meta.
 
 ## 6. What the owner must supply for real Meta (later)
 

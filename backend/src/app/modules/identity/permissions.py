@@ -33,6 +33,9 @@ class Permission(StrEnum):
     CONTACTS_READ = "contacts.read"
     CONTACTS_MANAGE = "contacts.manage"
     INBOX_HANDLE = "inbox.handle"
+    # Every conversation of the organization, and deciding about sends with an unknown outcome.
+    # Agents and managers get team-scoped inbox access in Phase 6.
+    INBOX_SUPERVISE = "inbox.supervise"
     BULK_MANAGE = "bulk.manage"
     BULK_REPORTS_READ = "bulk.reports.read"
     AUTOMATION_READ = "automation.read"
@@ -44,6 +47,7 @@ class PlatformPermission(StrEnum):
     ORGANIZATIONS_READ = "platform.organizations.read"
     ORGANIZATIONS_MANAGE = "platform.organizations.manage"
     ORGANIZATION_USERS_MANAGE = "platform.organization_users.manage"
+    OUTBOUND_PAUSE = "platform.outbound.pause"  # kill switches (spec section 24.4)
 
 
 _ALL = frozenset(Permission)

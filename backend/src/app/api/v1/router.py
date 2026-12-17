@@ -6,8 +6,11 @@ from fastapi import APIRouter
 
 from app.modules.audit.routes import router as audit_router
 from app.modules.identity.routes import auth_router, me_router, members_router
+from app.modules.messaging.routes import platform_router as outbound_pauses_router
+from app.modules.messaging.routes import router as messaging_router
 from app.modules.organizations.routes import router as organizations_router
 from app.modules.teams.routes import router as teams_router
+from app.modules.webhooks.routes import router as webhooks_router
 from app.modules.whatsapp_accounts.routes import router as whatsapp_router
 
 api_v1_router = APIRouter(prefix="/api/v1")
@@ -19,5 +22,8 @@ for router in (
     teams_router,
     audit_router,
     whatsapp_router,
+    messaging_router,
+    outbound_pauses_router,
+    webhooks_router,
 ):
     api_v1_router.include_router(router)

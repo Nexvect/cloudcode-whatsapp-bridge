@@ -19,6 +19,8 @@ TASK_MODULES = [
     "app.modules.organizations.tasks",
     "app.modules.identity.tasks",
     "app.modules.whatsapp_accounts.tasks",
+    "app.modules.webhooks.tasks",
+    "app.modules.messaging.tasks",
 ]
 
 
@@ -72,6 +74,11 @@ def create_celery_app(settings: Settings) -> Celery:
                 "task": "whatsapp_accounts.check_connection_health",
                 "schedule": float(settings.meta_token_check_interval_seconds),
                 "options": {"queue": QueueName.DEFAULT.value},
+            },
+            "sweep-outbound-messages": {
+                "task": "messaging.sweep_outbound",
+                "schedule": settings.messaging_sweep_interval_seconds,
+                "options": {"queue": QueueName.OUTBOUND.value, "expires": 30},
             },
             "purge-expired-auth-sessions": {
                 "task": "identity.purge_expired_sessions",

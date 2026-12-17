@@ -10,6 +10,7 @@ from app.infrastructure.meta.errors import (
     MetaApiError,
     MetaErrorKind,
     MetaNotConfiguredError,
+    MetaOutcomeUnknownError,
     MetaTransientError,
 )
 from app.infrastructure.meta.graph_types import (
@@ -27,6 +28,7 @@ __all__ = [
     "MetaErrorKind",
     "MetaGraphClient",
     "MetaNotConfiguredError",
+    "MetaOutcomeUnknownError",
     "MetaTransientError",
     "PhoneNumberInfo",
     "TemplateInfo",

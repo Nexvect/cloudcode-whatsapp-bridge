@@ -13,8 +13,10 @@ Security rules this file enforces:
 * Logs record method, path and status, never query strings or bodies.
 
 Retries: GET requests are retried here a couple of times on network errors, 429 and 5xx (with
-backoff). Writes (POST/DELETE) are not retried here. They raise ``MetaTransientError``, and the
-Celery task, whose steps are idempotent, retries the whole step later.
+backoff). Writes (POST/DELETE) are not retried here. Idempotent writes (subscribe, register,
+sync requests) raise ``MetaTransientError`` and the Celery task, whose steps are idempotent,
+retries the whole step later. A non-idempotent write (sending a message) whose answer is lost
+raises ``MetaOutcomeUnknownError``, which nothing retries automatically.
 """
 
 from __future__ import annotations
@@ -35,6 +37,7 @@ from app.infrastructure.meta.errors import (
     MetaApiError,
     MetaErrorKind,
     MetaNotConfiguredError,
+    MetaOutcomeUnknownError,
     MetaTransientError,
     build_error,
 )
@@ -57,6 +60,7 @@ MESSAGING_ACCOUNT_FIELDS = (
 )
 TEMPLATE_FIELDS = "id,name,language,category,status,quality_score,components,parameter_format"
 _GET_ATTEMPTS = 3
+_NOT_SENT_ERRORS = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
 _MAX_PAGES = 100  # 100 pages x 100 items: a safety stop against a paging loop
 
 
@@ -114,7 +118,13 @@ class MetaGraphClient:
         token: str | None = None,
         params: dict[str, Any] | None = None,
         json: dict[str, Any] | None = None,
+        idempotent: bool | None = None,
     ) -> Any:
+        """``idempotent`` defaults to True for GET only. Pass True for a write that is safe to
+        repeat; leave it for a write that is not (a lost answer then means "outcome unknown").
+        """
+        if idempotent is None:
+            idempotent = method == "GET"
         query = dict(params or {})
         headers: dict[str, str] = {}
         if token is not None:
@@ -128,9 +138,15 @@ class MetaGraphClient:
             try:
                 response = self._http.request(method, url, params=query, json=json, headers=headers)
             except httpx.TransportError as exc:  # DNS, connect, timeout, reset
-                error: MetaApiError = MetaTransientError(
-                    MetaErrorKind.TRANSIENT, meta_message=type(exc).__name__
+                # Connect failures mean the request never left: safe to try again. Anything
+                # later (read timeout, connection reset) means Meta MAY have processed it,
+                # which only matters for a write that must not happen twice.
+                error_class: type[MetaApiError] = (
+                    MetaTransientError
+                    if idempotent or isinstance(exc, _NOT_SENT_ERRORS)
+                    else MetaOutcomeUnknownError
                 )
+                error = error_class(MetaErrorKind.TRANSIENT, meta_message=type(exc).__name__)
                 status = None
             else:
                 status = response.status_code
@@ -220,7 +236,7 @@ class MetaGraphClient:
 
     def subscribe_app(self, token: str, waba_id: str) -> None:
         """Ask Meta to send this WABA's webhooks to our app (the URL is set in the app)."""
-        body = self._request("POST", f"{waba_id}/subscribed_apps", token=token)
+        body = self._request("POST", f"{waba_id}/subscribed_apps", token=token, idempotent=True)
         if not (body or {}).get("success", False):
             raise MetaApiError(MetaErrorKind.UNKNOWN, meta_message="subscribe returned no success")
 
@@ -234,7 +250,7 @@ class MetaGraphClient:
         return ids
 
     def unsubscribe_app(self, token: str, waba_id: str) -> None:
-        self._request("DELETE", f"{waba_id}/subscribed_apps", token=token)
+        self._request("DELETE", f"{waba_id}/subscribed_apps", token=token, idempotent=True)
 
     # --- phone numbers ------------------------------------------------------------------------
 
@@ -248,6 +264,7 @@ class MetaGraphClient:
             f"{phone_number_id}/register",
             token=token,
             json={"messaging_product": "whatsapp", "pin": pin},
+            idempotent=True,
         )
 
     def start_coexistence_sync(self, token: str, phone_number_id: str, sync_type: str) -> None:
@@ -259,7 +276,33 @@ class MetaGraphClient:
             f"{phone_number_id}/smb_app_data",
             token=token,
             json={"messaging_product": "whatsapp", "sync_type": sync_type},
+            idempotent=True,
         )
+
+    # --- messages -----------------------------------------------------------------------------
+
+    def send_message(self, token: str, phone_number_id: str, payload: dict[str, Any]) -> str:
+        """Send one message; return Meta's message ID (``wamid``).
+
+        ``payload`` is the message body without ``messaging_product`` (added here). Raises
+        ``MetaOutcomeUnknownError`` when the request may have been delivered: never resend
+        blindly after that.
+        """
+        body = self._request(
+            "POST",
+            f"{phone_number_id}/messages",
+            token=token,
+            json={"messaging_product": "whatsapp", **payload},
+            idempotent=False,
+        )
+        messages = (body or {}).get("messages") if isinstance(body, dict) else None
+        wamid = messages[0].get("id") if isinstance(messages, list) and messages else None
+        if not isinstance(wamid, str) or not wamid:
+            # Meta said OK but gave no ID: we cannot tell what happened to the message.
+            raise MetaOutcomeUnknownError(
+                MetaErrorKind.UNKNOWN, meta_message="send response had no message id"
+            )
+        return wamid
 
 
 def _json_or_none(response: httpx.Response) -> Any:
