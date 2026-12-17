@@ -8,6 +8,7 @@ Rule: nothing outside this module reads ``os.environ`` directly.
 
 from __future__ import annotations
 
+import os
 from enum import StrEnum
 from functools import lru_cache
 from typing import Annotated, Self
@@ -24,13 +25,23 @@ class Environment(StrEnum):
     PRODUCTION = "production"
 
 
-# Environments where developer conveniences (API docs, auth bypass) may be enabled.
+# Environments where developer conveniences (API docs, console email) may be enabled.
 _DEVELOPER_ENVIRONMENTS = frozenset({Environment.LOCAL, Environment.TEST})
+
+
+class EmailProvider(StrEnum):
+    CONSOLE = "console"  # development: write emails to the log instead of sending them
+    SMTP = "smtp"  # Mailpit locally; Amazon SES / any provider's SMTP endpoint in production
+
+
+_MIN_SECRET_LENGTH = 32
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        # APP_ENV_FILE="" disables the file (the test suite does this, so a developer's
+        # personal .env can never change test results).
+        env_file=os.environ.get("APP_ENV_FILE", ".env") or None,
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
@@ -69,8 +80,42 @@ class Settings(BaseSettings):
     meta_app_secret: SecretStr | None = None
     meta_webhook_verify_token: SecretStr | None = None
 
-    # --- Temporary development auth (removed when Work Package 2 adds real auth) -------------
-    auth_dev_bypass: bool = False
+    # --- Public URLs ---------------------------------------------------------------------------
+    # Used to build links in emails (password reset, invitations).
+    frontend_base_url: str = "http://localhost:3000"
+
+    # --- Authentication (spec section 19.4) --------------------------------------------------
+    # Signs short-lived access tokens (JWT, HS256). At least 32 random bytes outside local/test.
+    auth_access_token_secret: SecretStr
+    # Server-side secret mixed into every stored token hash (refresh, reset, invitation, recovery
+    # codes). A database leak alone is then not enough to check guessed tokens.
+    auth_refresh_token_pepper: SecretStr
+    auth_access_token_ttl_seconds: int = Field(default=900, ge=60, le=3_600)
+    auth_refresh_token_ttl_seconds: int = Field(default=30 * 24 * 3_600, ge=3_600)
+    auth_password_reset_ttl_seconds: int = Field(default=30 * 60, ge=300, le=24 * 3_600)
+    auth_invitation_ttl_seconds: int = Field(default=7 * 24 * 3_600, ge=3_600)
+    auth_mfa_challenge_ttl_seconds: int = Field(default=300, ge=60, le=900)
+    # Browsers treat http://localhost as secure, but some (Safari) do not: local may disable it.
+    auth_cookie_secure: bool = True
+    # Rate limits: attempts per window (seconds).
+    auth_login_attempts_per_email: int = Field(default=10, ge=1)
+    auth_login_attempts_per_ip: int = Field(default=50, ge=1)
+    auth_rate_limit_window_seconds: int = Field(default=900, ge=60)
+
+    # --- Encryption at rest (MFA secrets now; Meta tokens in Work Package 3) ------------------
+    # Comma-separated Fernet keys, newest first. Old keys stay listed (decrypt only) during a
+    # rotation. Generate one with:
+    #   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    encryption_keys: SecretStr
+
+    # --- Email ---------------------------------------------------------------------------------
+    email_provider: EmailProvider = EmailProvider.CONSOLE
+    email_from_address: str = "CloudCode <no-reply@localhost>"
+    smtp_host: str = "localhost"
+    smtp_port: int = Field(default=1025, ge=1, le=65_535)
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_use_tls: bool = False
 
     @field_validator("cors_allowed_origins", mode="before")
     @classmethod
@@ -83,8 +128,18 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _refuse_unsafe_production_settings(self) -> Self:
         if not self.is_developer_environment:
-            if self.auth_dev_bypass:
-                msg = "AUTH_DEV_BYPASS may only be enabled in local or test environments"
+            for name in ("auth_access_token_secret", "auth_refresh_token_pepper"):
+                secret: SecretStr = getattr(self, name)
+                if len(secret.get_secret_value()) < _MIN_SECRET_LENGTH or "dev-only" in (
+                    secret.get_secret_value()
+                ):
+                    msg = f"{name.upper()} must be a random value of at least 32 characters"
+                    raise ValueError(msg)
+            if not self.auth_cookie_secure:
+                msg = "AUTH_COOKIE_SECURE may only be disabled in local or test environments"
+                raise ValueError(msg)
+            if self.email_provider is EmailProvider.CONSOLE:
+                msg = "EMAIL_PROVIDER=console is only for local or test environments"
                 raise ValueError(msg)
             if "*" in self.cors_allowed_origins:
                 msg = "Wildcard CORS origins are not allowed outside local/test environments"
@@ -99,4 +154,4 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     """Return the process-wide settings (read once, then cached)."""
-    return Settings()  # required values (DATABASE_URL, REDIS_URL) come from the environment
+    return Settings()  # required values (DATABASE_URL, secrets, ...) come from the environment

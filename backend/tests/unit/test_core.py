@@ -14,9 +14,14 @@ from app.core.ids import new_id
 from app.core.logging import REDACTED, redact_sensitive_values
 from app.core.time import utcnow
 
+STRONG = "x" * 48
 REQUIRED: dict[str, object] = {
     "database_url": "postgresql+psycopg://u:p@h/db",
     "redis_url": "redis://h:6379/0",
+    "auth_access_token_secret": STRONG,
+    "auth_refresh_token_pepper": STRONG,
+    "encryption_keys": "unused-in-these-tests",
+    "email_provider": "smtp",
 }
 
 
@@ -46,16 +51,28 @@ class TestSettings:
         settings = make_settings(cors_allowed_origins="http://a.test, http://b.test")
         assert settings.cors_allowed_origins == ["http://a.test", "http://b.test"]
 
+    def test_production_settings_with_strong_secrets_are_accepted(self) -> None:
+        assert make_settings(app_env=Environment.PRODUCTION).app_env is Environment.PRODUCTION
+
     @pytest.mark.parametrize("env", [Environment.STAGING, Environment.PRODUCTION])
-    def test_dev_auth_bypass_is_refused_outside_local_and_test(self, env: Environment) -> None:
-        with pytest.raises(ValidationError, match="AUTH_DEV_BYPASS"):
-            make_settings(app_env=env, auth_dev_bypass=True)
+    @pytest.mark.parametrize("secret", ["too-short", "dev-only-but-long-enough-0123456789abcdef"])
+    def test_weak_or_dev_secrets_are_refused_outside_local(
+        self, env: Environment, secret: str
+    ) -> None:
+        with pytest.raises(ValidationError, match="AUTH_ACCESS_TOKEN_SECRET"):
+            make_settings(app_env=env, auth_access_token_secret=secret)
+
+    def test_insecure_cookies_are_refused_in_production(self) -> None:
+        with pytest.raises(ValidationError, match="AUTH_COOKIE_SECURE"):
+            make_settings(app_env=Environment.PRODUCTION, auth_cookie_secure=False)
+
+    def test_console_email_is_refused_in_production(self) -> None:
+        with pytest.raises(ValidationError, match="EMAIL_PROVIDER"):
+            make_settings(app_env=Environment.PRODUCTION, email_provider="console")
 
     def test_wildcard_cors_is_refused_in_production(self) -> None:
         with pytest.raises(ValidationError, match="Wildcard CORS"):
-            make_settings(
-                app_env=Environment.PRODUCTION, auth_dev_bypass=False, cors_allowed_origins="*"
-            )
+            make_settings(app_env=Environment.PRODUCTION, cors_allowed_origins="*")
 
     def test_secrets_are_hidden_when_printed(self) -> None:
         settings = make_settings(meta_app_secret="super-secret-value")

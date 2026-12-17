@@ -29,8 +29,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         logger.info("app.startup", env=settings.app_env.value, version=settings.app_version)
-        if settings.auth_dev_bypass:
-            logger.warning("auth.dev_bypass_enabled", detail="never enable outside local/test")
         yield
         get_database().dispose()
         logger.info("app.shutdown")
@@ -54,7 +52,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_origins=settings.cors_allowed_origins,
             allow_credentials=True,
             allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
-            allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Request-ID"],
+            allow_headers=[
+                "Authorization",
+                "Content-Type",
+                "Idempotency-Key",
+                "X-CSRF-Token",
+                "X-Request-ID",
+            ],
             expose_headers=["X-Request-ID", "Idempotent-Replayed"],
         )
     app.add_middleware(SecurityHeadersMiddleware, enable_hsts=not show_docs)

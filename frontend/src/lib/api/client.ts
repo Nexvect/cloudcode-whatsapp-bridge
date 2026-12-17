@@ -2,12 +2,13 @@
  * Minimal typed HTTP client for the backend API.
  *
  * - Understands the backend's single error shape and turns it into an `ApiError`.
- * - Sends cookies (`credentials: "include"`) for the session-based auth arriving in Work
- *   Package 2. Auth tokens are never stored in localStorage (readable by any injected script).
+ * - Adds the in-memory access token. On a 401 it refreshes the session ONCE and retries; if
+ *   that fails, the session has ended (`endSession`) and the app shows the login page.
  * - Never treats a request as successful unless the backend said so (spec section 20.3).
  */
 import { config } from "@/lib/config";
 import type { components } from "@/lib/api/schema.gen";
+import { endSession, getAccessToken, refreshAccessToken } from "@/lib/auth/session";
 
 export type ApiErrorBody = {
   error: {
@@ -18,8 +19,9 @@ export type ApiErrorBody = {
   };
 };
 
-export type ReadyResponse = components["schemas"]["ReadyResponse"];
-export type OrganizationRead = components["schemas"]["OrganizationRead"];
+export type Schemas = components["schemas"];
+export type ReadyResponse = Schemas["ReadyResponse"];
+export type OrganizationRead = Schemas["OrganizationRead"];
 
 export class ApiError extends Error {
   constructor(
@@ -44,22 +46,39 @@ type RequestOptions = Omit<RequestInit, "body"> & {
   json?: unknown;
   /** Send for create/send/run operations so a retried request is not applied twice. */
   idempotencyKey?: string;
+  /** Public endpoints (login, password reset): no token, no refresh-and-retry. */
+  anonymous?: boolean;
 };
 
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { json, idempotencyKey, headers, ...init } = options;
-  const requestHeaders = new Headers(headers);
-  requestHeaders.set("Accept", "application/json");
-  if (json !== undefined) requestHeaders.set("Content-Type", "application/json");
-  if (idempotencyKey) requestHeaders.set("Idempotency-Key", idempotencyKey);
+  const { json, idempotencyKey, headers, anonymous = false, ...init } = options;
 
-  const response = await fetch(`${config.apiBaseUrl}${path}`, {
-    ...init,
-    headers: requestHeaders,
-    body: json === undefined ? undefined : JSON.stringify(json),
-    credentials: "include",
-  });
+  const send = (token: string | null) => {
+    const requestHeaders = new Headers(headers);
+    requestHeaders.set("Accept", "application/json");
+    if (json !== undefined) requestHeaders.set("Content-Type", "application/json");
+    if (idempotencyKey) requestHeaders.set("Idempotency-Key", idempotencyKey);
+    if (token && !anonymous) requestHeaders.set("Authorization", `Bearer ${token}`);
+    return fetch(`${config.apiBaseUrl}${path}`, {
+      ...init,
+      headers: requestHeaders,
+      body: json === undefined ? undefined : JSON.stringify(json),
+      credentials: "include",
+    });
+  };
 
+  let response = await send(getAccessToken());
+  if (response.status === 401 && !anonymous) {
+    // Access tokens live 15 minutes: an expired one is normal. Renew once, then retry.
+    const fresh = await refreshAccessToken();
+    if (fresh === null) {
+      endSession();
+    } else {
+      response = await send(fresh);
+    }
+  }
+
+  if (response.status === 204) return undefined as T;
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     if (isApiErrorBody(body)) {

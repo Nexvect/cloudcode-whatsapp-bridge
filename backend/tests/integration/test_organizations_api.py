@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from uuid import UUID
 
 import pytest
@@ -11,14 +10,23 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.config import Settings, get_settings
 from app.infrastructure.outbox import OutboxEvent, OutboxStatus
+from app.modules.identity.models import PlatformRole
 from app.modules.organizations.models import Organization
+from tests.support import Factory
 
 pytestmark = pytest.mark.integration
 
 URL = "/api/v1/organizations"
 ALI = {"name": "Ali Shoes", "slug": "ali-shoes", "timezone": "Asia/Karachi"}
+
+
+@pytest.fixture
+def client(client: TestClient, factory: Factory) -> TestClient:
+    """In this module the default client is signed in as a platform super admin."""
+    admin = factory.user(platform_role=PlatformRole.SUPER_ADMIN)
+    client.headers.update(factory.login(admin))
+    return client
 
 
 def count(session: Session, model: type[object]) -> int:
@@ -99,7 +107,8 @@ class TestRead:
     def test_missing_organization(self, client: TestClient) -> None:
         response = client.get(f"{URL}/00000000-0000-7000-8000-000000000000")
         assert response.status_code == 404
-        assert response.json()["error"]["code"] == "ORGANIZATION_NOT_FOUND"
+        # Generic code on purpose: "does not exist" and "not yours" must look identical.
+        assert response.json()["error"]["code"] == "NOT_FOUND"
 
     def test_cursor_pagination_walks_all_pages(self, client: TestClient) -> None:
         for number in range(5):
@@ -119,16 +128,22 @@ class TestRead:
 
 
 class TestAccessControl:
-    @pytest.fixture
-    def locked_app(self, app: FastAPI) -> Iterator[FastAPI]:
-        app.dependency_overrides[get_settings] = lambda: Settings.model_validate(
-            {"database_url": "unused", "redis_url": "unused", "auth_dev_bypass": False}
-        )
-        yield app
-        app.dependency_overrides.pop(get_settings)
-
-    def test_requests_are_rejected_without_authentication(self, locked_app: FastAPI) -> None:
-        with TestClient(locked_app) as client:
-            response = client.post(URL, json=ALI)
+    def test_requests_are_rejected_without_authentication(self, app: FastAPI) -> None:
+        with TestClient(app, base_url="https://testserver") as anonymous:
+            response = anonymous.post(URL, json=ALI)
         assert response.status_code == 401
         assert response.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
+
+    def test_platform_support_can_list_but_not_create(self, app: FastAPI, factory: Factory) -> None:
+        support = factory.user(platform_role=PlatformRole.ADMIN_SUPPORT)
+        headers = factory.login(support)
+        with TestClient(app, base_url="https://testserver") as other:
+            assert other.get(URL, headers=headers).status_code == 200
+            response = other.post(URL, json=ALI, headers=headers)
+        assert response.status_code == 403
+
+    def test_client_admin_cannot_create_organizations(self, app: FastAPI, factory: Factory) -> None:
+        _, headers = factory.org_with_admin()
+        with TestClient(app, base_url="https://testserver") as other:
+            response = other.post(URL, json=ALI, headers=headers)
+        assert response.status_code == 403

@@ -41,6 +41,10 @@ jobs:
       DATABASE_URL: postgresql+psycopg://cloudcode:cloudcode@localhost:5432/cloudcode
       TEST_DATABASE_URL: postgresql+psycopg://cloudcode:cloudcode@localhost:5432/cloudcode_test
       REDIS_URL: redis://localhost:6379/15
+      # CI-only throwaway secrets (alembic reads settings; tests set their own).
+      AUTH_ACCESS_TOKEN_SECRET: ci-only-access-token-secret-0123456789abcdef
+      AUTH_REFRESH_TOKEN_PEPPER: ci-only-refresh-token-pepper-0123456789abcdef
+      ENCRYPTION_KEYS: cbz2tPUCGXmCmY0Ws1Mg0c7PLdNzm92qHR7ZpM-76R4= # gitleaks:allow (CI-only test key)
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7

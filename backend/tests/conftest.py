@@ -15,10 +15,19 @@ from __future__ import annotations
 import os
 
 # Test configuration must be set BEFORE the application is imported (settings are cached).
+os.environ["APP_ENV_FILE"] = ""  # ignore any local .env file
 os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("LOG_JSON", "false")
 os.environ.setdefault("LOG_LEVEL", "WARNING")
-os.environ.setdefault("AUTH_DEV_BYPASS", "true")
+# Test-only secrets (never used anywhere else).
+os.environ.setdefault("AUTH_ACCESS_TOKEN_SECRET", "test-access-token-secret-0123456789abcdef")
+os.environ.setdefault("AUTH_REFRESH_TOKEN_PEPPER", "test-refresh-token-pepper-0123456789abcdef")
+# A throwaway key used only by tests and tooling, never by a real deployment.
+os.environ.setdefault(
+    "ENCRYPTION_KEYS",
+    "cbz2tPUCGXmCmY0Ws1Mg0c7PLdNzm92qHR7ZpM-76R4=",  # gitleaks:allow
+)
+os.environ.setdefault("EMAIL_PROVIDER", "console")
 os.environ.setdefault(
     "TEST_DATABASE_URL", "postgresql+psycopg://cloudcode:cloudcode@localhost:5432/cloudcode_test"
 )
@@ -38,8 +47,10 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
+from app.infrastructure.redis import get_redis
 from app.infrastructure.web.dependencies import get_db_session
 from app.main import create_app
+from tests.support import Factory
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -100,8 +111,25 @@ def app(db_session: Session) -> FastAPI:
     return application
 
 
+@pytest.fixture(autouse=True)
+def _clean_redis() -> None:
+    """Rate-limit counters live in Redis (test database 15): start every test from zero."""
+    get_redis().flushdb()
+
+
 @pytest.fixture
 def client(app: FastAPI) -> Iterator[TestClient]:
     # raise_server_exceptions=False: we want to see the 500 response our handler produces.
-    with TestClient(app, raise_server_exceptions=False) as test_client:
+    # https:// base URL: auth cookies are Secure, and a real browser would not send them over
+    # plain http either.
+    with TestClient(
+        app, base_url="https://testserver", raise_server_exceptions=False
+    ) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def factory(db_session: Session, app: FastAPI) -> Iterator[Factory]:
+    # The factory signs in with its own client, so its cookies never leak into ``client``.
+    with TestClient(app, base_url="https://testserver") as login_client:
+        yield Factory(db_session, login_client)

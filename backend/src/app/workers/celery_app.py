@@ -17,6 +17,7 @@ from app.workers.queues import QueueName
 TASK_MODULES = [
     "app.workers.maintenance",
     "app.modules.organizations.tasks",
+    "app.modules.identity.tasks",
 ]
 
 
@@ -59,6 +60,11 @@ def create_celery_app(settings: Settings) -> Celery:
             "purge-expired-idempotency-keys": {
                 "task": "maintenance.purge_expired_idempotency_keys",
                 "schedule": 3600.0,
+                "options": {"queue": QueueName.DEFAULT.value},
+            },
+            "purge-expired-auth-sessions": {
+                "task": "identity.purge_expired_sessions",
+                "schedule": 6 * 3600.0,
                 "options": {"queue": QueueName.DEFAULT.value},
             },
         },

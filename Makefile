@@ -29,7 +29,7 @@ ps: ## Show running services
 	docker compose ps
 
 # --- running without Docker (needs local postgres + redis) ---------------------------------------
-.PHONY: api worker beat web
+.PHONY: api worker beat web bootstrap-admin
 api: ## Run the API with auto-reload
 	$(BACKEND) uv run uvicorn app.main:create_app --factory --reload
 worker: ## Run a Celery worker on all queues
@@ -38,6 +38,10 @@ beat: ## Run the Celery scheduler (only ever ONE)
 	$(BACKEND) uv run celery -A app.workers.celery_app beat -s /tmp/celerybeat-schedule
 web: ## Run the Next.js dev server
 	$(FRONTEND) pnpm dev
+
+bootstrap-admin: ## Create the first platform admin: make bootstrap-admin email=a@b.com name="A B"
+	@test -n "$(email)" -a -n "$(name)" || (echo 'usage: make bootstrap-admin email=you@example.com name="Your Name"' && exit 1)
+	$(BACKEND) uv run python -m app.cli create-platform-admin --email "$(email)" --name "$(name)"
 
 # --- database ------------------------------------------------------------------------------------
 .PHONY: migrate migration migrate-check

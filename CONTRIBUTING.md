@@ -18,6 +18,8 @@ These rules are enforced by tools, so breaking one fails CI.
 | Every tenant table has `organization_id`, goes through `TenantScopedRepository`, and has RLS enabled in its migration | review + `tests/integration/test_tenancy.py` pattern |
 | Side effects (sending, notifying, calling Meta) never run inside the request. Write an outbox event in the same transaction instead | review |
 | Event handlers are idempotent (`mark_event_processed`) | review + tests |
+| Every organization route depends on `require_org_access(Permission.X)`; the org ID comes from the URL, never the body | review + `tests/integration/test_access_control.py` pattern |
+| Sensitive changes call `record_audit(...)` in the same transaction | review |
 | Strict typing (`mypy --strict`, TypeScript `strict`) | CI |
 | No secrets in code, logs or fixtures | `gitleaks`, log redaction |
 

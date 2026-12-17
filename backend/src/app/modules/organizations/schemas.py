@@ -56,6 +56,25 @@ class OrganizationCreate(BaseModel):
         return value
 
 
+class OrganizationUpdate(BaseModel):
+    """Fields a Client Admin may change. Status changes are platform operations (Phase 9)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[
+        str | None, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+    ] = None
+    timezone: str | None = Field(default=None, description="IANA time zone.")
+
+    @field_validator("timezone")
+    @classmethod
+    def _known_timezone(cls, value: str | None) -> str | None:
+        if value is not None and value not in available_timezones():
+            msg = "Unknown time zone. Use an IANA name such as 'Asia/Karachi'."
+            raise ValueError(msg)
+        return value
+
+
 class OrganizationRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

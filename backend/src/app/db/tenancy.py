@@ -13,12 +13,13 @@ Defence in depth: either lock alone should be enough; we keep both because bugs 
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from typing import Any, ClassVar, cast
 from uuid import UUID
 
-from sqlalchemy import Select, select, text
-from sqlalchemy.orm import Session
+from sqlalchemy import Connection, Select, event, select, text
+from sqlalchemy.orm import Session, SessionTransaction
 
 from app.core.errors import TenantMismatchError
 from app.db.base import TenantMixin
@@ -37,6 +38,60 @@ def set_tenant_context(session: Session, organization_id: UUID) -> None:
     session.execute(
         text("SELECT set_config(:name, :value, true)"),
         {"name": TENANT_SETTING, "value": str(organization_id)},
+    )
+
+
+_TENANT_INFO_KEY = "tenant_organization_id"
+
+
+def bind_tenant(session: Session, organization_id: UUID) -> None:
+    """Make EVERY transaction of this session act for ``organization_id``.
+
+    ``set_tenant_context`` uses ``SET LOCAL``, which ends with the transaction. A request that
+    commits and then reads again (very common) would silently lose its tenant and RLS would
+    hide all rows. Binding stores the tenant on the session, and the ``after_begin`` listener
+    below re-applies it at the start of each new transaction.
+    """
+    session.info[_TENANT_INFO_KEY] = organization_id
+    if session.in_transaction():
+        set_tenant_context(session, organization_id)
+
+
+def bound_tenant(session: Session) -> UUID | None:
+    value = session.info.get(_TENANT_INFO_KEY)
+    return value if isinstance(value, UUID) else None
+
+
+@event.listens_for(Session, "after_begin")
+def _apply_bound_tenant(
+    session: Session, _transaction: SessionTransaction, connection: Connection
+) -> None:
+    organization_id = bound_tenant(session)
+    if organization_id is not None:
+        connection.execute(
+            text("SELECT set_config(:name, :value, true)"),
+            {"name": TENANT_SETTING, "value": str(organization_id)},
+        )
+
+
+@contextmanager
+def platform_scope(session: Session) -> Iterator[None]:
+    """Bypass RLS for the statements inside the ``with`` block only, then restore.
+
+    Use for narrow, trusted reads/writes that are not tied to one tenant, e.g. "which
+    organizations is this user a member of?" or writing a platform-level audit event.
+    Flush inside the block so the SQL actually runs while the bypass is on.
+    """
+    previous = session.execute(
+        text("SELECT current_setting(:name, true)"), {"name": BYPASS_SETTING}
+    ).scalar_one_or_none()
+    set_platform_context(session)
+    yield
+    # Only reached on success. On an exception the transaction is rolled back, which undoes
+    # the SET LOCAL anyway (and a failed transaction would refuse this statement).
+    session.execute(
+        text("SELECT set_config(:name, :value, true)"),
+        {"name": BYPASS_SETTING, "value": previous or ""},
     )
 
 
@@ -130,8 +185,11 @@ __all__ = [
     "BYPASS_SETTING",
     "TENANT_SETTING",
     "TenantScopedRepository",
+    "bind_tenant",
+    "bound_tenant",
     "disable_tenant_rls_sql",
     "enable_tenant_rls_sql",
+    "platform_scope",
     "set_platform_context",
     "set_tenant_context",
 ]

@@ -12,9 +12,12 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 # --- Register all models (add one import per module that owns tables) ------------------------
+import app.infrastructure.audit.models
 import app.infrastructure.idempotency.models
 import app.infrastructure.outbox.models
-import app.modules.organizations.models  # noqa: F401
+import app.modules.identity.models
+import app.modules.organizations.models
+import app.modules.teams.models  # noqa: F401
 from app.core.config import get_settings
 from app.db.base import Base
 

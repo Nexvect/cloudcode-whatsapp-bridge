@@ -1,13 +1,52 @@
-/** Main navigation. `ready: false` items are placeholders for upcoming work packages. */
-export type NavItem = { label: string; href: string; ready: boolean };
+import type { Me, Membership, Permission, PlatformPermission } from "@/lib/auth/permissions";
+
+/**
+ * Main navigation. `ready: false` items are placeholders for upcoming phases.
+ * An item with `permission` is shown only to members whose role grants it.
+ */
+export type NavItem = {
+  label: string;
+  href: string;
+  ready: boolean;
+  permission?: Permission;
+  platformPermission?: PlatformPermission;
+};
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Dashboard", href: "/", ready: true },
-  { label: "Inbox", href: "/inbox/", ready: false },
-  { label: "Contacts", href: "/contacts/", ready: false },
-  { label: "Bulk Messaging", href: "/bulk-messaging/", ready: false },
-  { label: "Automations", href: "/automations/", ready: false },
-  { label: "Reports", href: "/reports/", ready: false },
-  { label: "Settings", href: "/settings/", ready: false },
+  { label: "Inbox", href: "/inbox/", ready: false, permission: "inbox.handle" },
+  { label: "Contacts", href: "/contacts/", ready: false, permission: "contacts.read" },
+  { label: "Bulk Messaging", href: "/bulk-messaging/", ready: false, permission: "bulk.manage" },
+  { label: "Automations", href: "/automations/", ready: false, permission: "automation.read" },
+  { label: "Reports", href: "/reports/", ready: false, permission: "reports.read" },
+  { label: "Settings", href: "/settings/", ready: true, permission: "organization.read" },
+  {
+    label: "Organizations",
+    href: "/platform/organizations/",
+    ready: true,
+    platformPermission: "platform.organizations.read",
+  },
   { label: "System status", href: "/status/", ready: true },
+];
+
+export function visibleNavItems(me: Me | null, membership: Membership | null): NavItem[] {
+  return NAV_ITEMS.filter((item) => {
+    if (item.platformPermission) {
+      return me?.platform_permissions.includes(item.platformPermission) ?? false;
+    }
+    if (item.permission) return membership?.permissions.includes(item.permission) ?? false;
+    return true;
+  });
+}
+
+export const SETTINGS_SECTIONS: readonly {
+  label: string;
+  href: string;
+  permission?: Permission;
+}[] = [
+  { label: "Organization", href: "/settings/organization/", permission: "organization.read" },
+  { label: "Users", href: "/settings/users/", permission: "users.read" },
+  { label: "Teams", href: "/settings/teams/", permission: "teams.read" },
+  { label: "Audit log", href: "/settings/audit/", permission: "audit.read" },
+  { label: "My security", href: "/settings/security/" },
 ];

@@ -10,7 +10,11 @@ from app.modules.organizations.exceptions import (
     OrganizationSlugTakenError,
 )
 from app.modules.organizations.models import OrganizationStatus
-from app.modules.organizations.schemas import OrganizationCreate, OrganizationRead
+from app.modules.organizations.schemas import (
+    OrganizationCreate,
+    OrganizationRead,
+    OrganizationUpdate,
+)
 from app.modules.organizations.service import ORGANIZATION_CREATED, OrganizationService
 
 __all__ = [
@@ -21,4 +25,5 @@ __all__ = [
     "OrganizationService",
     "OrganizationSlugTakenError",
     "OrganizationStatus",
+    "OrganizationUpdate",
 ]

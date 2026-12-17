@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.modules.identity import INVITATION_CREATED, PASSWORD_RESET_REQUESTED
+from app.modules.identity.emails import SEND_INVITATION_EMAIL, SEND_PASSWORD_RESET_EMAIL
 from app.modules.organizations import ORGANIZATION_CREATED
 from app.modules.organizations.tasks import HANDLE_ORGANIZATION_CREATED
 from app.workers.queues import QueueName
@@ -21,4 +23,6 @@ class EventRoute:
 
 EVENT_ROUTES: dict[str, tuple[EventRoute, ...]] = {
     ORGANIZATION_CREATED: (EventRoute(HANDLE_ORGANIZATION_CREATED, QueueName.DEFAULT),),
+    INVITATION_CREATED: (EventRoute(SEND_INVITATION_EMAIL, QueueName.NOTIFICATIONS),),
+    PASSWORD_RESET_REQUESTED: (EventRoute(SEND_PASSWORD_RESET_EMAIL, QueueName.NOTIFICATIONS),),
 }

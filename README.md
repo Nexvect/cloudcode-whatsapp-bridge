@@ -56,6 +56,14 @@ make up                       # postgres, redis, migrations, api, worker, beat, 
 - Dashboard: http://localhost:3000
 - API docs: http://localhost:8000/docs
 - Health: http://localhost:8000/health/ready
+- Emails (Mailpit): http://localhost:8025
+
+Create the first platform administrator, then sign in and create an organization from
+**Organizations**:
+
+```bash
+docker compose exec api python -m app.cli create-platform-admin --email you@example.com --name "Your Name"
+```
 
 ## Quick start (without Docker)
 
@@ -75,7 +83,11 @@ make api         # terminal 1
 make worker      # terminal 2
 make beat        # terminal 3
 make web         # terminal 4
+make bootstrap-admin email=you@example.com name="Your Name"   # first platform admin
 ```
+
+Without Mailpit, set `EMAIL_PROVIDER=console`: invitation and password-reset emails are then
+printed in the worker's log.
 
 ## Everyday commands
 

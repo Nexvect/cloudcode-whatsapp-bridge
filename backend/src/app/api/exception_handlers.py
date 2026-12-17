@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.context import get_request_id
-from app.core.errors import AppError, ErrorKind
+from app.core.errors import AppError, ErrorKind, RateLimitedError
 from app.core.logging import get_logger
 
 logger = get_logger(__name__)
@@ -70,7 +70,10 @@ async def handle_app_error(_request: Request, exc: Exception) -> JSONResponse:
         # Internal errors (e.g. TENANT_MISMATCH) are bugs: hide their details from clients.
         if exc.kind is ErrorKind.INTERNAL:
             return error_response(status_code, "INTERNAL_ERROR", AppError.default_message)
-    return error_response(status_code, exc.code, exc.message, exc.details)
+    headers = (
+        {"Retry-After": str(exc.retry_after_seconds)} if isinstance(exc, RateLimitedError) else None
+    )
+    return error_response(status_code, exc.code, exc.message, exc.details, headers=headers)
 
 
 async def handle_validation_error(_request: Request, exc: Exception) -> JSONResponse:

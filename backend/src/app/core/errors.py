@@ -79,6 +79,18 @@ class IdempotencyRequestInProgressError(ConflictError):
     default_message = "A request with this Idempotency-Key is still being processed."
 
 
+class RateLimitedError(AppError):
+    """Too many attempts (login, password reset, MFA). ``retry_after_seconds`` becomes a header."""
+
+    kind = ErrorKind.RATE_LIMITED
+    code = "RATE_LIMITED"
+    default_message = "Too many attempts. Please wait and try again."
+
+    def __init__(self, retry_after_seconds: int, message: str | None = None) -> None:
+        super().__init__(message, details={"retry_after_seconds": retry_after_seconds})
+        self.retry_after_seconds = retry_after_seconds
+
+
 class TenantMismatchError(AppError):
     """Raised when code tries to write a record into a different tenant. Always a bug."""
 

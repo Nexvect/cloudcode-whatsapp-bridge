@@ -6,11 +6,15 @@ readme = "README.md"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "alembic>=1.20.1",
+    "argon2-cffi>=25.1.0",
     "celery[redis]>=5.7.0",
+    "cryptography>=51.0.1",
     "fastapi>=0.168.1",
     "psycopg[binary]>=3.3.10",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "pyjwt>=2.15.1",
+    "pyotp>=2.12.5",
     "redis>=8.2.1",
     "sqlalchemy>=2.1.10",
     "structlog>=26.1.0",
@@ -66,6 +70,7 @@ select = [
 ]
 ignore = [
     "PLR0913",  # FastAPI dependencies legitimately take many arguments
+    "PLR0917",  # ...and FastAPI passes them by keyword anyway
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -127,7 +132,7 @@ root_package = "app"
 name = "Layered architecture (higher layers may import lower, never the reverse)"
 type = "layers"
 layers = [
-    "app.main",
+    "app.main | app.cli",
     "app.api | app.workers",
     "app.modules",
     "app.infrastructure",

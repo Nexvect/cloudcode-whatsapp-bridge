@@ -13,3 +13,4 @@ that supersedes it. Do not rewrite history.
 | [0005](0005-uuidv7-ids.md) | UUIDv7 primary keys |
 | [0006](0006-api-idempotency-keys.md) | API idempotency keys |
 | [0007](0007-static-frontend.md) | Static-export frontend behind Caddy |
+| [0008](0008-auth-sessions-permissions.md) | Authentication, sessions and permissions |

@@ -77,6 +77,26 @@ Every business row belongs to one organization (`organization_id`).
 The app's DB role is **not** a superuser, because superusers bypass RLS. Platform-wide jobs
 (outbox relay, purges) opt out explicitly with `set_platform_context()`. ADR [0004](adr/0004-postgres-rls-tenancy.md).
 
+## Sign-in, sessions and permissions
+
+```
+ browser memory: access token (JWT, 15 min)        HttpOnly cookie: refresh token (30 days)
+        │ Authorization: Bearer ...                         │ only sent to /api/v1/auth/*
+        ▼                                                   ▼
+ get_current_principal ── session row still active?   POST /auth/refresh + X-CSRF-Token
+        │                                               rotates the token; reuse ⇒ revoke family
+        ▼
+ require_org_access(Permission.X) ── member of the org in the URL?  no ⇒ 404
+        │                            role grants X?                no ⇒ 403
+        ▼
+ bind_tenant(session, org_id) ⇒ RLS active for every transaction of this request
+```
+
+Roles live in code (`identity/permissions.py`), not in the database. New routes must use
+`require_org_access`; the organization ID always comes from the URL, never from the body.
+Sensitive changes write an append-only `audit_events` row in the same transaction.
+ADR [0008](adr/0008-auth-sessions-permissions.md).
+
 ## Safe retries: API idempotency keys
 
 Clients send `Idempotency-Key` on POSTs that create things. The first request claims the key and

@@ -22,6 +22,13 @@ class OrganizationRepository:
     def get(self, organization_id: UUID) -> Organization | None:
         return self.session.get(Organization, organization_id)
 
+    def get_many(self, organization_ids: Sequence[UUID]) -> Sequence[Organization]:
+        if not organization_ids:
+            return []
+        return self.session.scalars(
+            select(Organization).where(Organization.id.in_(organization_ids))
+        ).all()
+
     def slug_exists(self, slug: str) -> bool:
         return (
             self.session.scalar(select(Organization.id).where(Organization.slug == slug))
