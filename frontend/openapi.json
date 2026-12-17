@@ -87,6 +87,14 @@
         "title": "AccessTokenResponse",
         "type": "object"
       },
+      "AssetStatus": {
+        "enum": [
+          "active",
+          "disconnected"
+        ],
+        "title": "AssetStatus",
+        "type": "string"
+      },
       "AuditActorType": {
         "enum": [
           "user",
@@ -191,6 +199,239 @@
           "request_id"
         ],
         "title": "AuditEventRead",
+        "type": "object"
+      },
+      "ConnectionMode": {
+        "enum": [
+          "unknown",
+          "standard",
+          "coexistence"
+        ],
+        "title": "ConnectionMode",
+        "type": "string"
+      },
+      "ConnectionRead": {
+        "properties": {
+          "activated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "disconnected_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disconnected At"
+          },
+          "granted_scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Granted Scopes",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_working": {
+            "description": "A background step is running; poll for updates.",
+            "title": "Is Working",
+            "type": "boolean"
+          },
+          "last_error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error Code"
+          },
+          "last_error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error Message"
+          },
+          "messaging_accounts": {
+            "items": {
+              "$ref": "#/components/schemas/MessagingAccountRead"
+            },
+            "title": "Messaging Accounts",
+            "type": "array"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ConnectionMode"
+          },
+          "next_action": {
+            "title": "Next Action",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ConnectionState"
+          },
+          "state_changed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Changed At"
+          },
+          "token_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token Expires At"
+          },
+          "token_last_validated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token Last Validated At"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "mode",
+          "next_action",
+          "is_working",
+          "granted_scopes",
+          "token_expires_at",
+          "token_last_validated_at",
+          "last_error_code",
+          "last_error_message",
+          "created_at",
+          "state_changed_at",
+          "activated_at",
+          "disconnected_at",
+          "messaging_accounts"
+        ],
+        "title": "ConnectionRead",
+        "type": "object"
+      },
+      "ConnectionState": {
+        "description": "Spec section 7.6. Allowed moves are in ``state_machine.py``.",
+        "enum": [
+          "created",
+          "in_progress",
+          "code_received",
+          "token_exchanged",
+          "assets_discovered",
+          "webhook_subscribed",
+          "syncing",
+          "validating",
+          "active",
+          "action_required",
+          "failed",
+          "disconnected"
+        ],
+        "title": "ConnectionState",
+        "type": "string"
+      },
+      "EmbeddedSignupSessionInfo": {
+        "description": "The ``data`` of the WA_EMBEDDED_SIGNUP message the Meta popup posts to our page.\n\nv5 (spec section 7.3): ``messaging_account_ids`` is the current field; ``waba_id`` is the\nolder one, still accepted and folded into the list. ``extra=\"ignore\"``: Meta may add\nfields, and an unknown field must not break onboarding.\n\nThese IDs come from the BROWSER, so they are hints only. The backend uses only the assets\nthe token is actually granted (``debug_token``), never these values as proof of access.",
+        "properties": {
+          "business_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Id"
+          },
+          "is_on_biz_app": {
+            "default": false,
+            "title": "Is On Biz App",
+            "type": "boolean"
+          },
+          "messaging_account_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Messaging Account Ids",
+            "type": "array"
+          },
+          "phone_number_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Number Id"
+          },
+          "primary_waac_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Primary Waac Ids",
+            "type": "array"
+          },
+          "waba_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waba Id"
+          }
+        },
+        "title": "EmbeddedSignupSessionInfo",
         "type": "object"
       },
       "ForgotPasswordRequest": {
@@ -480,6 +721,116 @@
         "title": "MembershipSummary",
         "type": "object"
       },
+      "MessagingAccountRead": {
+        "properties": {
+          "assets_synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assets Synced At"
+          },
+          "business_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Name"
+          },
+          "connection_id": {
+            "format": "uuid",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_sync_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync Error"
+          },
+          "meta_waba_id": {
+            "title": "Meta Waba Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "phone_numbers": {
+            "items": {
+              "$ref": "#/components/schemas/PhoneNumberRead"
+            },
+            "title": "Phone Numbers",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AssetStatus"
+          },
+          "templates_synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templates Synced At"
+          },
+          "webhook_verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Webhook Verified At"
+          }
+        },
+        "required": [
+          "id",
+          "connection_id",
+          "meta_waba_id",
+          "name",
+          "status",
+          "webhook_verified_at",
+          "assets_synced_at",
+          "templates_synced_at",
+          "last_sync_error"
+        ],
+        "title": "MessagingAccountRead",
+        "type": "object"
+      },
       "MfaConfirmRequest": {
         "additionalProperties": false,
         "properties": {
@@ -574,6 +925,143 @@
           "mfa_token"
         ],
         "title": "MfaVerifyRequest",
+        "type": "object"
+      },
+      "OnboardingCancel": {
+        "additionalProperties": false,
+        "properties": {
+          "current_step": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Step"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "reason": {
+            "default": "cancelled",
+            "enum": [
+              "cancelled",
+              "error"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "state": {
+            "maxLength": 200,
+            "minLength": 16,
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "OnboardingCancel",
+        "type": "object"
+      },
+      "OnboardingComplete": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "event": {
+            "default": "FINISH",
+            "enum": [
+              "FINISH",
+              "FINISH_ONLY_WABA",
+              "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING"
+            ],
+            "title": "Event",
+            "type": "string"
+          },
+          "session_info": {
+            "$ref": "#/components/schemas/EmbeddedSignupSessionInfo"
+          },
+          "state": {
+            "maxLength": 200,
+            "minLength": 16,
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "code"
+        ],
+        "title": "OnboardingComplete",
+        "type": "object"
+      },
+      "OnboardingSessionCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "connection_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set to reconnect an existing connection.",
+            "title": "Connection Id"
+          }
+        },
+        "title": "OnboardingSessionCreate",
+        "type": "object"
+      },
+      "OnboardingSessionStarted": {
+        "properties": {
+          "connection_id": {
+            "format": "uuid",
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "state": {
+            "description": "Send back unchanged with the result. Shown only once.",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "connection_id",
+          "state",
+          "expires_at"
+        ],
+        "title": "OnboardingSessionStarted",
         "type": "object"
       },
       "OrganizationCreate": {
@@ -813,6 +1301,166 @@
         "title": "Permission",
         "type": "string"
       },
+      "PhoneNumberRead": {
+        "properties": {
+          "coexistence_sync_deadline_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coexistence Sync Deadline At"
+          },
+          "coexistence_sync_state": {
+            "$ref": "#/components/schemas/SyncState"
+          },
+          "display_phone_number": {
+            "title": "Display Phone Number",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_coexistence": {
+            "title": "Is Coexistence",
+            "type": "boolean"
+          },
+          "max_messages_per_second": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Messages Per Second"
+          },
+          "messaging_account_id": {
+            "format": "uuid",
+            "title": "Messaging Account Id",
+            "type": "string"
+          },
+          "messaging_limit_tier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messaging Limit Tier"
+          },
+          "meta_phone_number_id": {
+            "title": "Meta Phone Number Id",
+            "type": "string"
+          },
+          "meta_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta Status"
+          },
+          "platform_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform Type"
+          },
+          "quality_rating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Rating"
+          },
+          "sending_paused": {
+            "title": "Sending Paused",
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AssetStatus"
+          },
+          "synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced At"
+          },
+          "verified_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified Name"
+          }
+        },
+        "required": [
+          "id",
+          "messaging_account_id",
+          "meta_phone_number_id",
+          "display_phone_number",
+          "verified_name",
+          "meta_status",
+          "quality_rating",
+          "platform_type",
+          "messaging_limit_tier",
+          "is_coexistence",
+          "max_messages_per_second",
+          "status",
+          "sending_paused",
+          "coexistence_sync_state",
+          "coexistence_sync_deadline_at",
+          "synced_at"
+        ],
+        "title": "PhoneNumberRead",
+        "type": "object"
+      },
+      "PhoneNumberUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "sending_paused": {
+            "title": "Sending Paused",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sending_paused"
+        ],
+        "title": "PhoneNumberUpdate",
+        "type": "object"
+      },
       "PlatformPermission": {
         "enum": [
           "platform.organizations.read",
@@ -899,6 +1547,73 @@
         ],
         "title": "ResetPasswordRequest",
         "type": "object"
+      },
+      "SignupConfig": {
+        "description": "What the browser needs to open Embedded Signup. All public values: no secrets.",
+        "properties": {
+          "app_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Id"
+          },
+          "config_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config Id"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "embedded_signup_version": {
+            "title": "Embedded Signup Version",
+            "type": "string"
+          },
+          "graph_api_version": {
+            "title": "Graph Api Version",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "graph",
+              "fake"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "configured",
+          "mode",
+          "app_id",
+          "config_id",
+          "graph_api_version",
+          "embedded_signup_version"
+        ],
+        "title": "SignupConfig",
+        "type": "object"
+      },
+      "SyncState": {
+        "enum": [
+          "not_applicable",
+          "requested",
+          "completed",
+          "expired"
+        ],
+        "title": "SyncState",
+        "type": "string"
       },
       "TeamCreate": {
         "additionalProperties": false,
@@ -1095,6 +1810,122 @@
           }
         },
         "title": "TeamUpdate",
+        "type": "object"
+      },
+      "TemplateRead": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "components": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_sendable": {
+            "title": "Is Sendable",
+            "type": "boolean"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "messaging_account_id": {
+            "format": "uuid",
+            "title": "Messaging Account Id",
+            "type": "string"
+          },
+          "meta_template_id": {
+            "title": "Meta Template Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parameter_format": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameter Format"
+          },
+          "quality_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Score"
+          },
+          "removed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removed At"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "synced_at": {
+            "format": "date-time",
+            "title": "Synced At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "messaging_account_id",
+          "meta_template_id",
+          "name",
+          "language",
+          "category",
+          "status",
+          "quality_score",
+          "parameter_format",
+          "components",
+          "is_sendable",
+          "synced_at",
+          "removed_at"
+        ],
+        "title": "TemplateRead",
         "type": "object"
       },
       "UpdateMemberRequest": {
@@ -2733,6 +3564,729 @@
         "summary": "Change role or (re)activate a member",
         "tags": [
           "members"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/whatsapp/connections": {
+      "get": {
+        "operationId": "list_connections_api_v1_organizations__organization_id__whatsapp_connections_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectionRead"
+                  },
+                  "title": "Response List Connections Api V1 Organizations  Organization Id  Whatsapp Connections Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List WhatsApp connections with their accounts and numbers",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/whatsapp/connections/{connection_id}": {
+      "delete": {
+        "operationId": "disconnect_connection_api_v1_organizations__organization_id__whatsapp_connections__connection_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Connection Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Disconnect: stop sending now, unsubscribe and delete the token in the background",
+        "tags": [
+          "whatsapp"
+        ]
+      },
+      "get": {
+        "operationId": "get_connection_api_v1_organizations__organization_id__whatsapp_connections__connection_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Connection Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get one connection",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/whatsapp/connections/{connection_id}/revalidate": {
+      "post": {
+        "operationId": "revalidate_connection_api_v1_organizations__organization_id__whatsapp_connections__connection_id__revalidate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Connection Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Re-check a connection with Meta and refresh its numbers and templates",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/whatsapp/messaging-accounts/{messaging_account_id}/templates/sync": {
+      "post": {
+        "operationId": "sync_templates_api_v1_organizations__organization_id__whatsapp_messaging_accounts__messaging_account_id__templates_sync_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "messaging_account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Messaging Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sync templates from Meta now",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/whatsapp/onboarding-sessions": {
+      "post": {
+        "operationId": "start_onboarding_api_v1_organizations__organization_id__whatsapp_onboarding_sessions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingSessionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingSessionStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start connecting a WhatsApp account (or reconnect one)",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/whatsapp/onboarding-sessions/{session_id}/cancel": {
+      "post": {
+        "operationId": "cancel_onboarding_api_v1_organizations__organization_id__whatsapp_onboarding_sessions__session_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingCancel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Record that the Meta window was closed or reported an error",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/whatsapp/onboarding-sessions/{session_id}/complete": {
+      "post": {
+        "operationId": "complete_onboarding_api_v1_organizations__organization_id__whatsapp_onboarding_sessions__session_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingComplete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Hand over the Embedded Signup result; setup continues in the background",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/whatsapp/phone-numbers": {
+      "get": {
+        "operationId": "list_phone_numbers_api_v1_organizations__organization_id__whatsapp_phone_numbers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PhoneNumberRead"
+                  },
+                  "title": "Response List Phone Numbers Api V1 Organizations  Organization Id  Whatsapp Phone Numbers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List connected phone numbers",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/whatsapp/phone-numbers/{phone_number_id}": {
+      "patch": {
+        "operationId": "update_phone_number_api_v1_organizations__organization_id__whatsapp_phone_numbers__phone_number_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Phone Number Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneNumberUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneNumberRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Pause or resume sending from a number",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/whatsapp/signup-config": {
+      "get": {
+        "operationId": "get_signup_config_api_v1_organizations__organization_id__whatsapp_signup_config_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignupConfig"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Public settings for launching Embedded Signup",
+        "tags": [
+          "whatsapp"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/whatsapp/templates": {
+      "get": {
+        "operationId": "list_templates_api_v1_organizations__organization_id__whatsapp_templates_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "messaging_account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Messaging Account Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "template_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Template Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_removed",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Removed",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TemplateRead"
+                  },
+                  "title": "Response List Templates Api V1 Organizations  Organization Id  Whatsapp Templates Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List synced message templates",
+        "tags": [
+          "whatsapp"
         ]
       }
     },

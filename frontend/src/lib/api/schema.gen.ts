@@ -351,6 +351,194 @@ export interface paths {
         patch: operations["update_member_api_v1_organizations__organization_id__users__user_id__patch"];
         trace?: never;
     };
+    "/api/v1/organizations/{organization_id}/whatsapp/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List WhatsApp connections with their accounts and numbers */
+        get: operations["list_connections_api_v1_organizations__organization_id__whatsapp_connections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/whatsapp/connections/{connection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one connection */
+        get: operations["get_connection_api_v1_organizations__organization_id__whatsapp_connections__connection_id__get"];
+        put?: never;
+        post?: never;
+        /** Disconnect: stop sending now, unsubscribe and delete the token in the background */
+        delete: operations["disconnect_connection_api_v1_organizations__organization_id__whatsapp_connections__connection_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/whatsapp/connections/{connection_id}/revalidate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Re-check a connection with Meta and refresh its numbers and templates */
+        post: operations["revalidate_connection_api_v1_organizations__organization_id__whatsapp_connections__connection_id__revalidate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/whatsapp/messaging-accounts/{messaging_account_id}/templates/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync templates from Meta now */
+        post: operations["sync_templates_api_v1_organizations__organization_id__whatsapp_messaging_accounts__messaging_account_id__templates_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/whatsapp/onboarding-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start connecting a WhatsApp account (or reconnect one) */
+        post: operations["start_onboarding_api_v1_organizations__organization_id__whatsapp_onboarding_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/whatsapp/onboarding-sessions/{session_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record that the Meta window was closed or reported an error */
+        post: operations["cancel_onboarding_api_v1_organizations__organization_id__whatsapp_onboarding_sessions__session_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/whatsapp/onboarding-sessions/{session_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand over the Embedded Signup result; setup continues in the background */
+        post: operations["complete_onboarding_api_v1_organizations__organization_id__whatsapp_onboarding_sessions__session_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/whatsapp/phone-numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List connected phone numbers */
+        get: operations["list_phone_numbers_api_v1_organizations__organization_id__whatsapp_phone_numbers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/whatsapp/phone-numbers/{phone_number_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Pause or resume sending from a number */
+        patch: operations["update_phone_number_api_v1_organizations__organization_id__whatsapp_phone_numbers__phone_number_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/whatsapp/signup-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public settings for launching Embedded Signup */
+        get: operations["get_signup_config_api_v1_organizations__organization_id__whatsapp_signup_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/whatsapp/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List synced message templates */
+        get: operations["list_templates_api_v1_organizations__organization_id__whatsapp_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health/live": {
         parameters: {
             query?: never;
@@ -425,6 +613,11 @@ export interface components {
             token_type: "bearer";
         };
         /**
+         * AssetStatus
+         * @enum {string}
+         */
+        AssetStatus: "active" | "disconnected";
+        /**
          * AuditActorType
          * @enum {string}
          */
@@ -458,6 +651,85 @@ export interface components {
             summary: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * ConnectionMode
+         * @enum {string}
+         */
+        ConnectionMode: "unknown" | "standard" | "coexistence";
+        /** ConnectionRead */
+        ConnectionRead: {
+            /** Activated At */
+            activated_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Disconnected At */
+            disconnected_at: string | null;
+            /** Granted Scopes */
+            granted_scopes: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Is Working
+             * @description A background step is running; poll for updates.
+             */
+            is_working: boolean;
+            /** Last Error Code */
+            last_error_code: string | null;
+            /** Last Error Message */
+            last_error_message: string | null;
+            /** Messaging Accounts */
+            messaging_accounts: components["schemas"]["MessagingAccountRead"][];
+            mode: components["schemas"]["ConnectionMode"];
+            /** Next Action */
+            next_action: string;
+            state: components["schemas"]["ConnectionState"];
+            /** State Changed At */
+            state_changed_at: string | null;
+            /** Token Expires At */
+            token_expires_at: string | null;
+            /** Token Last Validated At */
+            token_last_validated_at: string | null;
+        };
+        /**
+         * ConnectionState
+         * @description Spec section 7.6. Allowed moves are in ``state_machine.py``.
+         * @enum {string}
+         */
+        ConnectionState: "created" | "in_progress" | "code_received" | "token_exchanged" | "assets_discovered" | "webhook_subscribed" | "syncing" | "validating" | "active" | "action_required" | "failed" | "disconnected";
+        /**
+         * EmbeddedSignupSessionInfo
+         * @description The ``data`` of the WA_EMBEDDED_SIGNUP message the Meta popup posts to our page.
+         *
+         *     v5 (spec section 7.3): ``messaging_account_ids`` is the current field; ``waba_id`` is the
+         *     older one, still accepted and folded into the list. ``extra="ignore"``: Meta may add
+         *     fields, and an unknown field must not break onboarding.
+         *
+         *     These IDs come from the BROWSER, so they are hints only. The backend uses only the assets
+         *     the token is actually granted (``debug_token``), never these values as proof of access.
+         */
+        EmbeddedSignupSessionInfo: {
+            /** Business Id */
+            business_id?: string | null;
+            /**
+             * Is On Biz App
+             * @default false
+             */
+            is_on_biz_app: boolean;
+            /** Messaging Account Ids */
+            messaging_account_ids?: string[];
+            /** Phone Number Id */
+            phone_number_id?: string | null;
+            /** Primary Waac Ids */
+            primary_waac_ids?: string[];
+            /** Waba Id */
+            waba_id?: string | null;
         };
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
@@ -571,6 +843,36 @@ export interface components {
             permissions: components["schemas"]["Permission"][];
             role: components["schemas"]["OrganizationRole"];
         };
+        /** MessagingAccountRead */
+        MessagingAccountRead: {
+            /** Assets Synced At */
+            assets_synced_at: string | null;
+            /** Business Name */
+            business_name?: string | null;
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Sync Error */
+            last_sync_error: string | null;
+            /** Meta Waba Id */
+            meta_waba_id: string;
+            /** Name */
+            name: string | null;
+            /** Phone Numbers */
+            phone_numbers?: components["schemas"]["PhoneNumberRead"][];
+            status: components["schemas"]["AssetStatus"];
+            /** Templates Synced At */
+            templates_synced_at: string | null;
+            /** Webhook Verified At */
+            webhook_verified_at: string | null;
+        };
         /** MfaConfirmRequest */
         MfaConfirmRequest: {
             /** Code */
@@ -598,6 +900,66 @@ export interface components {
             mfa_token: string;
             /** Recovery Code */
             recovery_code?: string | null;
+        };
+        /** OnboardingCancel */
+        OnboardingCancel: {
+            /** Current Step */
+            current_step?: string | null;
+            /** Error Message */
+            error_message?: string | null;
+            /**
+             * Reason
+             * @default cancelled
+             * @enum {string}
+             */
+            reason: "cancelled" | "error";
+            /** State */
+            state: string;
+        };
+        /** OnboardingComplete */
+        OnboardingComplete: {
+            /** Code */
+            code: string;
+            /**
+             * Event
+             * @default FINISH
+             * @enum {string}
+             */
+            event: "FINISH" | "FINISH_ONLY_WABA" | "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING";
+            session_info?: components["schemas"]["EmbeddedSignupSessionInfo"];
+            /** State */
+            state: string;
+        };
+        /** OnboardingSessionCreate */
+        OnboardingSessionCreate: {
+            /**
+             * Connection Id
+             * @description Set to reconnect an existing connection.
+             */
+            connection_id?: string | null;
+        };
+        /** OnboardingSessionStarted */
+        OnboardingSessionStarted: {
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * State
+             * @description Send back unchanged with the result. Shown only once.
+             */
+            state: string;
         };
         /** OrganizationCreate */
         OrganizationCreate: {
@@ -698,6 +1060,50 @@ export interface components {
          * @enum {string}
          */
         Permission: "organization.read" | "organization.update" | "users.read" | "users.manage" | "teams.read" | "teams.manage" | "teams.members.manage" | "audit.read" | "meta_accounts.read" | "meta_accounts.manage" | "contacts.read" | "contacts.manage" | "inbox.handle" | "bulk.manage" | "bulk.reports.read" | "automation.read" | "automation.manage" | "reports.read";
+        /** PhoneNumberRead */
+        PhoneNumberRead: {
+            /** Coexistence Sync Deadline At */
+            coexistence_sync_deadline_at: string | null;
+            coexistence_sync_state: components["schemas"]["SyncState"];
+            /** Display Phone Number */
+            display_phone_number: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Coexistence */
+            is_coexistence: boolean;
+            /** Max Messages Per Second */
+            max_messages_per_second: number | null;
+            /**
+             * Messaging Account Id
+             * Format: uuid
+             */
+            messaging_account_id: string;
+            /** Messaging Limit Tier */
+            messaging_limit_tier: string | null;
+            /** Meta Phone Number Id */
+            meta_phone_number_id: string;
+            /** Meta Status */
+            meta_status: string | null;
+            /** Platform Type */
+            platform_type: string | null;
+            /** Quality Rating */
+            quality_rating: string | null;
+            /** Sending Paused */
+            sending_paused: boolean;
+            status: components["schemas"]["AssetStatus"];
+            /** Synced At */
+            synced_at: string | null;
+            /** Verified Name */
+            verified_name: string | null;
+        };
+        /** PhoneNumberUpdate */
+        PhoneNumberUpdate: {
+            /** Sending Paused */
+            sending_paused: boolean;
+        };
         /**
          * PlatformPermission
          * @enum {string}
@@ -736,6 +1142,32 @@ export interface components {
             /** Token */
             token: string;
         };
+        /**
+         * SignupConfig
+         * @description What the browser needs to open Embedded Signup. All public values: no secrets.
+         */
+        SignupConfig: {
+            /** App Id */
+            app_id: string | null;
+            /** Config Id */
+            config_id: string | null;
+            /** Configured */
+            configured: boolean;
+            /** Embedded Signup Version */
+            embedded_signup_version: string;
+            /** Graph Api Version */
+            graph_api_version: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "graph" | "fake";
+        };
+        /**
+         * SyncState
+         * @enum {string}
+         */
+        SyncState: "not_applicable" | "requested" | "completed" | "expired";
         /** TeamCreate */
         TeamCreate: {
             /** Description */
@@ -819,6 +1251,46 @@ export interface components {
             is_default?: boolean | null;
             /** Name */
             name?: string | null;
+        };
+        /** TemplateRead */
+        TemplateRead: {
+            /** Category */
+            category: string | null;
+            /** Components */
+            components: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Sendable */
+            is_sendable: boolean;
+            /** Language */
+            language: string;
+            /**
+             * Messaging Account Id
+             * Format: uuid
+             */
+            messaging_account_id: string;
+            /** Meta Template Id */
+            meta_template_id: string;
+            /** Name */
+            name: string;
+            /** Parameter Format */
+            parameter_format: string | null;
+            /** Quality Score */
+            quality_score: string | null;
+            /** Removed At */
+            removed_at: string | null;
+            /** Status */
+            status: string | null;
+            /**
+             * Synced At
+             * Format: date-time
+             */
+            synced_at: string;
         };
         /** UpdateMemberRequest */
         UpdateMemberRequest: {
@@ -1727,6 +2199,401 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemberRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_connections_api_v1_organizations__organization_id__whatsapp_connections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_connection_api_v1_organizations__organization_id__whatsapp_connections__connection_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_connection_api_v1_organizations__organization_id__whatsapp_connections__connection_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revalidate_connection_api_v1_organizations__organization_id__whatsapp_connections__connection_id__revalidate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_templates_api_v1_organizations__organization_id__whatsapp_messaging_accounts__messaging_account_id__templates_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messaging_account_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_onboarding_api_v1_organizations__organization_id__whatsapp_onboarding_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingSessionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingSessionStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_onboarding_api_v1_organizations__organization_id__whatsapp_onboarding_sessions__session_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingCancel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_onboarding_api_v1_organizations__organization_id__whatsapp_onboarding_sessions__session_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingComplete"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_phone_numbers_api_v1_organizations__organization_id__whatsapp_phone_numbers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneNumberRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_phone_number_api_v1_organizations__organization_id__whatsapp_phone_numbers__phone_number_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                phone_number_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneNumberUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneNumberRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_signup_config_api_v1_organizations__organization_id__whatsapp_signup_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupConfig"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_api_v1_organizations__organization_id__whatsapp_templates_get: {
+        parameters: {
+            query?: {
+                messaging_account_id?: string | null;
+                template_status?: string | null;
+                include_removed?: boolean;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateRead"][];
                 };
             };
             /** @description Validation Error */

@@ -18,6 +18,7 @@ TASK_MODULES = [
     "app.workers.maintenance",
     "app.modules.organizations.tasks",
     "app.modules.identity.tasks",
+    "app.modules.whatsapp_accounts.tasks",
 ]
 
 
@@ -60,6 +61,16 @@ def create_celery_app(settings: Settings) -> Celery:
             "purge-expired-idempotency-keys": {
                 "task": "maintenance.purge_expired_idempotency_keys",
                 "schedule": 3600.0,
+                "options": {"queue": QueueName.DEFAULT.value},
+            },
+            "sync-all-whatsapp-templates": {
+                "task": "whatsapp_accounts.sync_all_templates",
+                "schedule": float(settings.meta_template_sync_interval_seconds),
+                "options": {"queue": QueueName.DEFAULT.value},
+            },
+            "check-whatsapp-connection-health": {
+                "task": "whatsapp_accounts.check_connection_health",
+                "schedule": float(settings.meta_token_check_interval_seconds),
                 "options": {"queue": QueueName.DEFAULT.value},
             },
             "purge-expired-auth-sessions": {

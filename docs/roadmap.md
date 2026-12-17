@@ -56,7 +56,7 @@ and health checks pass.
 
 ---
 
-## Phase 2: Identity, organizations, RBAC, teams, audit
+## Phase 2: Identity, organizations, RBAC, teams, audit ✅
 
 **Goal:** real people sign in, see only their organization, and can only do what their role
 allows. Every sensitive change leaves an audit record.
@@ -142,7 +142,11 @@ automated cross-tenant tests pass.
 
 ---
 
-## Phase 3: Meta integration & onboarding
+## Phase 3: Meta integration & onboarding ✅
+
+**Status:** built and tested against the fake Meta transport (ADR 0009). Still needs a test
+against real Meta once the app credentials exist. Moved to Phase 4: completing the Coexistence
+SYNCING state from webhooks, and the connection test message (spec §7.2 step 14).
 
 **Goal:** a Client Admin clicks "Connect WhatsApp", completes Meta's Embedded Signup popup,
 and sees their numbers and templates in the dashboard.

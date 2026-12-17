@@ -33,3 +33,4 @@ backups/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+dump.rdb

@@ -17,7 +17,8 @@ import app.infrastructure.idempotency.models
 import app.infrastructure.outbox.models
 import app.modules.identity.models
 import app.modules.organizations.models
-import app.modules.teams.models  # noqa: F401
+import app.modules.teams.models
+import app.modules.whatsapp_accounts.models  # noqa: F401
 from app.core.config import get_settings
 from app.db.base import Base
 

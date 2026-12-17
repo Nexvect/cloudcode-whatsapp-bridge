@@ -47,6 +47,7 @@ export const SETTINGS_SECTIONS: readonly {
   { label: "Organization", href: "/settings/organization/", permission: "organization.read" },
   { label: "Users", href: "/settings/users/", permission: "users.read" },
   { label: "Teams", href: "/settings/teams/", permission: "teams.read" },
+  { label: "WhatsApp accounts", href: "/settings/whatsapp/", permission: "meta_accounts.read" },
   { label: "Audit log", href: "/settings/audit/", permission: "audit.read" },
   { label: "My security", href: "/settings/security/" },
 ];

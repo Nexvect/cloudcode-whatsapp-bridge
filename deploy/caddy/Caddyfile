@@ -38,6 +38,11 @@
 	header @immutable Cache-Control "public, max-age=31536000, immutable"
 
 	handle {
+		# Dashboard CSP. 'unsafe-inline' scripts: a static Next.js export inlines small boot
+		# scripts and a static server cannot add per-request nonces. Meta's SDK
+		# (connect.facebook.net) is allowed for Embedded Signup; Meta may change the hosts it
+		# uses, so check the browser console for CSP reports after Meta SDK updates.
+		header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.facebook.com https://*.fbcdn.net; connect-src 'self' https://*.facebook.com https://graph.facebook.com; frame-src https://*.facebook.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 		root * /srv
 		try_files {path} {path}/index.html
 		file_server

@@ -10,6 +10,7 @@ dependencies = [
     "celery[redis]>=5.7.0",
     "cryptography>=51.0.1",
     "fastapi>=0.168.1",
+    "httpx2>=2.18.1",
     "psycopg[binary]>=3.3.10",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
@@ -31,7 +32,6 @@ packages = ["src/app"]
 [dependency-groups]
 dev = [
     "celery-types>=0.26.0",
-    "httpx2>=2.18.1",
     "import-linter>=2.18",
     "mypy>=2.5.0",
     "pytest>=9.2.0",

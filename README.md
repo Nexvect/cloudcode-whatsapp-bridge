@@ -89,6 +89,14 @@ make bootstrap-admin email=you@example.com name="Your Name"   # first platform a
 Without Mailpit, set `EMAIL_PROVIDER=console`: invitation and password-reset emails are then
 printed in the worker's log.
 
+### WhatsApp without Meta credentials
+
+Local development uses a fake Meta API (`META_CLIENT_MODE=fake`, the default in
+`.env.example`). On **Settings → WhatsApp accounts** choose a scenario (standard, Coexistence,
+missing permission, expired code) and press **Connect**. To use real Meta, set
+`META_CLIENT_MODE=graph`, `META_APP_ID`, `META_APP_SECRET` and
+`META_EMBEDDED_SIGNUP_CONFIG_ID`. Fake mode is refused outside local and test environments.
+
 ## Everyday commands
 
 | Command | What it does |

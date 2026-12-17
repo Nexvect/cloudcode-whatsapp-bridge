@@ -12,6 +12,17 @@ from app.modules.identity import INVITATION_CREATED, PASSWORD_RESET_REQUESTED
 from app.modules.identity.emails import SEND_INVITATION_EMAIL, SEND_PASSWORD_RESET_EMAIL
 from app.modules.organizations import ORGANIZATION_CREATED
 from app.modules.organizations.tasks import HANDLE_ORGANIZATION_CREATED
+from app.modules.whatsapp_accounts import (
+    CONNECTION_DISCONNECTED,
+    CONNECTION_REVALIDATION_REQUESTED,
+    ONBOARDING_CODE_RECEIVED,
+    TEMPLATE_SYNC_REQUESTED,
+)
+from app.modules.whatsapp_accounts.tasks import (
+    CLEANUP_DISCONNECTED,
+    RUN_ONBOARDING,
+    SYNC_TEMPLATES,
+)
 from app.workers.queues import QueueName
 
 
@@ -25,4 +36,8 @@ EVENT_ROUTES: dict[str, tuple[EventRoute, ...]] = {
     ORGANIZATION_CREATED: (EventRoute(HANDLE_ORGANIZATION_CREATED, QueueName.DEFAULT),),
     INVITATION_CREATED: (EventRoute(SEND_INVITATION_EMAIL, QueueName.NOTIFICATIONS),),
     PASSWORD_RESET_REQUESTED: (EventRoute(SEND_PASSWORD_RESET_EMAIL, QueueName.NOTIFICATIONS),),
+    ONBOARDING_CODE_RECEIVED: (EventRoute(RUN_ONBOARDING, QueueName.DEFAULT),),
+    CONNECTION_REVALIDATION_REQUESTED: (EventRoute(RUN_ONBOARDING, QueueName.DEFAULT),),
+    CONNECTION_DISCONNECTED: (EventRoute(CLEANUP_DISCONNECTED, QueueName.DEFAULT),),
+    TEMPLATE_SYNC_REQUESTED: (EventRoute(SYNC_TEMPLATES, QueueName.DEFAULT),),
 }

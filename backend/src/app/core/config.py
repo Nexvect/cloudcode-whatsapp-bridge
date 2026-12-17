@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 from enum import StrEnum
 from functools import lru_cache
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -73,12 +73,21 @@ class Settings(BaseSettings):
     outbox_max_attempts: int = Field(default=10, ge=1)
     idempotency_key_ttl_hours: int = Field(default=24, ge=1)
 
-    # --- Meta (used from Work Package 3; declared now so config is complete) -----------------
+    # --- Meta (spec sections 6.5 and 7) -------------------------------------------------------
+    # "graph" = the real Graph API. "fake" = an in-process pretend Meta (local/test only), so the
+    # whole onboarding flow can be developed and demonstrated before the Meta app is approved.
+    meta_client_mode: Literal["graph", "fake"] = "graph"
+    meta_graph_base_url: str = "https://graph.facebook.com"
     meta_graph_api_version: str = "v27.0"
-    meta_embedded_signup_version: str = "v5"
+    meta_embedded_signup_version: Literal["v5"] = "v5"  # set explicitly (spec section 7.1)
     meta_app_id: str | None = None
     meta_app_secret: SecretStr | None = None
+    meta_embedded_signup_config_id: str | None = None
     meta_webhook_verify_token: SecretStr | None = None
+    meta_http_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+    meta_onboarding_session_ttl_seconds: int = Field(default=1_800, ge=300, le=24 * 3_600)
+    meta_template_sync_interval_seconds: int = Field(default=6 * 3_600, ge=300)
+    meta_token_check_interval_seconds: int = Field(default=24 * 3_600, ge=3_600)
 
     # --- Public URLs ---------------------------------------------------------------------------
     # Used to build links in emails (password reset, invitations).
@@ -140,6 +149,9 @@ class Settings(BaseSettings):
                 raise ValueError(msg)
             if self.email_provider is EmailProvider.CONSOLE:
                 msg = "EMAIL_PROVIDER=console is only for local or test environments"
+                raise ValueError(msg)
+            if self.meta_client_mode == "fake":
+                msg = "META_CLIENT_MODE=fake is only for local or test environments"
                 raise ValueError(msg)
             if "*" in self.cors_allowed_origins:
                 msg = "Wildcard CORS origins are not allowed outside local/test environments"

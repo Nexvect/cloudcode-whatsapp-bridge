@@ -14,3 +14,4 @@ that supersedes it. Do not rewrite history.
 | [0006](0006-api-idempotency-keys.md) | API idempotency keys |
 | [0007](0007-static-frontend.md) | Static-export frontend behind Caddy |
 | [0008](0008-auth-sessions-permissions.md) | Authentication, sessions and permissions |
+| [0009](0009-meta-integration.md) | Meta integration and WhatsApp onboarding |

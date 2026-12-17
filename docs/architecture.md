@@ -97,6 +97,22 @@ Roles live in code (`identity/permissions.py`), not in the database. New routes 
 Sensitive changes write an append-only `audit_events` row in the same transaction.
 ADR [0008](adr/0008-auth-sessions-permissions.md).
 
+## Meta integration
+
+```
+browser ─ FB SDK popup ─▶ code + session info ─▶ POST …/onboarding-sessions/{id}/complete (202)
+                                                    │ code encrypted + outbox event
+                                                    ▼
+Celery: OnboardingPipeline.advance()  (Redis lock, commit after every step, resumable)
+  exchange code → discover assets → subscribe webhooks → prepare numbers → validate → ACTIVE
+                    │
+                    └── MetaGraphClient (infrastructure/meta) ── live Graph API | FakeMeta
+```
+
+Tokens are stored only as ciphertext (`CredentialVault`) and never appear in any API
+response or log. Every state change goes through `lifecycle.move_to`, which is audited.
+`META_CLIENT_MODE=fake` runs everything without Meta. ADR [0009](adr/0009-meta-integration.md).
+
 ## Safe retries: API idempotency keys
 
 Clients send `Idempotency-Key` on POSTs that create things. The first request claims the key and
