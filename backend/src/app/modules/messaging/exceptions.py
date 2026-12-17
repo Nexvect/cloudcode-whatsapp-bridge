@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
-from app.core.errors import ConflictError, NotFoundError, TransientError, ValidationFailedError
+from app.core.errors import (
+    ConflictError,
+    NotFoundError,
+    PayloadTooLargeError,
+    TransientError,
+    ValidationFailedError,
+)
 
 
 class ConversationNotFoundError(NotFoundError):
@@ -42,3 +48,32 @@ class StatusTargetNotFoundError(TransientError):
 
     code = "STATUS_TARGET_NOT_FOUND"
     default_message = "The message for this status is not stored yet."
+
+
+class MediaNotFoundError(NotFoundError):
+    code = "MEDIA_NOT_FOUND"
+    default_message = "File not found."
+
+
+class MediaNotAcceptedError(ValidationFailedError):
+    """The file's type is not allowed, or its content does not match the type it claims."""
+
+    code = "MEDIA_NOT_ACCEPTED"
+    default_message = "This file cannot be accepted."
+
+
+class MediaTooLargeError(PayloadTooLargeError):
+    code = "MEDIA_TOO_LARGE"
+    default_message = "This file is larger than allowed for its type."
+
+
+class MediaNotAvailableError(ConflictError):
+    """Only a file whose stored copy is ready (``available``) can be downloaded or sent."""
+
+    code = "MEDIA_NOT_AVAILABLE"
+    default_message = "This file is not available."
+
+
+class MediaAlreadyUsedError(ConflictError):
+    code = "MEDIA_ALREADY_USED"
+    default_message = "This file is already attached to another message. Upload it again."

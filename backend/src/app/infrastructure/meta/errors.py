@@ -168,3 +168,13 @@ def build_error(
         fbtrace_id=trace if isinstance(trace, str) else None,
         meta_message=message if isinstance(message, str) else None,
     )
+
+
+class MediaTooLargeError(MetaApiError):
+    """A file Meta offered is bigger than we accept. Raised before or while downloading it."""
+
+    def __init__(self, limit_bytes: int) -> None:
+        super().__init__(
+            MetaErrorKind.INVALID, meta_message=f"media larger than {limit_bytes} bytes"
+        )
+        self.limit_bytes = limit_bytes

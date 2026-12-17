@@ -1,4 +1,4 @@
-"""Inbox and kill-switch endpoints (spec sections 10, 11 and 24.4).
+"""Inbox, media and kill-switch endpoints (spec sections 10, 11 and 24.4; Phase 4b media).
 
 Phase 4 exposes the inbox to supervisors (``inbox.supervise``, held by org admins only today). Agent
 assignment and the ``inbox.handle`` rules arrive with the inbox UI in Phase 6.
@@ -9,10 +9,12 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi.concurrency import run_in_threadpool
 
 from app.core.pagination import MAX_PAGE_SIZE, Page, PageParams
 from app.infrastructure.crypto import get_secret_box
+from app.infrastructure.storage import ObjectStorage, get_object_storage
 from app.infrastructure.web.dependencies import AppSettings, DbSession, IdempotencyKey
 from app.modules.identity import (
     OrgAccess,
@@ -22,18 +24,22 @@ from app.modules.identity import (
     require_org_access,
     require_platform_permission,
 )
+from app.modules.messaging import media as media_files
 from app.modules.messaging import pauses
+from app.modules.messaging.exceptions import MediaTooLargeError
 from app.modules.messaging.models import ConversationStatus
 from app.modules.messaging.schemas import (
     ConversationRead,
     ConversationStart,
+    MediaDownloadLink,
+    MediaRead,
     MessageCreate,
     MessageRead,
     OutboundPauseRead,
     OutboundPauseSet,
     UnknownOutcomeResolve,
 )
-from app.modules.messaging.service import MessagingService
+from app.modules.messaging.service import MessagingService, media_read
 from app.modules.organizations import OrganizationNotFoundError, OrganizationService
 from app.modules.whatsapp_accounts import CredentialVault
 
@@ -51,6 +57,13 @@ def get_service(session: DbSession, settings: AppSettings) -> MessagingService:
 
 
 Service = Annotated[MessagingService, Depends(get_service)]
+
+
+def get_storage() -> ObjectStorage:
+    return get_object_storage()
+
+
+Storage = Annotated[ObjectStorage, Depends(get_storage)]
 
 
 def _page(
@@ -151,6 +164,98 @@ def resolve_unknown_outcome(
     return service.resolve_unknown_outcome(
         access.organization_id, message_id, body, actor=access.audit_actor
     )
+
+
+# --- media (Phase 4b) ----------------------------------------------------------------------------
+
+_UPLOAD_BODY = {
+    "requestBody": {
+        "required": True,
+        "description": "The file's bytes as the whole body. `Content-Type` must be the "
+        "file's type, for example `image/jpeg` or `application/pdf`.",
+        "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}},
+    }
+}
+
+
+@router.post(
+    "/media",
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload a file to send in a message",
+    description="Send the file as the raw request body. Allowed: JPEG and PNG images (5 MB), "
+    "AAC, AMR, MP3, M4A and OGG audio (16 MB), MP4 and 3GP video (16 MB), and PDF, text, Word, "
+    "Excel and PowerPoint documents (100 MB). The file's first bytes must match its type. "
+    "Then send it with a `media` message. Uploads not sent within a day are deleted.",
+    openapi_extra=_UPLOAD_BODY,
+)
+async def upload_media(
+    request: Request,
+    access: Supervise,
+    session: DbSession,
+    settings: AppSettings,
+    storage: Storage,
+    filename: Annotated[str | None, Query(max_length=255)] = None,
+) -> MediaRead:
+    declared_mime = request.headers.get("content-type", "")
+    kind, limit = media_files.upload_limit(settings, declared_mime)
+
+    def too_large() -> MediaTooLargeError:
+        return MediaTooLargeError(details={"max_bytes": limit, "kind": kind.value})
+
+    length = request.headers.get("content-length", "")
+    if length.isdigit() and int(length) > limit:
+        raise too_large()  # refuse before reading anything
+    with media_files.spooled_file() as file:
+        received = 0
+        async for chunk in request.stream():
+            received += len(chunk)
+            if received > limit:
+                raise too_large()  # whatever Content-Length claimed
+            file.write(chunk)
+        stored = await run_in_threadpool(
+            media_files.store_upload,
+            session,
+            settings,
+            storage,
+            access.organization_id,
+            file=file,
+            declared_mime=declared_mime,
+            filename=filename,
+            created_by_user_id=access.principal.user_id,
+        )
+    return media_read(stored)
+
+
+@router.get("/media/{media_id}", summary="Get a file's details and state")
+def get_media(media_id: UUID, access: Supervise, session: DbSession) -> MediaRead:
+    return media_read(media_files.get_media(session, access.organization_id, media_id))
+
+
+@router.get(
+    "/media/{media_id}/download-url",
+    summary="Get a short-lived link to download a file",
+    description="Only for files in the `available` state. The link downloads the file (it is "
+    "never shown in the browser) and stops working after a few minutes.",
+)
+def get_media_download_url(
+    media_id: UUID, access: Supervise, session: DbSession, settings: AppSettings, storage: Storage
+) -> MediaDownloadLink:
+    link = media_files.download_link(session, settings, storage, access.organization_id, media_id)
+    return MediaDownloadLink(url=link.url, expires_at=link.expires_at)
+
+
+@router.delete(
+    "/media/{media_id}",
+    summary="Delete a stored file",
+    description="Removes our stored copy. The message keeps showing that it had a file.",
+)
+def delete_media(
+    media_id: UUID, access: Supervise, session: DbSession, storage: Storage
+) -> MediaRead:
+    deleted = media_files.delete_media(
+        session, storage, access.organization_id, media_id, actor=access.audit_actor
+    )
+    return media_read(deleted)
 
 
 # --- platform kill switches ----------------------------------------------------------------------

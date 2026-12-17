@@ -78,10 +78,11 @@ and docs.
 | 1 | Foundation (layers, outbox, RLS, idempotency keys, CI, Docker, Caddy) | ✅ on `main` |
 | 2 | Identity, orgs, RBAC, teams, audit + dashboard screens | ✅ on `main` |
 | 3 | Meta Graph client, fake Meta, Embedded Signup, onboarding pipeline, templates | ✅ on `main` (commit `bcd5ac2`) |
-| 4 | Webhook receiver + Messaging Service | ✅ on branch `claude/phase4-messaging` (draft PR). Media (4b) and the connection test message still to build |
+| 4 | Webhook receiver + Messaging Service | ✅ on branch `claude/phase4-messaging` (draft PR). The connection test message is still to build |
+| 4b | Media in messages | ✅ on branch `claude/phase4b-media` (draft PR, based on Phase 4) |
 | 5–10 | Contacts/CSV, Inbox, Automation, Bulk, Reports/ops, Hardening | planned in `docs/roadmap.md` |
 
-At the time of writing, Phase 4 passes 229 backend tests. Phase 3 passed:
+At the time of writing, Phase 4b passes 292 backend tests (Phase 4 alone: 229). Phase 3 passed:
 - backend: ruff, mypy, lint-imports, `alembic check`, 184 pytest tests;
 - frontend: 28 vitest tests, typecheck, lint and build;
 - a Playwright browser smoke test against fake Meta.
@@ -99,7 +100,7 @@ uv sync
 uv run alembic upgrade head
 uv run python -m app.cli create-platform-admin --email admin@example.com --name "Admin"
 uv run uvicorn app.main:create_app --factory --port 8000
-uv run celery -A app.workers.celery_app worker -Q default,webhooks,outbound,notifications --pool solo
+uv run celery -A app.workers.celery_app worker -Q default,webhooks,outbound,media,notifications --pool solo
 uv run celery -A app.workers.celery_app beat
 
 cd ../frontend && pnpm install && pnpm dev     # or: pnpm build (static export to out/)
@@ -142,13 +143,33 @@ Choices made without the spec (check with the owner):
 - `account_update` webhooks are stored only; acting on them is Phase 9.
 
 Still to build:
-1. **Phase 4b (media), separate commit:** S3-compatible storage (MinIO in docker-compose) and a
-   `message_media` table; download inbound media in a worker (Meta media URLs expire); media
-   states UPLOADED, PROCESSING, AVAILABLE, FAILED, DELETED; short-lived signed URLs after a
-   permission check; a size/type allowlist.
-2. The connection test message (spec 7.2 step 14).
-3. Expiring the Coexistence 24-hour sync deadline.
-4. Check the BSUID, echo/history and phone quality payload shapes against real Meta.
+1. The connection test message (spec 7.2 step 14).
+2. Expiring the Coexistence 24-hour sync deadline.
+3. Check the BSUID, echo/history and phone quality payload shapes against real Meta.
+
+## 5b. Phase 4b: media
+
+Design and reasons: ADR [0011](adr/0011-message-media.md). Code: `infrastructure/storage.py`,
+`modules/messaging/media.py` (fetch worker, upload, links, delete, sweeper) and
+`media_types.py` (allowlist, magic-byte checks, safe file names). Migration `7972c9275b55`
+adds `message_media` with RLS. New worker queue `media`; beat runs `messaging.sweep_media`
+every 5 minutes. docker-compose adds `minio` and a one-off `storage-init` that creates the
+bucket (`python -m app.cli ensure-storage-bucket`).
+
+API: `POST /organizations/{id}/media` (raw body, `Content-Type` = the file's type,
+`?filename=`), `GET /media/{id}`, `GET /media/{id}/download-url`, `DELETE /media/{id}`, and a
+`{"type": "media", "media_id": …, "caption": …}` message. Messages now include `media`.
+
+Choices made without the spec (check with the owner):
+- limits: images JPEG/PNG 5 MB; audio AAC/AMR/MP3/M4A/OGG 16 MB; video MP4/3GP 16 MB;
+  documents PDF/text/Office 100 MB; stickers WebP 500 KB (received only);
+- download links last 300 seconds and always download, never display;
+- uploads never attached to a message are deleted after 24 hours;
+- received files are kept until someone deletes them (no retention period yet);
+- a number with no working connection fails its downloads (`sender_<reason>`), no retry;
+- the media endpoints need `inbox.supervise`, like the rest of the inbox API;
+- a received file cannot be sent back out; only an organization's own uploads can;
+- no antivirus scan.
 
 ## 6. What the owner must supply for real Meta (later)
 

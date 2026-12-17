@@ -39,6 +39,12 @@ from app.infrastructure.meta import (
     MetaTransientError,
 )
 from app.infrastructure.rate_limit import TokenBucket
+from app.infrastructure.storage import (
+    ObjectNotFoundError,
+    ObjectStorage,
+    StorageUnavailableError,
+    get_object_storage,
+)
 from app.modules.contacts import (
     ContactSource,
     IdentityType,
@@ -50,16 +56,24 @@ from app.modules.messaging.events import OUTBOUND_QUEUED
 from app.modules.messaging.exceptions import (
     ConversationNotFoundError,
     CorrelationKeyConflictError,
+    MediaAlreadyUsedError,
+    MediaNotAvailableError,
+    MediaNotFoundError,
     MessageNotAwaitingDecisionError,
     MessageNotFoundError,
     MessageNotSendableError,
     OutboundPausedError,
 )
 from app.modules.messaging.inbound import get_or_create_conversation
+from app.modules.messaging.media import spooled_file
+from app.modules.messaging.media_types import CAPTION_KINDS, SENDABLE_KINDS
 from app.modules.messaging.models import (
     Conversation,
+    MediaKind,
+    MediaState,
     Message,
     MessageDirection,
+    MessageMedia,
     MessageSource,
     ProcessingState,
 )
@@ -78,6 +92,7 @@ from app.modules.whatsapp_accounts import (
 logger = get_logger(__name__)
 
 _MAX_RETRY_DELAY_SECONDS = 300
+_MEDIA_TYPES = frozenset(kind.value for kind in MediaKind)
 
 
 # --- commands ------------------------------------------------------------------------------------
@@ -95,12 +110,20 @@ class TemplateContent:
 
 
 @dataclass(frozen=True, slots=True)
+class MediaContent:
+    """A file the organization uploaded earlier (``POST /media``), with an optional caption."""
+
+    media_id: UUID
+    caption: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class OutboundCommand:
     """One message to send. Either ``conversation_id``, or ``phone_number_id`` + ``to``
     (an E.164 number) to start a conversation (templates only: the window is closed)."""
 
     organization_id: UUID
-    content: TextContent | TemplateContent
+    content: TextContent | TemplateContent | MediaContent
     source: MessageSource
     conversation_id: UUID | None = None
     phone_number_id: UUID | None = None
@@ -114,10 +137,15 @@ def _not_sendable(reason: str, **details: Any) -> MessageNotSendableError:
 
 
 def _content_document(
-    content: TextContent | TemplateContent, spec: TemplateSpec | None
+    content: TextContent | TemplateContent | MediaContent, spec: TemplateSpec | None
 ) -> dict[str, Any]:
     if isinstance(content, TextContent):
         return {"body": content.body}
+    if isinstance(content, MediaContent):
+        document: dict[str, Any] = {"media_id": str(content.media_id)}
+        if content.caption:
+            document["caption"] = content.caption
+        return document
     assert spec is not None  # noqa: S101  # templates always come with their spec
     return {
         "template_id": str(content.template_id),
@@ -186,6 +214,8 @@ def _validate_content(
             session, command.organization_id, conversation.phone_number_id, command.content
         )
         return "template", spec
+    if isinstance(command.content, MediaContent):
+        return _validate_media(session, conversation, command.organization_id, command.content)
     body = command.content.body
     if not body.strip():
         raise _not_sendable("text_empty")
@@ -195,6 +225,41 @@ def _validate_content(
         # Outside the 24-hour window (or a new conversation) Meta only takes templates.
         raise _not_sendable("window_closed")
     return "text", None
+
+
+def _validate_media(
+    session: Session, conversation: Conversation, organization_id: UUID, content: MediaContent
+) -> tuple[str, TemplateSpec | None]:
+    media = session.scalars(
+        select(MessageMedia).where(
+            MessageMedia.organization_id == organization_id, MessageMedia.id == content.media_id
+        )
+    ).one_or_none()
+    if media is None or media.direction is not MessageDirection.OUTBOUND:
+        raise MediaNotFoundError  # a received file is never re-sent as if it were ours
+    if media.kind not in SENDABLE_KINDS:
+        raise _not_sendable("media_kind_not_sendable", kind=media.kind.value)
+    if content.caption and media.kind not in CAPTION_KINDS:
+        raise _not_sendable("caption_not_allowed", kind=media.kind.value)
+    if not _window_open(conversation, utcnow()):
+        raise _not_sendable("window_closed")
+    return media.kind.value, None
+
+
+def _attach_media(
+    session: Session, organization_id: UUID, media_id: UUID, message: Message
+) -> None:
+    """Claim the file for this message. Locked, so two messages cannot claim one file."""
+    media = session.scalars(
+        select(MessageMedia)
+        .where(MessageMedia.organization_id == organization_id, MessageMedia.id == media_id)
+        .with_for_update()
+    ).one()
+    if media.message_id is not None:
+        raise MediaAlreadyUsedError
+    if media.state is not MediaState.AVAILABLE:
+        raise MediaNotAvailableError(details={"state": media.state.value})
+    media.message_id = message.id
 
 
 def submit(
@@ -244,6 +309,9 @@ def submit(
     try:
         with session.begin_nested():
             session.add(message)
+            if isinstance(command.content, MediaContent):
+                session.flush()
+                _attach_media(session, org, command.content.media_id, message)
     except IntegrityError:
         # Two requests with the same key raced: the other one won. Return its message.
         if not command.correlation_key:  # pragma: no cover  # nothing else is unique here
@@ -306,6 +374,17 @@ class _Prepared:
     attempt: int
 
 
+@dataclass(frozen=True, slots=True)
+class _NeedsMediaUpload:
+    """The message's file must be given to Meta before the message can be sent."""
+
+    sender: Sender
+    media_id: UUID
+    storage_key: str
+    mime_type: str
+    filename: str
+
+
 class Deliverer:
     """The worker side of sending. Dependencies are injected so tests use the fake Meta."""
 
@@ -317,12 +396,20 @@ class Deliverer:
         client: MetaGraphClient,
         vault: CredentialVault,
         bucket: TokenBucket,
+        storage: ObjectStorage | None = None,
     ) -> None:
         self.session = session
         self.settings = settings
         self.client = client
         self.vault = vault
         self.bucket = bucket
+        self._storage = storage
+
+    @property
+    def storage(self) -> ObjectStorage:
+        if self._storage is None:
+            self._storage = get_object_storage()
+        return self._storage
 
     def _lock(self, organization_id: UUID, message_id: UUID) -> Message | None:
         return self.session.scalars(
@@ -339,6 +426,15 @@ class Deliverer:
     def deliver(self, organization_id: UUID, message_id: UUID) -> DeliveryResult:
         bind_tenant(self.session, organization_id)
         prepared = self._prepare(organization_id, message_id)
+        if isinstance(prepared, _NeedsMediaUpload):
+            self.session.commit()
+            uploaded = self._upload_media(organization_id, message_id, prepared)
+            if uploaded is not None:
+                self.session.commit()
+                return uploaded
+            prepared = self._prepare(organization_id, message_id)
+            if isinstance(prepared, _NeedsMediaUpload):  # pragma: no cover  # just uploaded
+                prepared = self._reject_now(organization_id, message_id, "media_upload_lost")
         if isinstance(prepared, DeliveryResult):
             self.session.commit()
             return prepared
@@ -356,9 +452,112 @@ class Deliverer:
         self.session.commit()
         return result
 
-    def _prepare(  # noqa: PLR0911, PLR0912  # one guard clause per reason not to send
+    def _reject_now(self, organization_id: UUID, message_id: UUID, reason: str) -> DeliveryResult:
+        message = self._lock(organization_id, message_id)
+        if message is None or message.processing_state not in {
+            ProcessingState.QUEUED,
+            ProcessingState.RETRY_WAIT,
+        }:
+            return DeliveryResult(DeliveryOutcome.SKIPPED)
+        message.processing_state = ProcessingState.REJECTED
+        message.next_attempt_at = None
+        message.last_error_code = reason[:64]
+        return DeliveryResult(DeliveryOutcome.REJECTED)
+
+    def _upload_media(
+        self, organization_id: UUID, message_id: UUID, job: _NeedsMediaUpload
+    ) -> DeliveryResult | None:
+        """Give Meta a copy of the message's file. Nothing reaches the customer here, so a
+        failure is safe to retry (bounded by ``media_download_max_attempts``). Returns None
+        when the file is uploaded and the message can go on to be sent."""
+        media = self.session.scalars(
+            select(MessageMedia)
+            .where(MessageMedia.organization_id == organization_id, MessageMedia.id == job.media_id)
+            .with_for_update()
+        ).one()
+        media.attempt_count += 1
+        attempt = media.attempt_count
+        self.session.commit()
+
+        meta_media_id: str | None = None
+        retryable_code: str | None = None
+        final_code: str | None = None
+        try:
+            with spooled_file() as file, self.storage.open(job.storage_key) as stored:
+                while chunk := stored.read(1024 * 1024):
+                    file.write(chunk)
+                file.seek(0)
+                meta_media_id = self.client.upload_media(
+                    job.sender.access_token,
+                    job.sender.meta_phone_number_id,
+                    file,
+                    mime_type=job.mime_type,
+                    filename=job.filename,
+                )
+        except ObjectNotFoundError:
+            final_code = "media_missing"
+        except (MetaTransientError, StorageUnavailableError) as exc:
+            retryable_code = exc.code.lower()
+        except MetaApiError as exc:
+            final_code = f"media_upload_rejected_meta_{exc.meta_code or exc.error_kind.value}"
+
+        if meta_media_id is not None:
+            media = self.session.scalars(
+                select(MessageMedia)
+                .where(
+                    MessageMedia.organization_id == organization_id,
+                    MessageMedia.id == job.media_id,
+                )
+                .with_for_update()
+            ).one()
+            media.meta_media_id = meta_media_id
+            media.meta_uploaded_at = utcnow()
+            self.session.commit()
+            return None
+        if final_code is None and attempt >= self.settings.media_download_max_attempts:
+            final_code = "media_upload_failed"
+        if final_code is not None:
+            return self._reject_now(organization_id, message_id, final_code)
+
+        message = self._lock(organization_id, message_id)
+        if message is None:  # pragma: no cover
+            return DeliveryResult(DeliveryOutcome.SKIPPED)
+        delay = min(_MAX_RETRY_DELAY_SECONDS, 5 * 2 ** (attempt - 1))
+        message.next_attempt_at = utcnow() + timedelta(seconds=delay)
+        message.last_error_code = (retryable_code or "media_upload_failed")[:64]
+        return DeliveryResult(DeliveryOutcome.RETRY_WAIT, float(delay))
+
+    def _media_payload(
+        self, organization_id: UUID, message: Message, sender: Sender
+    ) -> dict[str, Any] | _NeedsMediaUpload | str:
+        """The message's file as Meta wants it, or what must happen first, or why not."""
+        media = self.session.scalars(
+            select(MessageMedia).where(
+                MessageMedia.organization_id == organization_id,
+                MessageMedia.message_id == message.id,
+            )
+        ).one_or_none()
+        if media is None or media.state is not MediaState.AVAILABLE or not media.mime_type:
+            return "media_not_available"
+        if media.meta_media_id is None:
+            return _NeedsMediaUpload(
+                sender=sender,
+                media_id=media.id,
+                storage_key=media.storage_key,
+                mime_type=media.mime_type,
+                filename=media.filename or f"{media.kind.value}-{media.id}",
+            )
+        body: dict[str, Any] = {"id": media.meta_media_id}
+        caption = message.content.get("caption")
+        if caption and media.kind in CAPTION_KINDS:
+            body["caption"] = str(caption)
+        if media.kind is MediaKind.DOCUMENT and media.filename:
+            body["filename"] = media.filename
+        return {"type": media.kind.value, media.kind.value: body}
+
+    def _prepare(  # noqa: PLR0911, PLR0912, PLR0915  # one guard clause per reason not to send
         self, organization_id: UUID, message_id: UUID
-    ) -> _Prepared | DeliveryResult:
+    ) -> _Prepared | _NeedsMediaUpload | DeliveryResult:
         now = utcnow()
         message = self._lock(organization_id, message_id)
         if message is None or message.processing_state not in {
@@ -442,7 +641,16 @@ class Deliverer:
             except TemplateNotUsableError as exc:
                 return reject(exc.reason, exc.details or None)
             payload |= {"type": "template", "template": template}
-        else:  # pragma: no cover  # submit only queues text and templates
+        elif message.message_type in _MEDIA_TYPES:
+            if not _window_open(conversation, now):
+                return reject("window_closed")
+            media_part = self._media_payload(organization_id, message, sender)
+            if isinstance(media_part, str):
+                return reject(media_part)
+            if isinstance(media_part, _NeedsMediaUpload):
+                return media_part
+            payload |= media_part
+        else:  # pragma: no cover  # submit only queues text, templates and media
             return reject("message_type_not_supported")
 
         per_second = self.settings.messaging_default_messages_per_second
@@ -537,6 +745,11 @@ class Deliverer:
 def _preview(message: Message) -> str:
     if message.message_type == "text":
         return str(message.content.get("body", ""))[:200]
+    if message.message_type in _MEDIA_TYPES:
+        caption = message.content.get("caption")
+        return (
+            f"[{message.message_type}] {caption}"[:200] if caption else f"[{message.message_type}]"
+        )
     return f"[template: {message.content.get('name', '')}]"[:200]
 
 

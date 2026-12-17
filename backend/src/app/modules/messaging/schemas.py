@@ -12,6 +12,8 @@ from app.modules.contacts import IdentityType
 from app.modules.messaging.models import (
     AutomationState,
     ConversationStatus,
+    MediaKind,
+    MediaState,
     MessageDirection,
     MessageSource,
     PauseScope,
@@ -52,6 +54,38 @@ class ConversationRead(BaseModel):
     window_open: bool
 
 
+class MediaRead(BaseModel):
+    """A file in a message. The file itself is fetched through ``download-url``."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    message_id: UUID | None = Field(description="Null for an upload no message has used yet.")
+    direction: MessageDirection
+    kind: MediaKind
+    state: MediaState = Field(
+        description="`processing`: we are still fetching a received file from Meta. "
+        "`available`: it can be downloaded. `failed`: see `error_code`; nothing is stored. "
+        "`deleted`: the stored copy was removed."
+    )
+    mime_type: str | None
+    filename: str | None
+    size_bytes: int | None
+    sha256: str | None
+    error_code: str | None
+    created_at: datetime
+    available_at: datetime | None
+    deleted_at: datetime | None
+
+
+class MediaDownloadLink(BaseModel):
+    url: str = Field(
+        description="Works for a few minutes, for anyone who has it: open it right away and "
+        "do not store or share it."
+    )
+    expires_at: datetime
+
+
 class MessageRead(BaseModel):
     id: UUID
     conversation_id: UUID
@@ -74,6 +108,7 @@ class MessageRead(BaseModel):
     failed_at: datetime | None
     last_error_code: str | None
     created_by_user_id: UUID | None
+    media: MediaRead | None = None
 
 
 class TextMessageCreate(BaseModel):
@@ -87,11 +122,24 @@ class TemplateMessageCreate(BaseModel):
     body_parameters: list[TemplateParameter] = Field(default_factory=list, max_length=100)
 
 
+class MediaMessageCreate(BaseModel):
+    """Send a file uploaded earlier with ``POST /media``. Each upload can be sent once."""
+
+    type: Literal["media"]
+    media_id: UUID
+    caption: Annotated[str, StringConstraints(min_length=1, max_length=1024)] | None = Field(
+        default=None, description="Shown under images, videos and documents only."
+    )
+
+
 class MessageCreate(BaseModel):
     """Reply in an existing conversation. Send an `Idempotency-Key` header so a retried
     request never sends twice."""
 
-    message: Annotated[TextMessageCreate | TemplateMessageCreate, Field(discriminator="type")]
+    message: Annotated[
+        TextMessageCreate | TemplateMessageCreate | MediaMessageCreate,
+        Field(discriminator="type"),
+    ]
 
 
 class ConversationStart(BaseModel):

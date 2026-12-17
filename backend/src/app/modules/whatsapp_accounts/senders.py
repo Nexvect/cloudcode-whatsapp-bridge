@@ -38,8 +38,16 @@ class Sender:
 
 
 def resolve_sender(
-    session: Session, organization_id: UUID, phone_number_id: UUID, vault: CredentialVault
+    session: Session,
+    organization_id: UUID,
+    phone_number_id: UUID,
+    vault: CredentialVault,
+    *,
+    allow_paused: bool = False,
 ) -> Sender:
+    """The number and token to use for a Meta call. ``allow_paused`` is for calls that send
+    nothing to a customer (fetching a received file): a sending pause does not stop those."""
+
     def refuse(reason: str) -> SenderNotUsableError:
         return SenderNotUsableError(details={"reason": reason})
 
@@ -48,7 +56,7 @@ def resolve_sender(
         raise refuse("not_found")
     if phone.status is not AssetStatus.ACTIVE:
         raise refuse("number_disconnected")
-    if phone.sending_paused:
+    if phone.sending_paused and not allow_paused:
         raise refuse("number_paused")
     account = MessagingAccountRepository(session, organization_id).get(phone.messaging_account_id)
     if account is None or account.status is not AssetStatus.ACTIVE:

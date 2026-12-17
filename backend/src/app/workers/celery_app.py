@@ -80,6 +80,11 @@ def create_celery_app(settings: Settings) -> Celery:
                 "schedule": settings.messaging_sweep_interval_seconds,
                 "options": {"queue": QueueName.OUTBOUND.value, "expires": 30},
             },
+            "sweep-message-media": {
+                "task": "messaging.sweep_media",
+                "schedule": 300.0,
+                "options": {"queue": QueueName.MEDIA.value, "expires": 120},
+            },
             "purge-expired-auth-sessions": {
                 "task": "identity.purge_expired_sessions",
                 "schedule": 6 * 3600.0,

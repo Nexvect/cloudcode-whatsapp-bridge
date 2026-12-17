@@ -10,8 +10,8 @@ from dataclasses import dataclass
 
 from app.modules.identity import INVITATION_CREATED, PASSWORD_RESET_REQUESTED
 from app.modules.identity.emails import SEND_INVITATION_EMAIL, SEND_PASSWORD_RESET_EMAIL
-from app.modules.messaging import OUTBOUND_QUEUED
-from app.modules.messaging.tasks import DELIVER_QUEUED
+from app.modules.messaging import MEDIA_DOWNLOAD_REQUESTED, OUTBOUND_QUEUED
+from app.modules.messaging.tasks import DELIVER_QUEUED, FETCH_MEDIA_REQUESTED
 from app.modules.organizations import ORGANIZATION_CREATED
 from app.modules.organizations.tasks import HANDLE_ORGANIZATION_CREATED
 from app.modules.webhooks import WEBHOOK_RECEIVED
@@ -46,6 +46,7 @@ EVENT_ROUTES: dict[str, tuple[EventRoute, ...]] = {
     TEMPLATE_SYNC_REQUESTED: (EventRoute(SYNC_TEMPLATES, QueueName.DEFAULT),),
     WEBHOOK_RECEIVED: (EventRoute(PROCESS_WEBHOOK_EVENT, QueueName.WEBHOOKS),),
     OUTBOUND_QUEUED: (EventRoute(DELIVER_QUEUED, QueueName.OUTBOUND),),
+    MEDIA_DOWNLOAD_REQUESTED: (EventRoute(FETCH_MEDIA_REQUESTED, QueueName.MEDIA),),
     # messaging.message_received: no subscriber until automation (Phase 7). The relay logs a
     # warning and marks it published, which is fine: nothing is waiting for it yet.
 }

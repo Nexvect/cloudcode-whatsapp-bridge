@@ -7,6 +7,7 @@ from app.infrastructure.meta.client import (
     get_meta_client,
 )
 from app.infrastructure.meta.errors import (
+    MediaTooLargeError,
     MetaApiError,
     MetaErrorKind,
     MetaNotConfiguredError,
@@ -14,6 +15,7 @@ from app.infrastructure.meta.errors import (
     MetaTransientError,
 )
 from app.infrastructure.meta.graph_types import (
+    MediaInfo,
     MessagingAccountInfo,
     PhoneNumberInfo,
     TemplateInfo,
@@ -22,6 +24,8 @@ from app.infrastructure.meta.graph_types import (
 )
 
 __all__ = [
+    "MediaInfo",
+    "MediaTooLargeError",
     "MessagingAccountInfo",
     "MetaApiError",
     "MetaAppCredentials",

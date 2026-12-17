@@ -840,6 +840,219 @@
         "title": "MeResponse",
         "type": "object"
       },
+      "MediaDownloadLink": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "url": {
+            "description": "Works for a few minutes, for anyone who has it: open it right away and do not store or share it.",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "MediaDownloadLink",
+        "type": "object"
+      },
+      "MediaKind": {
+        "description": "The WhatsApp message types that carry a file.",
+        "enum": [
+          "image",
+          "audio",
+          "video",
+          "document",
+          "sticker"
+        ],
+        "title": "MediaKind",
+        "type": "string"
+      },
+      "MediaMessageCreate": {
+        "description": "Send a file uploaded earlier with ``POST /media``. Each upload can be sent once.",
+        "properties": {
+          "caption": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shown under images, videos and documents only.",
+            "title": "Caption"
+          },
+          "media_id": {
+            "format": "uuid",
+            "title": "Media Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "media",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "media_id"
+        ],
+        "title": "MediaMessageCreate",
+        "type": "object"
+      },
+      "MediaRead": {
+        "description": "A file in a message. The file itself is fetched through ``download-url``.",
+        "properties": {
+          "available_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/MessageDirection"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MediaKind"
+          },
+          "message_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for an upload no message has used yet.",
+            "title": "Message Id"
+          },
+          "mime_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mime Type"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "state": {
+            "$ref": "#/components/schemas/MediaState",
+            "description": "`processing`: we are still fetching a received file from Meta. `available`: it can be downloaded. `failed`: see `error_code`; nothing is stored. `deleted`: the stored copy was removed."
+          }
+        },
+        "required": [
+          "id",
+          "message_id",
+          "direction",
+          "kind",
+          "state",
+          "mime_type",
+          "filename",
+          "size_bytes",
+          "sha256",
+          "error_code",
+          "created_at",
+          "available_at",
+          "deleted_at"
+        ],
+        "title": "MediaRead",
+        "type": "object"
+      },
+      "MediaState": {
+        "description": "Lifecycle of a stored file (Phase 4b).\n\nUPLOADED     an agent's upload is recorded; the bytes are being written to storage\nPROCESSING   inbound: we know Meta has a file and a worker is fetching our own copy\nAVAILABLE    our copy is in storage and may be downloaded through a short-lived link\nFAILED       we could not get or accept the file (see ``error_code``); nothing is served\nDELETED      the stored copy was removed; the row stays as history",
+        "enum": [
+          "uploaded",
+          "processing",
+          "available",
+          "failed",
+          "deleted"
+        ],
+        "title": "MediaState",
+        "type": "string"
+      },
       "MemberRead": {
         "properties": {
           "accepted_at": {
@@ -953,6 +1166,7 @@
           "message": {
             "discriminator": {
               "mapping": {
+                "media": "#/components/schemas/MediaMessageCreate",
                 "template": "#/components/schemas/TemplateMessageCreate",
                 "text": "#/components/schemas/TextMessageCreate"
               },
@@ -964,6 +1178,9 @@
               },
               {
                 "$ref": "#/components/schemas/TemplateMessageCreate"
+              },
+              {
+                "$ref": "#/components/schemas/MediaMessageCreate"
               }
             ],
             "title": "Message"
@@ -1053,6 +1270,16 @@
               }
             ],
             "title": "Last Error Code"
+          },
+          "media": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "message_type": {
             "title": "Message Type",
@@ -3890,6 +4117,258 @@
           }
         ],
         "summary": "Queue a reply (text inside the 24-hour window, or an approved template)",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/media": {
+      "post": {
+        "description": "Send the file as the raw request body. Allowed: JPEG and PNG images (5 MB), AAC, AMR, MP3, M4A and OGG audio (16 MB), MP4 and 3GP video (16 MB), and PDF, text, Word, Excel and PowerPoint documents (100 MB). The file's first bytes must match its type. Then send it with a `media` message. Uploads not sent within a day are deleted.",
+        "operationId": "upload_media_api_v1_organizations__organization_id__media_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filename",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 255,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Filename"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "description": "The file's bytes as the whole body. `Content-Type` must be the file's type, for example `image/jpeg` or `application/pdf`.",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload a file to send in a message",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/media/{media_id}": {
+      "delete": {
+        "description": "Removes our stored copy. The message keeps showing that it had a file.",
+        "operationId": "delete_media_api_v1_organizations__organization_id__media__media_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Media Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete a stored file",
+        "tags": [
+          "messaging"
+        ]
+      },
+      "get": {
+        "operationId": "get_media_api_v1_organizations__organization_id__media__media_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Media Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get a file's details and state",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/media/{media_id}/download-url": {
+      "get": {
+        "description": "Only for files in the `available` state. The link downloads the file (it is never shown in the browser) and stops working after a few minutes.",
+        "operationId": "get_media_download_url_api_v1_organizations__organization_id__media__media_id__download_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Media Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaDownloadLink"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get a short-lived link to download a file",
         "tags": [
           "messaging"
         ]

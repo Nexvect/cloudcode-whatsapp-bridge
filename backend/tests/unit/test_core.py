@@ -22,6 +22,7 @@ REQUIRED: dict[str, object] = {
     "auth_refresh_token_pepper": STRONG,
     "encryption_keys": "unused-in-these-tests",
     "email_provider": "smtp",
+    "storage_backend": "s3",  # the test run's environment says "memory"
 }
 
 

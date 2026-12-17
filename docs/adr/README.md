@@ -16,3 +16,4 @@ that supersedes it. Do not rewrite history.
 | [0008](0008-auth-sessions-permissions.md) | Authentication, sessions and permissions |
 | [0009](0009-meta-integration.md) | Meta integration and WhatsApp onboarding |
 | [0010](0010-messaging-and-webhooks.md) | Messaging states, webhooks and no blind resend |
+| [0011](0011-message-media.md) | Files in messages: private storage, fetched copies, short-lived links |
