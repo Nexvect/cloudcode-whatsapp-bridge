@@ -28,6 +28,7 @@ os.environ.setdefault(
     "cbz2tPUCGXmCmY0Ws1Mg0c7PLdNzm92qHR7ZpM-76R4=",  # gitleaks:allow
 )
 os.environ.setdefault("EMAIL_PROVIDER", "console")
+os.environ.setdefault("STORAGE_BACKEND", "memory")  # files live in a dict during tests
 os.environ.setdefault(
     "TEST_DATABASE_URL", "postgresql+psycopg://cloudcode:cloudcode@localhost:5432/cloudcode_test"
 )

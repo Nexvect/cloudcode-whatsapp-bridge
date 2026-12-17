@@ -296,6 +296,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organization_id}/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a file to send in a message
+         * @description Send the file as the raw request body. Allowed: JPEG and PNG images (5 MB), AAC, AMR, MP3, M4A and OGG audio (16 MB), MP4 and 3GP video (16 MB), and PDF, text, Word, Excel and PowerPoint documents (100 MB). The file's first bytes must match its type. Then send it with a `media` message. Uploads not sent within a day are deleted.
+         */
+        post: operations["upload_media_api_v1_organizations__organization_id__media_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/media/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a file's details and state */
+        get: operations["get_media_api_v1_organizations__organization_id__media__media_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a stored file
+         * @description Removes our stored copy. The message keeps showing that it had a file.
+         */
+        delete: operations["delete_media_api_v1_organizations__organization_id__media__media_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/media/{media_id}/download-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a short-lived link to download a file
+         * @description Only for files in the `available` state. The link downloads the file (it is never shown in the browser) and stops working after a few minutes.
+         */
+        get: operations["get_media_download_url_api_v1_organizations__organization_id__media__media_id__download_url_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organization_id}/messages": {
         parameters: {
             query?: never;
@@ -1047,6 +1108,97 @@ export interface components {
             platform_roles: components["schemas"]["PlatformRole"][];
             user: components["schemas"]["UserRead"];
         };
+        /** MediaDownloadLink */
+        MediaDownloadLink: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Url
+             * @description Works for a few minutes, for anyone who has it: open it right away and do not store or share it.
+             */
+            url: string;
+        };
+        /**
+         * MediaKind
+         * @description The WhatsApp message types that carry a file.
+         * @enum {string}
+         */
+        MediaKind: "image" | "audio" | "video" | "document" | "sticker";
+        /**
+         * MediaMessageCreate
+         * @description Send a file uploaded earlier with ``POST /media``. Each upload can be sent once.
+         */
+        MediaMessageCreate: {
+            /**
+             * Caption
+             * @description Shown under images, videos and documents only.
+             */
+            caption?: string | null;
+            /**
+             * Media Id
+             * Format: uuid
+             */
+            media_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "media";
+        };
+        /**
+         * MediaRead
+         * @description A file in a message. The file itself is fetched through ``download-url``.
+         */
+        MediaRead: {
+            /** Available At */
+            available_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Deleted At */
+            deleted_at: string | null;
+            direction: components["schemas"]["MessageDirection"];
+            /** Error Code */
+            error_code: string | null;
+            /** Filename */
+            filename: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["MediaKind"];
+            /**
+             * Message Id
+             * @description Null for an upload no message has used yet.
+             */
+            message_id: string | null;
+            /** Mime Type */
+            mime_type: string | null;
+            /** Sha256 */
+            sha256: string | null;
+            /** Size Bytes */
+            size_bytes: number | null;
+            /** @description `processing`: we are still fetching a received file from Meta. `available`: it can be downloaded. `failed`: see `error_code`; nothing is stored. `deleted`: the stored copy was removed. */
+            state: components["schemas"]["MediaState"];
+        };
+        /**
+         * MediaState
+         * @description Lifecycle of a stored file (Phase 4b).
+         *
+         *     UPLOADED     an agent's upload is recorded; the bytes are being written to storage
+         *     PROCESSING   inbound: we know Meta has a file and a worker is fetching our own copy
+         *     AVAILABLE    our copy is in storage and may be downloaded through a short-lived link
+         *     FAILED       we could not get or accept the file (see ``error_code``); nothing is served
+         *     DELETED      the stored copy was removed; the row stays as history
+         * @enum {string}
+         */
+        MediaState: "uploaded" | "processing" | "available" | "failed" | "deleted";
         /** MemberRead */
         MemberRead: {
             /** Accepted At */
@@ -1102,7 +1254,7 @@ export interface components {
          */
         MessageCreate: {
             /** Message */
-            message: components["schemas"]["TextMessageCreate"] | components["schemas"]["TemplateMessageCreate"];
+            message: components["schemas"]["TextMessageCreate"] | components["schemas"]["TemplateMessageCreate"] | components["schemas"]["MediaMessageCreate"];
         };
         /**
          * MessageDirection
@@ -1136,6 +1288,7 @@ export interface components {
             id: string;
             /** Last Error Code */
             last_error_code: string | null;
+            media?: components["schemas"]["MediaRead"] | null;
             /** Message Type */
             message_type: string;
             /**
@@ -2381,6 +2534,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_media_api_v1_organizations__organization_id__media_post: {
+        parameters: {
+            query?: {
+                filename?: string | null;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description The file's bytes as the whole body. `Content-Type` must be the file's type, for example `image/jpeg` or `application/pdf`. */
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_media_api_v1_organizations__organization_id__media__media_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_media_api_v1_organizations__organization_id__media__media_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_media_download_url_api_v1_organizations__organization_id__media__media_id__download_url_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaDownloadLink"];
                 };
             };
             /** @description Validation Error */

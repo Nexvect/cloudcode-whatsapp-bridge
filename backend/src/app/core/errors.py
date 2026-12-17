@@ -21,6 +21,7 @@ class ErrorKind(StrEnum):
     NOT_FOUND = "not_found"
     CONFLICT = "conflict"
     RATE_LIMITED = "rate_limited"
+    TOO_LARGE = "too_large"
     UNAVAILABLE = "unavailable"
     INTERNAL = "internal"
 
@@ -77,6 +78,14 @@ class IdempotencyKeyReusedError(ConflictError):
 class IdempotencyRequestInProgressError(ConflictError):
     code = "IDEMPOTENCY_REQUEST_IN_PROGRESS"
     default_message = "A request with this Idempotency-Key is still being processed."
+
+
+class PayloadTooLargeError(AppError):
+    """The request body (an uploaded file) is bigger than allowed. Becomes HTTP 413."""
+
+    kind = ErrorKind.TOO_LARGE
+    code = "PAYLOAD_TOO_LARGE"
+    default_message = "The uploaded content is too large."
 
 
 class RateLimitedError(AppError):

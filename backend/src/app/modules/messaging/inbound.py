@@ -22,6 +22,7 @@ from app.infrastructure import outbox
 from app.modules.contacts import ContactSource, IdentityRef, resolve_whatsapp_identity
 from app.modules.messaging.events import MESSAGE_RECEIVED
 from app.modules.messaging.exceptions import StatusTargetNotFoundError
+from app.modules.messaging.media import register_received_media
 from app.modules.messaging.models import (
     Conversation,
     ConversationStatus,
@@ -153,6 +154,14 @@ def record_inbound(
     if message_id is None:
         return None  # Meta re-delivered a message we already have
 
+    register_received_media(
+        session,
+        organization_id,
+        message_id=message_id,
+        direction=MessageDirection.INBOUND,
+        message_type=message.message_type,
+        content=message.content,
+    )
     _touch_last_message(conversation, message.occurred_at, message.preview)
     if not message.from_history:
         # Old imported messages never reopen a conversation or count as unread.
@@ -217,6 +226,15 @@ def record_echo(
     )
     if message_id is None:
         return None
+    # A file sent from the phone app is kept too: Meta's copy expires.
+    register_received_media(
+        session,
+        organization_id,
+        message_id=message_id,
+        direction=MessageDirection.OUTBOUND,
+        message_type=message.message_type,
+        content=message.content,
+    )
     _touch_last_message(conversation, message.occurred_at, message.preview)
     if conversation.last_outbound_at is None or message.occurred_at > conversation.last_outbound_at:
         conversation.last_outbound_at = message.occurred_at

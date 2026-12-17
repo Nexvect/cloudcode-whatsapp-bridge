@@ -107,3 +107,16 @@ class TemplateInfo(_MetaModel):
     quality_score: dict[str, Any] | None = None
     components: list[dict[str, Any]] = Field(default_factory=list)
     parameter_format: str | None = None
+
+
+class MediaInfo(_MetaModel):
+    """``GET /{media-id}``: where to download a received file, and what Meta says it is.
+
+    ``url`` works for about five minutes and needs the same token in an Authorization header.
+    """
+
+    id: str
+    url: str = Field(repr=False)
+    mime_type: str | None = None
+    sha256: str | None = None
+    file_size: int | None = None

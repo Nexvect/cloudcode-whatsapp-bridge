@@ -264,3 +264,89 @@ class OutboundPause(UUIDPrimaryKeyMixin, Base):
         ForeignKey("users.id", ondelete="SET NULL")
     )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class MediaKind(StrEnum):
+    """The WhatsApp message types that carry a file."""
+
+    IMAGE = "image"
+    AUDIO = "audio"  # includes voice notes
+    VIDEO = "video"
+    DOCUMENT = "document"
+    STICKER = "sticker"  # received only
+
+
+class MediaState(StrEnum):
+    """Lifecycle of a stored file (Phase 4b).
+
+    UPLOADED     an agent's upload is recorded; the bytes are being written to storage
+    PROCESSING   inbound: we know Meta has a file and a worker is fetching our own copy
+    AVAILABLE    our copy is in storage and may be downloaded through a short-lived link
+    FAILED       we could not get or accept the file (see ``error_code``); nothing is served
+    DELETED      the stored copy was removed; the row stays as history
+    """
+
+    UPLOADED = "uploaded"
+    PROCESSING = "processing"
+    AVAILABLE = "available"
+    FAILED = "failed"
+    DELETED = "deleted"
+
+
+class MessageMedia(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Base):
+    """One file attached (or about to be attached) to one message.
+
+    The bytes live in object storage under ``org/<organization_id>/media/<id>``, never in the
+    database. ``storage_key`` is internal: the API never returns it, only short-lived links.
+    """
+
+    __tablename__ = "message_media"
+    __table_args__ = (
+        UniqueConstraint("id", "organization_id"),
+        ForeignKeyConstraint(
+            ["message_id", "organization_id"],
+            ["messages.id", "messages.organization_id"],
+            ondelete="RESTRICT",
+        ),
+        # A message carries at most one file.
+        Index(
+            "uq_message_media_message",
+            "message_id",
+            unique=True,
+            postgresql_where=text("message_id IS NOT NULL"),
+        ),
+        # The sweeper's queries.
+        Index(
+            "ix_message_media_unsettled",
+            "state",
+            "updated_at",
+            postgresql_where=text("state IN ('uploaded', 'processing')"),
+        ),
+        CheckConstraint("size_bytes IS NULL OR size_bytes >= 0", name="size_not_negative"),
+        CheckConstraint(
+            "(state = 'available') = (available_at IS NOT NULL AND deleted_at IS NULL)",
+            name="available_has_timestamp",
+        ),
+    )
+
+    # Null for an agent's upload until a message uses it.
+    message_id: Mapped[UUID | None]
+    direction: Mapped[MessageDirection] = mapped_column(
+        str_enum_column_type(MessageDirection, "message_direction")
+    )
+    kind: Mapped[MediaKind] = mapped_column(str_enum_column_type(MediaKind, "media_kind"))
+    state: Mapped[MediaState] = mapped_column(str_enum_column_type(MediaState, "media_state"))
+    meta_media_id: Mapped[str | None] = mapped_column(String(255))
+    meta_uploaded_at: Mapped[datetime | None]  # outbound: when Meta took our copy
+    mime_type: Mapped[str | None] = mapped_column(String(127))
+    filename: Mapped[str | None] = mapped_column(String(255))
+    size_bytes: Mapped[int | None]
+    sha256: Mapped[str | None] = mapped_column(String(64))
+    storage_key: Mapped[str] = mapped_column(String(255))
+    error_code: Mapped[str | None] = mapped_column(String(64))
+    attempt_count: Mapped[int] = mapped_column(default=0, server_default="0")
+    created_by_user_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    available_at: Mapped[datetime | None]
+    deleted_at: Mapped[datetime | None]

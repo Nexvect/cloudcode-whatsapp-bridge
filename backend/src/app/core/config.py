@@ -101,6 +101,38 @@ class Settings(BaseSettings):
     messaging_paused_recheck_seconds: int = Field(default=60, ge=5)
     messaging_text_max_length: int = Field(default=4_096, ge=1, le=4_096)
 
+    # --- Media storage (Phase 4b) -------------------------------------------------------------
+    # "s3" = any S3-compatible store (MinIO locally, AWS S3 or similar in production).
+    # "memory" = an in-process dict (local/test only): files vanish when the process stops.
+    storage_backend: Literal["s3", "memory"] = "s3"
+    storage_bucket: str = "cloudcode-media"
+    storage_region: str = "us-east-1"
+    # Where the API and workers reach the store (e.g. http://minio:9000). None = AWS S3.
+    storage_endpoint_url: str | None = None
+    # Where BROWSERS reach the store, used only to sign download links (e.g.
+    # http://localhost:9000). None = the same as ``storage_endpoint_url``.
+    storage_public_endpoint_url: str | None = None
+    storage_access_key_id: SecretStr | None = None
+    storage_secret_access_key: SecretStr | None = None
+    # A signed download link works for this long, and only after a permission check.
+    media_download_url_ttl_seconds: int = Field(default=300, ge=30, le=3_600)
+    # Size limits per kind. The defaults are Meta's own WhatsApp limits; lower them freely.
+    media_max_image_bytes: int = Field(default=5 * 1024 * 1024, ge=1)
+    media_max_audio_bytes: int = Field(default=16 * 1024 * 1024, ge=1)
+    media_max_video_bytes: int = Field(default=16 * 1024 * 1024, ge=1)
+    media_max_document_bytes: int = Field(default=100 * 1024 * 1024, ge=1)
+    media_max_sticker_bytes: int = Field(default=500 * 1024, ge=1)
+    # Meta's media URLs must point at one of these hosts before we send our token there.
+    meta_media_download_hosts: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["lookaside.fbsbx.com"]
+    )
+    # Download attempts per inbound file before it is marked FAILED.
+    media_download_max_attempts: int = Field(default=5, ge=1, le=20)
+    # A download or upload untouched this long was left by a lost worker: the sweeper acts.
+    media_stale_after_seconds: int = Field(default=900, ge=60)
+    # An agent's upload that no message used within this time is deleted.
+    media_unattached_ttl_seconds: int = Field(default=86_400, ge=3600)
+
     # --- Public URLs ---------------------------------------------------------------------------
     # Used to build links in emails (password reset, invitations).
     frontend_base_url: str = "http://localhost:3000"
@@ -138,9 +170,9 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     smtp_use_tls: bool = False
 
-    @field_validator("cors_allowed_origins", mode="before")
+    @field_validator("cors_allowed_origins", "meta_media_download_hosts", mode="before")
     @classmethod
-    def _split_origins(cls, value: object) -> object:
+    def _split_comma_separated(cls, value: object) -> object:
         """Accept a comma-separated string, e.g. ``http://localhost:3000,https://app.example.com``."""
         if isinstance(value, str):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
@@ -164,6 +196,9 @@ class Settings(BaseSettings):
                 raise ValueError(msg)
             if self.meta_client_mode == "fake":
                 msg = "META_CLIENT_MODE=fake is only for local or test environments"
+                raise ValueError(msg)
+            if self.storage_backend == "memory":
+                msg = "STORAGE_BACKEND=memory is only for local or test environments"
                 raise ValueError(msg)
             if "*" in self.cors_allowed_origins:
                 msg = "Wildcard CORS origins are not allowed outside local/test environments"

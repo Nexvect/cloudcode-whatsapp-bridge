@@ -24,16 +24,17 @@ from __future__ import annotations
 import hashlib
 import hmac
 import time
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Any
+from typing import IO, Any
 
 import httpx2 as httpx
 import structlog
 
 from app.core.config import Settings, get_settings
 from app.infrastructure.meta.errors import (
+    MediaTooLargeError,
     MetaApiError,
     MetaErrorKind,
     MetaNotConfiguredError,
@@ -42,6 +43,7 @@ from app.infrastructure.meta.errors import (
     build_error,
 )
 from app.infrastructure.meta.graph_types import (
+    MediaInfo,
     MessagingAccountInfo,
     PhoneNumberInfo,
     TemplateInfo,
@@ -85,8 +87,10 @@ class MetaGraphClient:
         timeout_seconds: float = 10.0,
         transport: httpx.BaseTransport | None = None,
         retry_delay_seconds: float = 0.5,
+        media_download_hosts: Iterable[str] = ("lookaside.fbsbx.com",),
     ) -> None:
         self._credentials = credentials
+        self._media_hosts = frozenset(host.lower() for host in media_download_hosts)
         self._version = api_version
         self._retry_delay = retry_delay_seconds
         self._http = httpx.Client(
@@ -118,6 +122,8 @@ class MetaGraphClient:
         token: str | None = None,
         params: dict[str, Any] | None = None,
         json: dict[str, Any] | None = None,
+        data: dict[str, str] | None = None,
+        files: dict[str, tuple[str, IO[bytes], str]] | None = None,
         idempotent: bool | None = None,
     ) -> Any:
         """``idempotent`` defaults to True for GET only. Pass True for a write that is safe to
@@ -136,7 +142,15 @@ class MetaGraphClient:
         for attempt in range(1, attempts + 1):
             started = time.perf_counter()
             try:
-                response = self._http.request(method, url, params=query, json=json, headers=headers)
+                response = self._http.request(
+                    method,
+                    url,
+                    params=query,
+                    json=json,
+                    data=data,
+                    files=files,
+                    headers=headers,
+                )
             except httpx.TransportError as exc:  # DNS, connect, timeout, reset
                 # Connect failures mean the request never left: safe to try again. Anything
                 # later (read timeout, connection reset) means Meta MAY have processed it,
@@ -304,6 +318,88 @@ class MetaGraphClient:
             )
         return wamid
 
+    # --- media --------------------------------------------------------------------------------
+
+    def get_media(self, token: str, media_id: str, *, phone_number_id: str) -> MediaInfo:
+        """Where to fetch a received file. ``phone_number_id`` makes Meta check that the file
+        really was sent to that number, so one number cannot read another's media."""
+        body = self._request(
+            "GET", media_id, token=token, params={"phone_number_id": phone_number_id}
+        )
+        return MediaInfo.model_validate(body)
+
+    def download_media(self, token: str, url: str, sink: IO[bytes], *, max_bytes: int) -> int:
+        """Stream a file from the short-lived URL ``get_media`` gave into ``sink``.
+
+        The URL comes from a Meta response, so before our token goes anywhere we check that it
+        is https on one of Meta's download hosts (``META_MEDIA_DOWNLOAD_HOSTS``). Redirects are
+        not followed for the same reason. Stops, and raises ``MediaTooLargeError``, as soon as
+        more than ``max_bytes`` arrive, whatever ``Content-Length`` claimed.
+        Returns the number of bytes written.
+        """
+        target = httpx.URL(url)
+        if target.scheme != "https" or (target.host or "").lower() not in self._media_hosts:
+            raise MetaApiError(MetaErrorKind.INVALID, meta_message="media url host not allowed")
+        started = time.perf_counter()
+        try:
+            with self._http.stream(
+                "GET", target, headers={"Authorization": f"Bearer {token}"}
+            ) as response:
+                if not response.is_success:
+                    response.read()
+                    error = build_error(response.status_code, _json_or_none(response))
+                    if response.status_code in {404, 410}:
+                        # The link expired before we used it: a fresh one fixes that.
+                        error = MetaTransientError(
+                            MetaErrorKind.TRANSIENT,
+                            http_status=response.status_code,
+                            meta_message="media url expired",
+                        )
+                    _log("GET", "media-download", response.status_code, started, 1, error=error)
+                    raise error
+                declared = response.headers.get("Content-Length")
+                if declared is not None and declared.isdigit() and int(declared) > max_bytes:
+                    raise MediaTooLargeError(max_bytes)
+                written = 0
+                for chunk in response.iter_bytes(64 * 1024):
+                    written += len(chunk)
+                    if written > max_bytes:
+                        raise MediaTooLargeError(max_bytes)
+                    sink.write(chunk)
+        except httpx.TransportError as exc:
+            error = MetaTransientError(MetaErrorKind.TRANSIENT, meta_message=type(exc).__name__)
+            _log("GET", "media-download", None, started, 1, error=error)
+            raise error from exc
+        _log("GET", "media-download", 200, started, 1)
+        return written
+
+    def upload_media(
+        self,
+        token: str,
+        phone_number_id: str,
+        file: IO[bytes],
+        *,
+        mime_type: str,
+        filename: str,
+    ) -> str:
+        """Give Meta a copy of a file to send; return Meta's media ID.
+
+        Safe to repeat: a lost answer leaves at most an unused copy at Meta, which Meta deletes
+        after 30 days. So the caller may retry, and nothing is sent to a customer here.
+        """
+        body = self._request(
+            "POST",
+            f"{phone_number_id}/media",
+            token=token,
+            data={"messaging_product": "whatsapp", "type": mime_type},
+            files={"file": (filename, file, mime_type)},
+            idempotent=True,
+        )
+        media_id = (body or {}).get("id") if isinstance(body, dict) else None
+        if media_id is None or str(media_id) == "":
+            raise MetaTransientError(MetaErrorKind.UNKNOWN, meta_message="upload gave no media id")
+        return str(media_id)
+
 
 def _json_or_none(response: httpx.Response) -> Any:
     try:
@@ -355,6 +451,7 @@ def build_meta_client(
         credentials=credentials,
         timeout_seconds=settings.meta_http_timeout_seconds,
         transport=transport,
+        media_download_hosts=settings.meta_media_download_hosts,
     )
 
 

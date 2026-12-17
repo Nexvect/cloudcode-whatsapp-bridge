@@ -11,6 +11,11 @@ Embedded Signup codes choose a scenario: ``fake-<scenario>-<anything>``
     noscope    the token was not granted access to any WABA
     badcode    the code exchange fails (expired or reused code)
 
+Media: ``add_media(content, mime_type)`` puts a file "on Meta" as if a customer had sent it and
+returns its media ID. ``GET /{media-id}`` then answers with a download link on the fake
+lookaside host, which serves the bytes to a valid token. ``POST /{phone}/media`` stores an
+uploaded file the same way and returns its ID.
+
 Enable it locally with ``META_CLIENT_MODE=fake``. Settings refuse it outside local/test.
 """
 
@@ -20,12 +25,25 @@ import hashlib
 import hmac
 import json
 from dataclasses import dataclass, field
+from email.parser import BytesParser
+from email.policy import HTTP
 from typing import Any
 from urllib.parse import parse_qs
 
 import httpx2 as httpx
 
 SCENARIOS = ("standard", "coex", "noscope", "badcode")
+LOOKASIDE_HOST = "lookaside.fbsbx.com"
+
+
+@dataclass
+class FakeMediaFile:
+    content: bytes
+    mime_type: str
+    sha256: str  # what Meta CLAIMS; tests can set a wrong one
+    file_size: int  # what Meta CLAIMS
+    filename: str | None = None
+    phone_number_id: str | None = None  # the number it was sent to / uploaded by
 
 
 @dataclass
@@ -46,6 +64,29 @@ class FakeMeta:
     # lost (read timeout), or never leave (connection refused).
     timeout_after_send: int = 0
     refuse_connection: int = 0
+    media: dict[str, FakeMediaFile] = field(default_factory=dict)
+    expired_media_links: set[str] = field(default_factory=set)  # media IDs whose link is dead
+    downloads: list[str] = field(default_factory=list)  # media IDs downloaded
+
+    def add_media(
+        self,
+        content: bytes,
+        mime_type: str,
+        *,
+        sha256: str | None = None,
+        file_size: int | None = None,
+        phone_number_id: str | None = None,
+    ) -> str:
+        """Put a file "on Meta", as a customer's message would. Returns its media ID."""
+        media_id = f"{9_000_000_000_000 + len(self.media) + 1}"
+        self.media[media_id] = FakeMediaFile(
+            content=content,
+            mime_type=mime_type,
+            sha256=sha256 or hashlib.sha256(content).hexdigest(),
+            file_size=len(content) if file_size is None else file_size,
+            phone_number_id=phone_number_id,
+        )
+        return media_id
 
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self.handle)
@@ -80,7 +121,9 @@ class FakeMeta:
 
     # --- HTTP ---------------------------------------------------------------------------------
 
-    def handle(self, request: httpx.Request) -> httpx.Response:
+    def handle(self, request: httpx.Request) -> httpx.Response:  # noqa: PLR0911  # one per route
+        if request.url.host == LOOKASIDE_HOST:
+            return self._download(request)
         segments = request.url.path.strip("/").split("/")[1:]  # drop the version
         path = "/".join(segments)
         query = {key: values[0] for key, values in parse_qs(request.url.query.decode()).items()}
@@ -197,6 +240,10 @@ class FakeMeta:
             return httpx.Response(200, json={"success": True})
         if segments == [phone, "messages"] and method == "POST":
             return self._send(request, phone)
+        if segments == [phone, "media"] and method == "POST":
+            return self._upload(request, phone)
+        if len(segments) == 1 and segments[0] in self.media and method == "GET":
+            return self._media_info(segments[0], query)
         if segments == [phone, "smb_app_data"] and method == "POST":
             body = json.loads(request.content or b"{}")
             self.sync_requests.append((phone, str(body.get("sync_type"))))
@@ -221,6 +268,51 @@ class FakeMeta:
                 "messages": [{"id": wamid}],
             },
         )
+
+    def _media_info(self, media_id: str, query: dict[str, str]) -> httpx.Response:
+        item = self.media[media_id]
+        wanted = query.get("phone_number_id")
+        if item.phone_number_id is not None and wanted not in {None, item.phone_number_id}:
+            return _error(400, 100, "Unsupported request or missing permissions")
+        return httpx.Response(
+            200,
+            json={
+                "messaging_product": "whatsapp",
+                "id": media_id,
+                "url": f"https://{LOOKASIDE_HOST}/whatsapp_business/attachments/?mid={media_id}",
+                "mime_type": item.mime_type,
+                "sha256": item.sha256,
+                "file_size": item.file_size,
+            },
+        )
+
+    def _download(self, request: httpx.Request) -> httpx.Response:
+        token = request.headers.get("Authorization", "").removeprefix("Bearer ")
+        if not token.startswith("fake-token.") or token in self.revoked_tokens:
+            return _error(401, 190, "Error validating access token")
+        media_id = parse_qs(request.url.query.decode()).get("mid", [""])[0]
+        item = self.media.get(media_id)
+        if item is None or media_id in self.expired_media_links:
+            return httpx.Response(404, text="URL signature expired")
+        self.downloads.append(media_id)
+        return httpx.Response(200, content=item.content, headers={"Content-Type": item.mime_type})
+
+    def _upload(self, request: httpx.Request, phone: str) -> httpx.Response:
+        header = f"Content-Type: {request.headers.get('Content-Type', '')}\r\n\r\n".encode()
+        message = BytesParser(policy=HTTP).parsebytes(header + request.content)
+        fields: dict[str, Any] = {}
+        for part in message.iter_parts():
+            name = part.get_param("name", header="content-disposition")
+            fields[str(name)] = part
+        file_part = fields.get("file")
+        mime = fields["type"].get_content() if "type" in fields else ""
+        product = fields["messaging_product"].get_content() if "messaging_product" in fields else ""
+        if product != "whatsapp" or file_part is None or not mime:
+            return _error(400, 100, "Invalid parameter")
+        content = file_part.get_payload(decode=True) or b""
+        media_id = self.add_media(content, str(mime).strip(), phone_number_id=phone)
+        self.media[media_id].filename = file_part.get_filename()
+        return httpx.Response(200, json={"id": media_id})
 
     @staticmethod
     def _templates(query: dict[str, str]) -> httpx.Response:

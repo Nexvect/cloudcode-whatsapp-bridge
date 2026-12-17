@@ -17,18 +17,22 @@ from app.core.pagination import Page, PageParams
 from app.core.time import utcnow
 from app.infrastructure.audit import AuditActor
 from app.modules.contacts import IdentityRef, get_identities
+from app.modules.messaging import media as media_files
 from app.modules.messaging import outbound
 from app.modules.messaging.exceptions import ConversationNotFoundError
 from app.modules.messaging.models import (
     Conversation,
     ConversationStatus,
     Message,
+    MessageMedia,
     MessageSource,
 )
 from app.modules.messaging.schemas import (
     ConversationRead,
     ConversationStart,
     CustomerRead,
+    MediaMessageCreate,
+    MediaRead,
     MessageCreate,
     MessageRead,
     TemplateMessageCreate,
@@ -72,7 +76,11 @@ def conversation_read(
     )
 
 
-def message_read(message: Message) -> MessageRead:
+def media_read(media: MessageMedia) -> MediaRead:
+    return MediaRead.model_validate(media)
+
+
+def message_read(message: Message, media: MessageMedia | None = None) -> MessageRead:
     return MessageRead(
         id=message.id,
         conversation_id=message.conversation_id,
@@ -92,6 +100,7 @@ def message_read(message: Message) -> MessageRead:
         failed_at=message.failed_at,
         last_error_code=message.last_error_code,
         created_by_user_id=message.created_by_user_id,
+        media=media_read(media) if media is not None else None,
     )
 
 
@@ -182,8 +191,11 @@ class MessagingService:
         )
         has_more = len(rows) > page.limit
         rows = rows[: page.limit]
+        files = media_files.media_for_messages(
+            self.session, organization_id, {row.id for row in rows}
+        )
         return Page(
-            items=[message_read(row) for row in rows],
+            items=[message_read(row, files.get(row.id)) for row in rows],
             next_cursor=rows[-1].id if has_more and rows else None,
         )
 
@@ -198,8 +210,12 @@ class MessagingService:
         user_id: UUID | None,
         idempotency_key: str | None,
     ) -> tuple[MessageRead, bool]:
-        content: outbound.TextContent | outbound.TemplateContent
-        if isinstance(body.message, TemplateMessageCreate):
+        content: outbound.TextContent | outbound.TemplateContent | outbound.MediaContent
+        if isinstance(body.message, MediaMessageCreate):
+            content = outbound.MediaContent(
+                media_id=body.message.media_id, caption=body.message.caption
+            )
+        elif isinstance(body.message, TemplateMessageCreate):
             content = outbound.TemplateContent(
                 template_id=body.message.template_id,
                 body_parameters=tuple(body.message.body_parameters),
@@ -219,7 +235,8 @@ class MessagingService:
                 created_by_user_id=user_id,
             ),
         )
-        return message_read(message), created
+        attached = media_files.media_for_messages(self.session, organization_id, {message.id})
+        return message_read(message, attached.get(message.id)), created
 
     def start_conversation(
         self,

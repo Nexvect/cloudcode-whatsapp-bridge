@@ -27,6 +27,13 @@ x-backend: &backend
     REDIS_URL: redis://redis:6379/0
     CORS_ALLOWED_ORIGINS: http://localhost:3000
     META_CLIENT_MODE: fake # pretend Meta until the real app is configured
+    # Files in messages (Phase 4b): MinIO below stands in for S3.
+    STORAGE_BACKEND: s3
+    STORAGE_BUCKET: cloudcode-media
+    STORAGE_ENDPOINT_URL: http://minio:9000 # how the API and workers reach it
+    STORAGE_PUBLIC_ENDPOINT_URL: http://localhost:9000 # how your browser reaches download links
+    STORAGE_ACCESS_KEY_ID: cloudcode-dev
+    STORAGE_SECRET_ACCESS_KEY: cloudcode-dev-only-storage # gitleaks:allow (local dev only)
   volumes:
     - ./backend/src:/app/src
     - ./backend/migrations:/app/migrations
@@ -34,6 +41,7 @@ x-backend: &backend
   depends_on:
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }
+    minio: { condition: service_healthy }
 
 services:
   postgres:
@@ -64,6 +72,20 @@ services:
       interval: 5s
       retries: 10
 
+  # S3-compatible file storage for media. Console: http://localhost:9001 (dev credentials above)
+  minio:
+    image: minio/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: cloudcode-dev
+      MINIO_ROOT_PASSWORD: cloudcode-dev-only-storage # gitleaks:allow (local dev only)
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes: [minio-data:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      retries: 10
+
   # Fake mail server: every email the app sends shows up at http://localhost:8025
   mailpit:
     image: axllent/mailpit:latest
@@ -72,6 +94,11 @@ services:
   migrate:
     <<: *backend
     command: ["alembic", "upgrade", "head"]
+    restart: "no"
+
+  storage-init: # creates the private media bucket once
+    <<: *backend
+    command: ["python", "-m", "app.cli", "ensure-storage-bucket"]
     restart: "no"
 
   api:
@@ -88,7 +115,7 @@ services:
       - app.workers.celery_app
       - worker
       - -Q
-      - default,webhooks,outbound,bulk,automation,notifications
+      - default,webhooks,outbound,media,bulk,automation,notifications
       - --concurrency=2
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -114,4 +141,5 @@ services:
 volumes:
   postgres-data:
   redis-data:
+  minio-data:
   frontend-node-modules:

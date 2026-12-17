@@ -23,6 +23,7 @@ import httpx2 as httpx
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.session import unit_of_work
+from app.infrastructure.storage import S3ObjectStorage, build_object_storage
 from app.modules.identity.bootstrap import create_platform_admin
 from app.modules.webhooks.receiver import SIGNATURE_HEADER, app_secret, sign
 
@@ -99,6 +100,9 @@ def main(argv: list[str] | None = None) -> None:
     inbound.add_argument("--name", default="Test Customer")
     inbound.add_argument("--text", default="Hello!")
     inbound.add_argument("--api-url", default="http://localhost:8000")
+    commands.add_parser(
+        "ensure-storage-bucket", help="Create the file storage bucket if missing (local MinIO)"
+    )
     args = parser.parse_args(argv)
 
     settings = get_settings()
@@ -112,6 +116,14 @@ def main(argv: list[str] | None = None) -> None:
         sys.stdout.write(f"Platform super admin ready: {args.email} ({user_id})\n")
     elif args.command == "simulate-inbound":
         _simulate_inbound(args)
+    elif args.command == "ensure-storage-bucket":
+        storage = build_object_storage(settings)
+        if not isinstance(storage, S3ObjectStorage):
+            sys.stdout.write("Storage is in memory: no bucket to create.\n")
+            return
+        created = storage.ensure_bucket()
+        state = "created" if created else "already exists"
+        sys.stdout.write(f"Bucket {storage.bucket}: {state}\n")
 
 
 if __name__ == "__main__":

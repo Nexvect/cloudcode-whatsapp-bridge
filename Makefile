@@ -33,7 +33,7 @@ ps: ## Show running services
 api: ## Run the API with auto-reload
 	$(BACKEND) uv run uvicorn app.main:create_app --factory --reload
 worker: ## Run a Celery worker on all queues
-	$(BACKEND) uv run celery -A app.workers.celery_app worker -Q default,webhooks,outbound,bulk,automation,notifications --loglevel=INFO
+	$(BACKEND) uv run celery -A app.workers.celery_app worker -Q default,webhooks,outbound,media,bulk,automation,notifications --loglevel=INFO
 beat: ## Run the Celery scheduler (only ever ONE)
 	$(BACKEND) uv run celery -A app.workers.celery_app beat -s /tmp/celerybeat-schedule
 web: ## Run the Next.js dev server
