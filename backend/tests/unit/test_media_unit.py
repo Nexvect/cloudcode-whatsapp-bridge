@@ -178,7 +178,7 @@ class TestStorage:
         stub.add_client_error("get_object", service_error_code="SlowDown", http_status_code=503)
         stub.add_client_error(
             "put_object", service_error_code="InternalError", http_status_code=500
-        )  # noqa: E501
+        )
         with stub:
             with pytest.raises(ObjectNotFoundError):
                 storage.open("org/a/media/1")
