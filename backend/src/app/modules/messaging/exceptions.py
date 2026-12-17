@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from app.core.errors import (
+    AuthenticationRequiredError,
     ConflictError,
     NotFoundError,
     PayloadTooLargeError,
+    PermissionDeniedError,
     TransientError,
     ValidationFailedError,
 )
@@ -77,3 +79,27 @@ class MediaNotAvailableError(ConflictError):
 class MediaAlreadyUsedError(ConflictError):
     code = "MEDIA_ALREADY_USED"
     default_message = "This file is already attached to another message. Upload it again."
+
+
+class InboxActionNotAllowedError(PermissionDeniedError):
+    """The caller can see the conversation but not do this to it (``details["reason"]``)."""
+
+    code = "INBOX_ACTION_NOT_ALLOWED"
+    default_message = "You cannot do this to this conversation."
+
+
+class AssigneeNotEligibleError(ValidationFailedError):
+    """The chosen person cannot take this conversation (``details["reason"]``)."""
+
+    code = "ASSIGNEE_NOT_ELIGIBLE"
+    default_message = "This person cannot be assigned this conversation."
+
+
+class InboxTeamNotFoundError(NotFoundError):
+    code = "TEAM_NOT_FOUND"
+    default_message = "Team not found."
+
+
+class StreamTicketInvalidError(AuthenticationRequiredError):
+    code = "STREAM_TICKET_INVALID"
+    default_message = "This stream ticket is unknown, used or expired. Ask for a new one."

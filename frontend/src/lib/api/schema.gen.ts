@@ -637,7 +637,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List conversations, most recent activity first */
+        /**
+         * List the conversations you can see, most recent activity first
+         * @description Admins see every conversation; team managers see their teams' conversations; agents see their teams' unassigned conversations and those assigned to them.
+         */
         get: operations["list_conversations_api_v1_organizations__organization_id__conversations_get"];
         put?: never;
         post?: never;
@@ -664,6 +667,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/assignee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Assign or unassign */
+        put: operations["set_conversation_assignee_api_v1_organizations__organization_id__conversations__conversation_id__assignee_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the conversation's handling history, newest first */
+        get: operations["list_conversation_events_api_v1_organizations__organization_id__conversations__conversation_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/messages": {
         parameters: {
             query?: never;
@@ -674,8 +711,151 @@ export interface paths {
         /** List a conversation's messages, newest first */
         get: operations["list_messages_api_v1_organizations__organization_id__conversations__conversation_id__messages_get"];
         put?: never;
-        /** Queue a reply (text inside the 24-hour window, or an approved template) */
+        /**
+         * Queue a reply (text inside the 24-hour window, or an approved template)
+         * @description A reply from a person pauses automations for this conversation until someone resumes them.
+         */
         post: operations["send_message_api_v1_organizations__organization_id__conversations__conversation_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List internal notes, newest first */
+        get: operations["list_conversation_notes_api_v1_organizations__organization_id__conversations__conversation_id__notes_get"];
+        put?: never;
+        /** Add an internal note (never sent to the customer) */
+        post: operations["add_conversation_note_api_v1_organizations__organization_id__conversations__conversation_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark as read (unread count 0) */
+        post: operations["mark_conversation_read_api_v1_organizations__organization_id__conversations__conversation_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/resume-automation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Let automations answer this conversation again */
+        post: operations["resume_conversation_automation_api_v1_organizations__organization_id__conversations__conversation_id__resume_automation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Open, pend or resolve */
+        put: operations["set_conversation_status_api_v1_organizations__organization_id__conversations__conversation_id__status_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/takeover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take over from automations (they stay paused until resumed) */
+        post: operations["take_over_conversation_api_v1_organizations__organization_id__conversations__conversation_id__takeover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Move to another team's queue (team managers and admins) */
+        put: operations["set_conversation_team_api_v1_organizations__organization_id__conversations__conversation_id__team_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/inbox/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live updates for the inbox (Server-Sent Events)
+         * @description Open with `EventSource` and a ticket from `POST /inbox/stream-tickets`. Events: `ready` once listening, `hint` (`{id, type, entity_id, ts}`: refetch that conversation through the API), and `end` with a `reason` (`reconnect`: open a new stream; `access_revoked`: stop). Hints carry no content and may be lost, so refetch after reconnecting.
+         */
+        get: operations["inbox_stream_api_v1_organizations__organization_id__inbox_stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/inbox/stream-tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get a one-time ticket to open the live updates stream */
+        post: operations["create_stream_ticket_api_v1_organizations__organization_id__inbox_stream_tickets_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1440,8 +1620,102 @@ export interface components {
             /** Status */
             status?: ("active" | "archived") | null;
         };
+        /**
+         * ConversationActorType
+         * @enum {string}
+         */
+        ConversationActorType: "user" | "system";
+        /**
+         * ConversationAssigneeSet
+         * @description Who handles the conversation. Null unassigns it. Agents can only take an unassigned
+         *     conversation for themselves or give back their own; team managers and admins can
+         *     assign any member of the conversation's team.
+         */
+        ConversationAssigneeSet: {
+            /** Assignee User Id */
+            assignee_user_id: string | null;
+        };
+        /** ConversationEventRead */
+        ConversationEventRead: {
+            /** Actor Name */
+            actor_name?: string | null;
+            actor_type: components["schemas"]["ConversationActorType"];
+            /** Actor User Id */
+            actor_user_id: string | null;
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            event_type: components["schemas"]["ConversationEventType"];
+            /** From Value */
+            from_value: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reason */
+            reason: string | null;
+            /** To Value */
+            to_value: string | null;
+        };
+        /**
+         * ConversationEventType
+         * @description Every change to a conversation's handling (Phase 6). Messages are not events.
+         * @enum {string}
+         */
+        ConversationEventType: "created" | "reopened" | "status_changed" | "team_changed" | "assigned" | "unassigned" | "automation_paused" | "automation_resumed";
+        /** ConversationNoteCreate */
+        ConversationNoteCreate: {
+            /** Body */
+            body: string;
+        };
+        /**
+         * ConversationNoteRead
+         * @description An internal note. Never sent to the customer.
+         */
+        ConversationNoteRead: {
+            /** Author Name */
+            author_name?: string | null;
+            /** Author User Id */
+            author_user_id: string | null;
+            /** Body */
+            body: string;
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
         /** ConversationRead */
         ConversationRead: {
+            /** Assigned At */
+            assigned_at: string | null;
+            /** Assignee Name */
+            assignee_name: string | null;
+            /**
+             * Assignee User Id
+             * @description Who is handling it. Null: unassigned.
+             */
+            assignee_user_id: string | null;
+            /** Automation Paused At */
+            automation_paused_at: string | null;
             automation_state: components["schemas"]["AutomationState"];
             /**
              * Contact Id
@@ -1468,6 +1742,13 @@ export interface components {
              */
             phone_number_id: string;
             status: components["schemas"]["ConversationStatus"];
+            /**
+             * Team Id
+             * @description The team whose queue holds it.
+             */
+            team_id: string | null;
+            /** Team Name */
+            team_name: string | null;
             /** Unread Count */
             unread_count: number;
             /**
@@ -1507,6 +1788,22 @@ export interface components {
          * @enum {string}
          */
         ConversationStatus: "open" | "pending" | "resolved";
+        /** ConversationStatusSet */
+        ConversationStatusSet: {
+            status: components["schemas"]["ConversationStatus"];
+        };
+        /**
+         * ConversationTeamSet
+         * @description Move the conversation to another team's queue. If the assignee is not in that team
+         *     the conversation becomes unassigned.
+         */
+        ConversationTeamSet: {
+            /**
+             * Team Id
+             * Format: uuid
+             */
+            team_id: string;
+        };
         /** CustomFieldCreate */
         CustomFieldCreate: {
             field_type: components["schemas"]["CustomFieldType"];
@@ -2368,6 +2665,26 @@ export interface components {
              */
             next_cursor?: string | null;
         };
+        /** Page[ConversationEventRead] */
+        Page_ConversationEventRead_: {
+            /** Items */
+            items: components["schemas"]["ConversationEventRead"][];
+            /**
+             * Next Cursor
+             * @description Pass as `after` to fetch the next page; null on the last page.
+             */
+            next_cursor?: string | null;
+        };
+        /** Page[ConversationNoteRead] */
+        Page_ConversationNoteRead_: {
+            /** Items */
+            items: components["schemas"]["ConversationNoteRead"][];
+            /**
+             * Next Cursor
+             * @description Pass as `after` to fetch the next page; null on the last page.
+             */
+            next_cursor?: string | null;
+        };
         /** Page[ConversationRead] */
         Page_ConversationRead_: {
             /** Items */
@@ -2648,6 +2965,19 @@ export interface components {
              * @enum {string}
              */
             mode: "graph" | "fake";
+        };
+        /** StreamTicketRead */
+        StreamTicketRead: {
+            /**
+             * Expires In
+             * @description Seconds the ticket stays valid.
+             */
+            expires_in: number;
+            /**
+             * Ticket
+             * @description Pass as `?ticket=` to the stream endpoint. Works once, for a few seconds.
+             */
+            ticket: string;
         };
         /**
          * SyncState
@@ -4395,6 +4725,11 @@ export interface operations {
         parameters: {
             query?: {
                 status?: components["schemas"]["ConversationStatus"] | null;
+                team_id?: string | null;
+                /** @description `me`, `unassigned`, or a user ID. */
+                assignee?: string | null;
+                phone_number_id?: string | null;
+                unread?: boolean | null;
                 limit?: number;
                 after?: string | null;
             };
@@ -4445,6 +4780,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConversationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_conversation_assignee_api_v1_organizations__organization_id__conversations__conversation_id__assignee_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationAssigneeSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_conversation_events_api_v1_organizations__organization_id__conversations__conversation_id__events_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                after?: string | null;
+            };
+            header?: never;
+            path: {
+                conversation_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ConversationEventRead_"];
                 };
             };
             /** @description Validation Error */
@@ -4519,6 +4925,309 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_conversation_notes_api_v1_organizations__organization_id__conversations__conversation_id__notes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                after?: string | null;
+            };
+            header?: never;
+            path: {
+                conversation_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ConversationNoteRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_conversation_note_api_v1_organizations__organization_id__conversations__conversation_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationNoteCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationNoteRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_conversation_read_api_v1_organizations__organization_id__conversations__conversation_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_conversation_automation_api_v1_organizations__organization_id__conversations__conversation_id__resume_automation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_conversation_status_api_v1_organizations__organization_id__conversations__conversation_id__status_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationStatusSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_over_conversation_api_v1_organizations__organization_id__conversations__conversation_id__takeover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_conversation_team_api_v1_organizations__organization_id__conversations__conversation_id__team_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationTeamSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inbox_stream_api_v1_organizations__organization_id__inbox_stream_get: {
+        parameters: {
+            query: {
+                ticket: string;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_stream_ticket_api_v1_organizations__organization_id__inbox_stream_tickets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StreamTicketRead"];
                 };
             };
             /** @description Validation Error */

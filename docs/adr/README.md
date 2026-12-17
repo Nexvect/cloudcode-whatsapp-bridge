@@ -18,3 +18,4 @@ that supersedes it. Do not rewrite history.
 | [0010](0010-messaging-and-webhooks.md) | Messaging states, webhooks and no blind resend |
 | [0011](0011-message-media.md) | Files in messages: private storage, fetched copies, short-lived links |
 | [0012](0012-contacts-and-csv.md) | Contacts: phone-first records, final merges, background CSV jobs |
+| [0013](0013-inbox-and-live-updates.md) | Shared inbox: visibility in queries, conversation history, live hints over SSE |
