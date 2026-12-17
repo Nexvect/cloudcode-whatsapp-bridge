@@ -1,0 +1,5 @@
+# Findings reviewed and accepted. One fingerprint per line (gitleaks prints it with each finding).
+#
+# A fake idempotency key in a frontend unit test (commit ce9512f). Not a credential; nothing
+# to rotate. Ignored here so the history can stay as it is.
+ce9512f1ae51a5fc3f2fafbd61bdf4905423cb33:frontend/src/lib/api/__tests__/client.test.ts:generic-api-key:59
