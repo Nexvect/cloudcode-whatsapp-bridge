@@ -35,6 +35,7 @@ from app.infrastructure.meta.errors import (
     MetaApiError,
     MetaErrorKind,
     MetaNotConfiguredError,
+    MetaOutcomeUnknownError,
     MetaTransientError,
     build_error,
 )
@@ -57,6 +58,7 @@ MESSAGING_ACCOUNT_FIELDS = (
 )
 TEMPLATE_FIELDS = "id,name,language,category,status,quality_score,components,parameter_format"
 _GET_ATTEMPTS = 3
+_NOT_SENT_ERRORS = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
 _MAX_PAGES = 100  # 100 pages x 100 items: a safety stop against a paging loop
 
 
@@ -128,7 +130,14 @@ class MetaGraphClient:
             try:
                 response = self._http.request(method, url, params=query, json=json, headers=headers)
             except httpx.TransportError as exc:  # DNS, connect, timeout, reset
-                error: MetaApiError = MetaTransientError(
+                # Connect failures mean the request never left: safe to try again. Anything
+                # later (read timeout, connection reset) means Meta MAY have processed it.
+                error_class = (
+                    MetaTransientError
+                    if isinstance(exc, _NOT_SENT_ERRORS)
+                    else MetaOutcomeUnknownError
+                )
+                error: MetaApiError = error_class(
                     MetaErrorKind.TRANSIENT, meta_message=type(exc).__name__
                 )
                 status = None
@@ -260,6 +269,30 @@ class MetaGraphClient:
             token=token,
             json={"messaging_product": "whatsapp", "sync_type": sync_type},
         )
+
+    # --- messages -----------------------------------------------------------------------------
+
+    def send_message(self, token: str, phone_number_id: str, payload: dict[str, Any]) -> str:
+        """Send one message; return Meta's message ID (``wamid``).
+
+        ``payload`` is the message body without ``messaging_product`` (added here). Raises
+        ``MetaOutcomeUnknownError`` when the request may have been delivered: never resend
+        blindly after that.
+        """
+        body = self._request(
+            "POST",
+            f"{phone_number_id}/messages",
+            token=token,
+            json={"messaging_product": "whatsapp", **payload},
+        )
+        messages = (body or {}).get("messages") if isinstance(body, dict) else None
+        wamid = messages[0].get("id") if isinstance(messages, list) and messages else None
+        if not isinstance(wamid, str) or not wamid:
+            # Meta said OK but gave no ID: we cannot tell what happened to the message.
+            raise MetaOutcomeUnknownError(
+                MetaErrorKind.UNKNOWN, meta_message="send response had no message id"
+            )
+        return wamid
 
 
 def _json_or_none(response: httpx.Response) -> Any:

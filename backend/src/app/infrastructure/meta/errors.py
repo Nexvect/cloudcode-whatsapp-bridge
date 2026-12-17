@@ -122,6 +122,17 @@ class MetaTransientError(MetaApiError, TransientError):
     retryable = True
 
 
+class MetaOutcomeUnknownError(MetaTransientError):
+    """The request may have reached Meta, but no answer came back (e.g. a read timeout).
+
+    For reads this is just another transient error. For a SEND it is dangerous: Meta may have
+    delivered the message, so sending again could message the customer twice. The messaging
+    service turns it into UNKNOWN_OUTCOME instead of retrying (spec section 10.6).
+    """
+
+    code = "META_OUTCOME_UNKNOWN"
+
+
 class MetaNotConfiguredError(AppError):
     kind = ErrorKind.UNAVAILABLE
     code = "META_NOT_CONFIGURED"

@@ -41,6 +41,11 @@ class FakeMeta:
     sync_requests: list[tuple[str, str]] = field(default_factory=list)
     fail_next: dict[str, tuple[int, int]] = field(default_factory=dict)  # path -> (status, code)
     calls: list[str] = field(default_factory=list)
+    sent_messages: list[dict[str, Any]] = field(default_factory=list)
+    # Test hooks for the dangerous cases: the next N sends are delivered but the answer is
+    # lost (read timeout), or never leave (connection refused).
+    timeout_after_send: int = 0
+    refuse_connection: int = 0
 
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self.handle)
@@ -80,6 +85,9 @@ class FakeMeta:
         path = "/".join(segments)
         query = {key: values[0] for key, values in parse_qs(request.url.query.decode()).items()}
         self.calls.append(f"{request.method} {path}")
+        if self.refuse_connection:
+            self.refuse_connection -= 1
+            raise httpx.ConnectError("connection refused", request=request)
 
         if path in self.fail_next:
             status, code = self.fail_next.pop(path)
@@ -187,12 +195,32 @@ class FakeMeta:
                 return _error(400, 100, "PIN must be 6 digits")
             self.registered.add(phone)
             return httpx.Response(200, json={"success": True})
+        if segments == [phone, "messages"] and method == "POST":
+            return self._send(request, phone)
         if segments == [phone, "smb_app_data"] and method == "POST":
             body = json.loads(request.content or b"{}")
             self.sync_requests.append((phone, str(body.get("sync_type"))))
             return httpx.Response(200, json={"success": True})
         # Unknown object, or an asset this token was not granted: what Meta says too.
         return _error(400, 100, "Unsupported request or missing permissions")
+
+    def _send(self, request: httpx.Request, phone: str) -> httpx.Response:
+        body = json.loads(request.content or b"{}")
+        if body.get("messaging_product") != "whatsapp" or not body.get("to"):
+            return _error(400, 100, "Invalid parameter")
+        wamid = f"wamid.FAKE{len(self.sent_messages) + 1:06d}{phone[-4:]}"
+        self.sent_messages.append({"wamid": wamid, "from_phone_id": phone, **body})
+        if self.timeout_after_send:
+            self.timeout_after_send -= 1
+            raise httpx.ReadTimeout("timed out after the request was sent", request=request)
+        return httpx.Response(
+            200,
+            json={
+                "messaging_product": "whatsapp",
+                "contacts": [{"input": body["to"], "wa_id": body["to"]}],
+                "messages": [{"id": wamid}],
+            },
+        )
 
     @staticmethod
     def _templates(query: dict[str, str]) -> httpx.Response:

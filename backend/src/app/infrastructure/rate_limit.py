@@ -43,5 +43,41 @@ class RateLimiter:
         self._redis.delete(f"ratelimit:{key}:{window}")
 
 
+# Token bucket: ``rate`` tokens per second, at most ``rate`` stored (= 1 second of burst).
+# Returns 0 when a token was taken, otherwise how many milliseconds until one is available.
+# Runs as one Lua script so concurrent workers cannot both take the last token.
+_TOKEN_BUCKET = """
+local key = KEYS[1]
+local rate = tonumber(ARGV[1])
+local now_ms = tonumber(ARGV[2])
+local state = redis.call('HMGET', key, 'tokens', 'at')
+local tokens = tonumber(state[1]) or rate
+local at = tonumber(state[2]) or now_ms
+tokens = math.min(rate, tokens + (now_ms - at) * rate / 1000)
+local wait_ms = 0
+if tokens >= 1 then
+  tokens = tokens - 1
+else
+  wait_ms = math.ceil((1 - tokens) * 1000 / rate)
+end
+redis.call('HSET', key, 'tokens', tokens, 'at', now_ms)
+redis.call('PEXPIRE', key, 60000)
+return wait_ms
+"""
+
+
+class TokenBucket:
+    """Smooth per-key throughput limit (e.g. messages per second for one sender number)."""
+
+    def __init__(self, redis: Redis) -> None:
+        self._redis = redis
+        self._script = redis.register_script(_TOKEN_BUCKET)
+
+    def take(self, key: str, *, per_second: int) -> float:
+        """Take one token. Returns 0.0 on success, else the seconds to wait before retrying."""
+        wait_ms = self._script(keys=[f"bucket:{key}"], args=[per_second, int(time.time() * 1000)])
+        return int(cast("int", wait_ms)) / 1000
+
+
 def get_rate_limiter() -> RateLimiter:
     return RateLimiter(get_redis())
