@@ -78,8 +78,8 @@ and docs.
 | 1 | Foundation (layers, outbox, RLS, idempotency keys, CI, Docker, Caddy) | ✅ on `main` |
 | 2 | Identity, orgs, RBAC, teams, audit + dashboard screens | ✅ on `main` |
 | 3 | Meta Graph client, fake Meta, Embedded Signup, onboarding pipeline, templates | ✅ on `main` (commit `bcd5ac2`) |
-| 4 | Webhook receiver + Messaging Service | ✅ on branch `claude/phase4-messaging` (draft PR). The connection test message is still to build |
-| 4b | Media in messages | ✅ on branch `claude/phase4b-media` (draft PR, based on Phase 4) |
+| 4 | Webhook receiver + Messaging Service | ✅ on `main` (PR #2). The connection test message is still to build |
+| 4b | Media in messages | ✅ on `main` (PR #3) |
 | 5–10 | Contacts/CSV, Inbox, Automation, Bulk, Reports/ops, Hardening | planned in `docs/roadmap.md` |
 
 At the time of writing, Phase 4b passes 292 backend tests (Phase 4 alone: 229). Phase 3 passed:
