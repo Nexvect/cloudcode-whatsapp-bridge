@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.modules.contacts.models import (
     Contact,
     ContactChannelIdentity,
+    ContactPhoneNumber,
     ContactSource,
     IdentityType,
 )
@@ -114,13 +115,15 @@ def resolve_whatsapp_identity(
     by_bsuid = _find(session, organization_id, IdentityType.BSUID, bsuid) if bsuid else None
     existing = by_wa or by_bsuid
 
-    if existing is None:
+    if existing is not None:
+        contact_id = existing.contact_id
+    elif wa_id and (holder := _phone_holder(session, organization_id, wa_id)) is not None:
+        contact_id = holder  # a contact typed in or imported with this number: same customer
+    else:
         contact = Contact(organization_id=organization_id, display_name=profile_name, source=source)
         session.add(contact)
         session.flush()
         contact_id = contact.id
-    else:
-        contact_id = existing.contact_id
 
     if wa_id and by_wa is None:
         by_wa = _insert_identity(
@@ -137,6 +140,15 @@ def resolve_whatsapp_identity(
         primary.profile_name = profile_name  # customers rename themselves; keep the latest
     session.flush()
     return _ref(primary)
+
+
+def _phone_holder(session: Session, organization_id: UUID, wa_id: str) -> UUID | None:
+    return session.scalar(
+        select(ContactPhoneNumber.contact_id).where(
+            ContactPhoneNumber.organization_id == organization_id,
+            ContactPhoneNumber.e164 == "+" + wa_id,
+        )
+    )
 
 
 def get_identity(session: Session, organization_id: UUID, identity_id: UUID) -> IdentityRef | None:

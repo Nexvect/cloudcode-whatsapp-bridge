@@ -1,8 +1,11 @@
-"""Contacts module (Phase 4 core; Phase 5 adds CSV import, tags, custom fields, merging).
+"""Contacts module: WhatsApp identities (Phase 4); phone numbers, tags, custom fields,
+duplicate merging, CSV import and export (Phase 5).
 
-Public API: resolve a WhatsApp sender to a contact identity.
+Public API for other modules: resolve a WhatsApp sender to a contact identity, and the event
+names other modules subscribe to.
 """
 
+from app.modules.contacts.events import CONTACTS_MERGED, EXPORT_REQUESTED, IMPORT_QUEUED
 from app.modules.contacts.models import ContactSource, IdentityType
 from app.modules.contacts.service import (
     IdentityRef,
@@ -13,6 +16,9 @@ from app.modules.contacts.service import (
 )
 
 __all__ = [
+    "CONTACTS_MERGED",
+    "EXPORT_REQUESTED",
+    "IMPORT_QUEUED",
     "ContactSource",
     "IdentityRef",
     "IdentityType",

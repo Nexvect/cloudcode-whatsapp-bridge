@@ -241,7 +241,10 @@ transient errors recover without blind duplicate sends.
 
 ---
 
-## Phase 5: Contacts & CSV
+## Phase 5: Contacts & CSV ✅
+
+Built on its own branch; see ADR 0012. Differences from the plan below: no `PARENT_BSUID`
+identity type yet (nothing sends it), and no "not a duplicate" dismissal list.
 
 **Goal:** a business with no CRM can build and maintain its contact database in the app.
 

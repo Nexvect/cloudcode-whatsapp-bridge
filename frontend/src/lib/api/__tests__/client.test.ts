@@ -51,6 +51,15 @@ describe("apiFetch", () => {
     });
   });
 
+  it("sends a raw file body with its content type", async () => {
+    const fetchMock = mockFetch(201, { id: "1" });
+    const file = new Blob(["phone\n+923001234567\n"]);
+    await apiFetch("/upload", { method: "POST", raw: file, contentType: "text/csv" });
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.body).toBe(file);
+    expect(new Headers(init.headers).get("Content-Type")).toBe("text/csv");
+  });
+
   it("sends JSON, the idempotency key and cookies", async () => {
     const fetchMock = mockFetch(201, { id: "1" });
     await apiFetch("/api/v1/organizations", {

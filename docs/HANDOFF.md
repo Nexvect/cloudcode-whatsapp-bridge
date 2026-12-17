@@ -80,9 +80,11 @@ and docs.
 | 3 | Meta Graph client, fake Meta, Embedded Signup, onboarding pipeline, templates | ✅ on `main` (commit `bcd5ac2`) |
 | 4 | Webhook receiver + Messaging Service | ✅ on `main` (PR #2). The connection test message is still to build |
 | 4b | Media in messages | ✅ on `main` (PR #3) |
-| 5–10 | Contacts/CSV, Inbox, Automation, Bulk, Reports/ops, Hardening | planned in `docs/roadmap.md` |
+| 5 | Contacts and CSV import/export | 🔶 draft PR, waiting for the owner's review |
+| 6–10 | Inbox, Automation, Bulk, Reports/ops, Hardening | planned in `docs/roadmap.md` |
 
-At the time of writing, Phase 4b passes 292 backend tests (Phase 4 alone: 229). Phase 3 passed:
+At the time of writing, Phase 5 passes 358 backend tests and 44 frontend tests (Phase 4b: 292
+backend tests; Phase 4 alone: 229). Phase 3 passed:
 - backend: ruff, mypy, lint-imports, `alembic check`, 184 pytest tests;
 - frontend: 28 vitest tests, typecheck, lint and build;
 - a Playwright browser smoke test against fake Meta.
@@ -170,6 +172,32 @@ Choices made without the spec (check with the owner):
 - the media endpoints need `inbox.supervise`, like the rest of the inbox API;
 - a received file cannot be sent back out; only an organization's own uploads can;
 - no antivirus scan.
+
+## 5c. Phase 5: contacts and CSV
+
+Design and reasons: ADR [0012](adr/0012-contacts-and-csv.md). Code: `modules/contacts`
+(`records.py` contacts, phones, tags, fields; `merge.py`; `imports.py`; `exports.py`;
+`csv_io.py`; `phones.py`; `tasks.py`; `routes.py`) and `messaging.move_contact_conversations`.
+Migration `b8303702a1ca` adds ten tables with RLS and creates `pg_trgm`. Beat runs
+`contacts.sweep_jobs` every 5 minutes on the `bulk` queue. Frontend: `features/contacts` and
+`/contacts/`, `/contacts/view/?id=`, `/contacts/duplicates/`, `/contacts/import/`,
+`/contacts/fields/`.
+
+Choices made without the spec (check with the owner):
+- import and export need `contacts.manage`; agents can only read contacts;
+- every imported row needs a phone number, and rows match existing contacts by number only;
+- national numbers (like 0300…) need a default country chosen in the import;
+- files must be UTF-8; comma, semicolon or tab is detected; limits 10 MB, 50,000 rows,
+  50 columns, 1,000 characters per cell;
+- empty cells never erase existing data; missing tags are created by the import;
+- an import can set opt-in but never suppression;
+- the same file (same SHA-256) is refused unless the uploader confirms;
+- the uploaded file is deleted when the import ends; uploads never started are cancelled
+  after a day;
+- exports are kept one day behind a 5-minute audited link; every cell is neutralized, so
+  numbers appear as `'+92…` (the importer strips the `'`);
+- merges are final; conversations move shortly after through an outbox event;
+- an inbound WhatsApp sender joins an existing contact that already has that number.
 
 ## 6. What the owner must supply for real Meta (later)
 

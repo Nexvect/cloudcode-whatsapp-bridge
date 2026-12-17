@@ -17,6 +17,7 @@ from app.workers.queues import QueueName
 TASK_MODULES = [
     "app.workers.maintenance",
     "app.modules.organizations.tasks",
+    "app.modules.contacts.tasks",
     "app.modules.identity.tasks",
     "app.modules.whatsapp_accounts.tasks",
     "app.modules.webhooks.tasks",
@@ -84,6 +85,11 @@ def create_celery_app(settings: Settings) -> Celery:
                 "task": "messaging.sweep_media",
                 "schedule": 300.0,
                 "options": {"queue": QueueName.MEDIA.value, "expires": 120},
+            },
+            "sweep-contact-jobs": {
+                "task": "contacts.sweep_jobs",
+                "schedule": 300.0,
+                "options": {"queue": QueueName.BULK.value, "expires": 120},
             },
             "purge-expired-auth-sessions": {
                 "task": "identity.purge_expired_sessions",

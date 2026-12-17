@@ -133,6 +133,19 @@ class Settings(BaseSettings):
     # An agent's upload that no message used within this time is deleted.
     media_unattached_ttl_seconds: int = Field(default=86_400, ge=3600)
 
+    # --- Contacts and CSV (Phase 5) -----------------------------------------------------------
+    contacts_import_max_bytes: int = Field(default=10 * 1024 * 1024, ge=1_024)
+    contacts_import_max_rows: int = Field(default=50_000, ge=1)
+    # Rows per database transaction in an import: a crash loses at most one chunk of work,
+    # and a re-run continues after the last committed chunk.
+    contacts_import_chunk_rows: int = Field(default=500, ge=1, le=10_000)
+    # Rows shown by the preview before an import is started.
+    contacts_import_preview_rows: int = Field(default=20, ge=1, le=100)
+    # An export file is deleted this long after it is ready.
+    contacts_export_retention_seconds: int = Field(default=24 * 3_600, ge=600)
+    # A queued or running import/export untouched this long was left by a lost worker.
+    contacts_job_stale_after_seconds: int = Field(default=600, ge=60)
+
     # --- Public URLs ---------------------------------------------------------------------------
     # Used to build links in emails (password reset, invitations).
     frontend_base_url: str = "http://localhost:3000"

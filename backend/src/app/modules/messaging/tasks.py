@@ -23,6 +23,7 @@ from app.infrastructure.storage import get_object_storage
 from app.infrastructure.tasks import AppTask
 from app.modules.messaging.media import FetchOutcome, FetchResult, MediaFetcher, sweep_media
 from app.modules.messaging.outbound import Deliverer, DeliveryOutcome, DeliveryResult, sweep
+from app.modules.messaging.service import move_contact_conversations
 from app.modules.whatsapp_accounts import CredentialVault
 
 DELIVER_QUEUED = "messaging.deliver_queued"
@@ -31,6 +32,7 @@ SWEEP_OUTBOUND = "messaging.sweep_outbound"
 FETCH_MEDIA_REQUESTED = "messaging.fetch_media_requested"
 FETCH_MEDIA = "messaging.fetch_media"
 SWEEP_MEDIA = "messaging.sweep_media"
+MOVE_MERGED_CONTACT = "messaging.move_merged_contact"
 
 # Must match ``app.workers.queues.QueueName.OUTBOUND`` (modules may not import workers; a test
 # checks the two stay equal).
@@ -145,3 +147,21 @@ def sweep_media_task() -> int:
     for organization_id, media_id in result.redispatch:
         dispatch_media_fetch(organization_id, media_id)
     return len(result.redispatch) + len(result.to_delete)
+
+
+# --- contacts merged ------------------------------------------------------------------------------
+
+
+@shared_task(name=MOVE_MERGED_CONTACT, base=AppTask)
+def move_merged_contact_task(*, envelope: dict[str, Any]) -> int:
+    """Two contacts were merged: their conversations now belong to the kept contact."""
+    event = EventEnvelope.from_message(envelope)
+    if event.organization_id is None:
+        return 0
+    with unit_of_work() as session:
+        return move_contact_conversations(
+            session,
+            event.organization_id,
+            from_contact_id=UUID(event.payload["merged_contact_id"]),
+            to_contact_id=UUID(event.payload["kept_contact_id"]),
+        )
