@@ -45,11 +45,13 @@ class RateLimiter:
 
 # Token bucket: ``rate`` tokens per second, at most ``rate`` stored (= 1 second of burst).
 # Returns 0 when a token was taken, otherwise how many milliseconds until one is available.
-# Runs as one Lua script so concurrent workers cannot both take the last token.
-_TOKEN_BUCKET = """
+# Runs as one Lua script so concurrent workers cannot both take the last token. The time comes
+# from Redis itself, so workers whose clocks disagree still share one consistent bucket.
+_BUCKET_LUA = """
 local key = KEYS[1]
 local rate = tonumber(ARGV[1])
-local now_ms = tonumber(ARGV[2])
+local clock = redis.call('TIME')
+local now_ms = tonumber(clock[1]) * 1000 + math.floor(tonumber(clock[2]) / 1000)
 local state = redis.call('HMGET', key, 'tokens', 'at')
 local tokens = tonumber(state[1]) or rate
 local at = tonumber(state[2]) or now_ms
@@ -71,11 +73,11 @@ class TokenBucket:
 
     def __init__(self, redis: Redis) -> None:
         self._redis = redis
-        self._script = redis.register_script(_TOKEN_BUCKET)
+        self._script = redis.register_script(_BUCKET_LUA)
 
     def take(self, key: str, *, per_second: int) -> float:
         """Take one token. Returns 0.0 on success, else the seconds to wait before retrying."""
-        wait_ms = self._script(keys=[f"bucket:{key}"], args=[per_second, int(time.time() * 1000)])
+        wait_ms = self._script(keys=[f"bucket:{key}"], args=[per_second])
         return int(cast("int", wait_ms)) / 1000
 
 

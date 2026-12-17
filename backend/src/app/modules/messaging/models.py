@@ -136,7 +136,9 @@ class Message(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Base):
             ondelete="RESTRICT",
         ),
         # Meta's message ID is unique: a repeated webhook can never create a second row.
-        Index("uq_messages_wamid", "wamid", unique=True, postgresql_where=text("wamid IS NOT NULL")),
+        Index(
+            "uq_messages_wamid", "wamid", unique=True, postgresql_where=text("wamid IS NOT NULL")
+        ),
         # The sender's own idempotency key (agent request, automation run, bulk recipient).
         Index(
             "uq_messages_org_correlation_key",

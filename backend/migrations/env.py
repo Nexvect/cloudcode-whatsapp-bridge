@@ -15,9 +15,12 @@ from sqlalchemy import engine_from_config, pool
 import app.infrastructure.audit.models
 import app.infrastructure.idempotency.models
 import app.infrastructure.outbox.models
+import app.modules.contacts.models
 import app.modules.identity.models
+import app.modules.messaging.models
 import app.modules.organizations.models
 import app.modules.teams.models
+import app.modules.webhooks.models
 import app.modules.whatsapp_accounts.models  # noqa: F401
 from app.core.config import get_settings
 from app.db.base import Base

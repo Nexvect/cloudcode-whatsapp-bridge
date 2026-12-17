@@ -25,6 +25,7 @@ from app.modules.whatsapp_accounts.models import (
     MetaMessagingAccount,
     MetaPhoneNumber,
     MetaTemplate,
+    SyncState,
 )
 
 _PLACEHOLDER = re.compile(r"\{\{\s*([A-Za-z0-9_]+)\s*\}\}")
@@ -297,3 +298,20 @@ def get_sendable_template(
         body_placeholders=body,
         named=(template.parameter_format or "").upper() == "NAMED",
     )
+
+
+def mark_history_sync_completed(
+    session: Session, organization_id: UUID, phone_number_id: UUID
+) -> bool:
+    """Coexistence: Meta reported the history import at 100%. Returns True if it changed."""
+    phone = session.scalars(
+        select(MetaPhoneNumber).where(
+            MetaPhoneNumber.organization_id == organization_id,
+            MetaPhoneNumber.id == phone_number_id,
+        )
+    ).one_or_none()
+    if phone is None or phone.coexistence_sync_state is not SyncState.REQUESTED:
+        return False
+    phone.coexistence_sync_state = SyncState.COMPLETED
+    phone.synced_at = utcnow()
+    return True

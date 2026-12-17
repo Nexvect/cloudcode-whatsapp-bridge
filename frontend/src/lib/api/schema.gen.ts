@@ -244,6 +244,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organization_id}/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List conversations, most recent activity first */
+        get: operations["list_conversations_api_v1_organizations__organization_id__conversations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one conversation */
+        get: operations["get_conversation_api_v1_organizations__organization_id__conversations__conversation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a conversation's messages, newest first */
+        get: operations["list_messages_api_v1_organizations__organization_id__conversations__conversation_id__messages_get"];
+        put?: never;
+        /** Queue a reply (text inside the 24-hour window, or an approved template) */
+        post: operations["send_message_api_v1_organizations__organization_id__conversations__conversation_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Message a customer first, with an approved template */
+        post: operations["start_conversation_api_v1_organizations__organization_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/messages/{message_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide what to do with a message whose sending outcome is unknown */
+        post: operations["resolve_unknown_outcome_api_v1_organizations__organization_id__messages__message_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organization_id}/teams": {
         parameters: {
             query?: never;
@@ -539,6 +625,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/outbound-pauses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active sending pauses */
+        get: operations["list_pauses_api_v1_platform_outbound_pauses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/outbound-pauses/organizations/{organization_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pause outbound sending for one organization */
+        put: operations["pause_organization_api_v1_platform_outbound_pauses_organizations__organization_id__put"];
+        post?: never;
+        /** Resume outbound sending for one organization */
+        delete: operations["resume_organization_api_v1_platform_outbound_pauses_organizations__organization_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/outbound-pauses/platform": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pause all outbound sending on the platform */
+        put: operations["pause_platform_api_v1_platform_outbound_pauses_platform_put"];
+        post?: never;
+        /** Resume platform sending */
+        delete: operations["resume_platform_api_v1_platform_outbound_pauses_platform_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Meta's webhook verification handshake */
+        get: operations["verify_api_v1_webhooks_meta_get"];
+        put?: never;
+        /** Receive Meta webhook events */
+        post: operations["receive_events_api_v1_webhooks_meta_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health/live": {
         parameters: {
             query?: never;
@@ -653,6 +810,11 @@ export interface components {
             };
         };
         /**
+         * AutomationState
+         * @enum {string}
+         */
+        AutomationState: "active" | "paused_for_manual";
+        /**
          * ConnectionMode
          * @enum {string}
          */
@@ -703,6 +865,91 @@ export interface components {
          * @enum {string}
          */
         ConnectionState: "created" | "in_progress" | "code_received" | "token_exchanged" | "assets_discovered" | "webhook_subscribed" | "syncing" | "validating" | "active" | "action_required" | "failed" | "disconnected";
+        /** ConversationRead */
+        ConversationRead: {
+            automation_state: components["schemas"]["AutomationState"];
+            /**
+             * Contact Id
+             * Format: uuid
+             */
+            contact_id: string;
+            customer: components["schemas"]["CustomerRead"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Inbound At */
+            last_inbound_at: string | null;
+            /** Last Message At */
+            last_message_at: string | null;
+            /** Last Message Preview */
+            last_message_preview: string | null;
+            /** Last Outbound At */
+            last_outbound_at: string | null;
+            /**
+             * Phone Number Id
+             * Format: uuid
+             */
+            phone_number_id: string;
+            status: components["schemas"]["ConversationStatus"];
+            /** Unread Count */
+            unread_count: number;
+            /**
+             * Window Expires At
+             * @description Free-form replies are allowed until this time (24 hours after the customer's last message). After it, only approved templates can be sent.
+             */
+            window_expires_at: string | null;
+            /** Window Open */
+            window_open: boolean;
+        };
+        /**
+         * ConversationStart
+         * @description Message a customer first. Only an approved template can open a conversation.
+         */
+        ConversationStart: {
+            /** Body Parameters */
+            body_parameters?: string[];
+            /**
+             * Phone Number Id
+             * Format: uuid
+             * @description Which of your WhatsApp numbers sends it.
+             */
+            phone_number_id: string;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /**
+             * To
+             * @description The customer's phone number in international format, e.g. +923001234567.
+             */
+            to: string;
+        };
+        /**
+         * ConversationStatus
+         * @enum {string}
+         */
+        ConversationStatus: "open" | "pending" | "resolved";
+        /** CustomerRead */
+        CustomerRead: {
+            /**
+             * Contact Id
+             * Format: uuid
+             */
+            contact_id: string;
+            identifier_type: components["schemas"]["IdentityType"];
+            /** Identifier Value */
+            identifier_value: string;
+            /**
+             * Identity Id
+             * Format: uuid
+             */
+            identity_id: string;
+            /** Profile Name */
+            profile_name: string | null;
+        };
         /**
          * EmbeddedSignupSessionInfo
          * @description The ``data`` of the WA_EMBEDDED_SIGNUP message the Meta popup posts to our page.
@@ -741,6 +988,11 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * IdentityType
+         * @enum {string}
+         */
+        IdentityType: "wa_id" | "bsuid";
         /** InviteMemberRequest */
         InviteMemberRequest: {
             /** Email */
@@ -843,6 +1095,72 @@ export interface components {
             permissions: components["schemas"]["Permission"][];
             role: components["schemas"]["OrganizationRole"];
         };
+        /**
+         * MessageCreate
+         * @description Reply in an existing conversation. Send an `Idempotency-Key` header so a retried
+         *     request never sends twice.
+         */
+        MessageCreate: {
+            /** Message */
+            message: components["schemas"]["TextMessageCreate"] | components["schemas"]["TemplateMessageCreate"];
+        };
+        /**
+         * MessageDirection
+         * @enum {string}
+         */
+        MessageDirection: "inbound" | "outbound";
+        /** MessageRead */
+        MessageRead: {
+            /** Attempt Count */
+            attempt_count: number;
+            /** Content */
+            content: {
+                [key: string]: unknown;
+            };
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /** Created By User Id */
+            created_by_user_id: string | null;
+            /** Delivered At */
+            delivered_at: string | null;
+            direction: components["schemas"]["MessageDirection"];
+            /** Failed At */
+            failed_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Error Code */
+            last_error_code: string | null;
+            /** Message Type */
+            message_type: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** @description Our side of sending (outbound only). `unknown_outcome` means the message may or may not have reached Meta; it is never resent automatically. */
+            processing_state: components["schemas"]["ProcessingState"] | null;
+            provider_status: components["schemas"]["ProviderStatus"] | null;
+            /** Read At */
+            read_at: string | null;
+            /** Reply To Wamid */
+            reply_to_wamid: string | null;
+            /** Sent At */
+            sent_at: string | null;
+            source: components["schemas"]["MessageSource"];
+            /** Wamid */
+            wamid: string | null;
+        };
+        /**
+         * MessageSource
+         * @enum {string}
+         */
+        MessageSource: "customer" | "inbox_agent" | "automation" | "bulk_job" | "future_connector" | "whatsapp_business_app" | "history_sync";
         /** MessagingAccountRead */
         MessagingAccountRead: {
             /** Assets Synced At */
@@ -1025,6 +1343,26 @@ export interface components {
              */
             timezone?: string | null;
         };
+        /** OutboundPauseRead */
+        OutboundPauseRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By User Id */
+            created_by_user_id: string | null;
+            /** Organization Id */
+            organization_id: string | null;
+            /** Reason */
+            reason: string;
+            scope: components["schemas"]["PauseScope"];
+        };
+        /** OutboundPauseSet */
+        OutboundPauseSet: {
+            /** Reason */
+            reason: string;
+        };
         /** Page[AuditEventRead] */
         Page_AuditEventRead_: {
             /** Items */
@@ -1035,10 +1373,30 @@ export interface components {
              */
             next_cursor?: string | null;
         };
+        /** Page[ConversationRead] */
+        Page_ConversationRead_: {
+            /** Items */
+            items: components["schemas"]["ConversationRead"][];
+            /**
+             * Next Cursor
+             * @description Pass as `after` to fetch the next page; null on the last page.
+             */
+            next_cursor?: string | null;
+        };
         /** Page[MemberRead] */
         Page_MemberRead_: {
             /** Items */
             items: components["schemas"]["MemberRead"][];
+            /**
+             * Next Cursor
+             * @description Pass as `after` to fetch the next page; null on the last page.
+             */
+            next_cursor?: string | null;
+        };
+        /** Page[MessageRead] */
+        Page_MessageRead_: {
+            /** Items */
+            items: components["schemas"]["MessageRead"][];
             /**
              * Next Cursor
              * @description Pass as `after` to fetch the next page; null on the last page.
@@ -1056,10 +1414,15 @@ export interface components {
             next_cursor?: string | null;
         };
         /**
+         * PauseScope
+         * @enum {string}
+         */
+        PauseScope: "platform" | "organization";
+        /**
          * Permission
          * @enum {string}
          */
-        Permission: "organization.read" | "organization.update" | "users.read" | "users.manage" | "teams.read" | "teams.manage" | "teams.members.manage" | "audit.read" | "meta_accounts.read" | "meta_accounts.manage" | "contacts.read" | "contacts.manage" | "inbox.handle" | "bulk.manage" | "bulk.reports.read" | "automation.read" | "automation.manage" | "reports.read";
+        Permission: "organization.read" | "organization.update" | "users.read" | "users.manage" | "teams.read" | "teams.manage" | "teams.members.manage" | "audit.read" | "meta_accounts.read" | "meta_accounts.manage" | "contacts.read" | "contacts.manage" | "inbox.handle" | "inbox.supervise" | "bulk.manage" | "bulk.reports.read" | "automation.read" | "automation.manage" | "reports.read";
         /** PhoneNumberRead */
         PhoneNumberRead: {
             /** Coexistence Sync Deadline At */
@@ -1108,13 +1471,23 @@ export interface components {
          * PlatformPermission
          * @enum {string}
          */
-        PlatformPermission: "platform.organizations.read" | "platform.organizations.manage" | "platform.organization_users.manage";
+        PlatformPermission: "platform.organizations.read" | "platform.organizations.manage" | "platform.organization_users.manage" | "platform.outbound.pause";
         /**
          * PlatformRole
          * @description CloudCode staff roles. Deliberately separate from client roles (spec section 19.2).
          * @enum {string}
          */
         PlatformRole: "platform_super_admin" | "platform_admin_support";
+        /**
+         * ProcessingState
+         * @enum {string}
+         */
+        ProcessingState: "queued" | "sending" | "accepted_by_meta" | "retry_wait" | "unknown_outcome" | "rejected" | "abandoned";
+        /**
+         * ProviderStatus
+         * @enum {string}
+         */
+        ProviderStatus: "sent" | "delivered" | "read" | "failed";
         /** ReadyResponse */
         ReadyResponse: {
             /** Checks */
@@ -1252,6 +1625,21 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** TemplateMessageCreate */
+        TemplateMessageCreate: {
+            /** Body Parameters */
+            body_parameters?: string[];
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "template";
+        };
         /** TemplateRead */
         TemplateRead: {
             /** Category */
@@ -1291,6 +1679,27 @@ export interface components {
              * Format: date-time
              */
             synced_at: string;
+        };
+        /** TextMessageCreate */
+        TextMessageCreate: {
+            /** Text */
+            text: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "text";
+        };
+        /** UnknownOutcomeResolve */
+        UnknownOutcomeResolve: {
+            /**
+             * Action
+             * @description `retry` sends again (the customer may get it twice if the first one arrived); `abandon` gives up.
+             * @enum {string}
+             */
+            action: "retry" | "abandon";
+            /** Reason */
+            reason: string;
         };
         /** UpdateMemberRequest */
         UpdateMemberRequest: {
@@ -1831,6 +2240,221 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AuditEventRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_conversations_api_v1_organizations__organization_id__conversations_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["ConversationStatus"] | null;
+                limit?: number;
+                after?: string | null;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ConversationRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_conversation_api_v1_organizations__organization_id__conversations__conversation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_messages_api_v1_organizations__organization_id__conversations__conversation_id__messages_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                after?: string | null;
+            };
+            header?: never;
+            path: {
+                conversation_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MessageRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_message_api_v1_organizations__organization_id__conversations__conversation_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID) so a retried request is not applied twice. */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                conversation_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_conversation_api_v1_organizations__organization_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID) so a retried request is not applied twice. */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_unknown_outcome_api_v1_organizations__organization_id__messages__message_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnknownOutcomeResolve"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageRead"];
                 };
             };
             /** @description Validation Error */
@@ -2603,6 +3227,194 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_pauses_api_v1_platform_outbound_pauses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboundPauseRead"][];
+                };
+            };
+        };
+    };
+    pause_organization_api_v1_platform_outbound_pauses_organizations__organization_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutboundPauseSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboundPauseRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_organization_api_v1_platform_outbound_pauses_organizations__organization_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_platform_api_v1_platform_outbound_pauses_platform_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutboundPauseSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboundPauseRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_platform_api_v1_platform_outbound_pauses_platform_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    verify_api_v1_webhooks_meta_get: {
+        parameters: {
+            query?: {
+                "hub.mode"?: string | null;
+                "hub.verify_token"?: string | null;
+                "hub.challenge"?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receive_events_api_v1_webhooks_meta_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
         };

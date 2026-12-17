@@ -15,6 +15,7 @@ from app.modules.whatsapp_accounts.directory import (
     locate_messaging_account,
     locate_phone_by_display_number,
     locate_phone_number,
+    mark_history_sync_completed,
     phone_number_ids_for,
     record_webhook_seen,
 )
@@ -29,8 +30,17 @@ from app.modules.whatsapp_accounts.models import ConnectionMode, ConnectionState
 from app.modules.whatsapp_accounts.senders import Sender, resolve_sender
 
 __all__ = [
+    "CONNECTION_DISCONNECTED",
+    "CONNECTION_REVALIDATION_REQUESTED",
+    "ONBOARDING_CODE_RECEIVED",
+    "TEMPLATE_SYNC_REQUESTED",
     "AccountLocation",
+    "ConnectionMode",
+    "ConnectionState",
+    "CredentialVault",
     "PhoneLocation",
+    "Sender",
+    "SenderNotUsableError",
     "TemplateNotUsableError",
     "TemplateSpec",
     "apply_phone_quality_update",
@@ -39,16 +49,8 @@ __all__ = [
     "locate_messaging_account",
     "locate_phone_by_display_number",
     "locate_phone_number",
+    "mark_history_sync_completed",
     "phone_number_ids_for",
     "record_webhook_seen",
-    "CONNECTION_DISCONNECTED",
-    "CONNECTION_REVALIDATION_REQUESTED",
-    "ONBOARDING_CODE_RECEIVED",
-    "TEMPLATE_SYNC_REQUESTED",
-    "ConnectionMode",
-    "ConnectionState",
-    "CredentialVault",
-    "Sender",
-    "SenderNotUsableError",
     "resolve_sender",
 ]

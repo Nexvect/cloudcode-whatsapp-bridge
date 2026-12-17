@@ -113,6 +113,22 @@ Tokens are stored only as ciphertext (`CredentialVault`) and never appear in any
 response or log. Every state change goes through `lifecycle.move_to`, which is audited.
 `META_CLIENT_MODE=fake` runs everything without Meta. ADR [0009](adr/0009-meta-integration.md).
 
+## Messaging and webhooks
+
+```
+Meta ─POST─▶ /api/v1/webhooks/meta  (signature, size cap, one row per change, outbox, 200)
+                 ▼  webhooks queue
+           normalize → inbound message | status | echo/history | phone/account change
+
+API ─▶ POST …/messages ─▶ messages (QUEUED) + outbox ─▶ outbound queue
+           Deliverer: lock, re-check pauses/sender/window/template/rate limit,
+           SENDING + commit ─▶ Meta ─▶ ACCEPTED_BY_META | RETRY_WAIT | REJECTED | UNKNOWN_OUTCOME
+```
+
+A send whose answer was lost becomes UNKNOWN_OUTCOME and is never retried automatically; a
+status webhook or a person resolves it. Kill switches hold messages at send time. ADR
+[0010](adr/0010-messaging-and-webhooks.md).
+
 ## Safe retries: API idempotency keys
 
 Clients send `Idempotency-Key` on POSTs that create things. The first request claims the key and

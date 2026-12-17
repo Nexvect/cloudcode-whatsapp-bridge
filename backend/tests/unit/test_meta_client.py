@@ -7,12 +7,14 @@ from typing import Any
 import httpx2 as httpx
 import pytest
 
+from app.core.errors import TransientError
 from app.infrastructure.meta import (
     MetaApiError,
     MetaAppCredentials,
     MetaErrorKind,
     MetaGraphClient,
     MetaNotConfiguredError,
+    MetaOutcomeUnknownError,
     MetaTransientError,
 )
 from app.infrastructure.meta.errors import classify
@@ -165,3 +167,44 @@ def test_missing_app_credentials_is_a_clear_error() -> None:
 )
 def test_error_classification(status: int, code: int | None, kind: MetaErrorKind) -> None:
     assert classify(status, code) is kind
+
+
+# --- the double-send guard (spec 10.6) -----------------------------------------------------------
+
+
+def test_outcome_unknown_is_never_a_retryable_error() -> None:
+    # Celery's AppTask retries every TransientError. A lost answer to a send must not be one,
+    # or a worker would send the same message again.
+    assert not issubclass(MetaOutcomeUnknownError, TransientError)
+    assert not issubclass(MetaOutcomeUnknownError, MetaTransientError)
+    assert MetaOutcomeUnknownError(MetaErrorKind.UNKNOWN).retryable is False
+
+
+def test_read_timeout_on_send_is_outcome_unknown_and_sent_once() -> None:
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        raise httpx.ReadTimeout("no answer", request=request)
+
+    with pytest.raises(MetaOutcomeUnknownError):
+        make_client(handler).send_message("t", "1", {"to": "923001234567", "type": "text"})
+    assert calls == 1
+
+
+def test_connection_refused_on_send_is_transient() -> None:
+    # The request never left, so trying again cannot cause a duplicate.
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused", request=request)
+
+    with pytest.raises(MetaTransientError):
+        make_client(handler).send_message("t", "1", {"to": "923001234567", "type": "text"})
+
+
+def test_read_timeout_on_a_read_stays_transient() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("slow", request=request)
+
+    with pytest.raises(MetaTransientError):
+        make_client(handler).get_messaging_account("t", "1")

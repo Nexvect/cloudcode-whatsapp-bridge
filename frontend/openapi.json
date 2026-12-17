@@ -201,6 +201,14 @@
         "title": "AuditEventRead",
         "type": "object"
       },
+      "AutomationState": {
+        "enum": [
+          "active",
+          "paused_for_manual"
+        ],
+        "title": "AutomationState",
+        "type": "string"
+      },
       "ConnectionMode": {
         "enum": [
           "unknown",
@@ -373,6 +381,216 @@
         "title": "ConnectionState",
         "type": "string"
       },
+      "ConversationRead": {
+        "properties": {
+          "automation_state": {
+            "$ref": "#/components/schemas/AutomationState"
+          },
+          "contact_id": {
+            "format": "uuid",
+            "title": "Contact Id",
+            "type": "string"
+          },
+          "customer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomerRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_inbound_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Inbound At"
+          },
+          "last_message_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message At"
+          },
+          "last_message_preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message Preview"
+          },
+          "last_outbound_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Outbound At"
+          },
+          "phone_number_id": {
+            "format": "uuid",
+            "title": "Phone Number Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ConversationStatus"
+          },
+          "unread_count": {
+            "title": "Unread Count",
+            "type": "integer"
+          },
+          "window_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Free-form replies are allowed until this time (24 hours after the customer's last message). After it, only approved templates can be sent.",
+            "title": "Window Expires At"
+          },
+          "window_open": {
+            "title": "Window Open",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "phone_number_id",
+          "contact_id",
+          "customer",
+          "status",
+          "automation_state",
+          "last_inbound_at",
+          "last_outbound_at",
+          "last_message_at",
+          "last_message_preview",
+          "unread_count",
+          "window_expires_at",
+          "window_open"
+        ],
+        "title": "ConversationRead",
+        "type": "object"
+      },
+      "ConversationStart": {
+        "description": "Message a customer first. Only an approved template can open a conversation.",
+        "properties": {
+          "body_parameters": {
+            "items": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Body Parameters",
+            "type": "array"
+          },
+          "phone_number_id": {
+            "description": "Which of your WhatsApp numbers sends it.",
+            "format": "uuid",
+            "title": "Phone Number Id",
+            "type": "string"
+          },
+          "template_id": {
+            "format": "uuid",
+            "title": "Template Id",
+            "type": "string"
+          },
+          "to": {
+            "description": "The customer's phone number in international format, e.g. +923001234567.",
+            "maxLength": 32,
+            "minLength": 7,
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone_number_id",
+          "to",
+          "template_id"
+        ],
+        "title": "ConversationStart",
+        "type": "object"
+      },
+      "ConversationStatus": {
+        "enum": [
+          "open",
+          "pending",
+          "resolved"
+        ],
+        "title": "ConversationStatus",
+        "type": "string"
+      },
+      "CustomerRead": {
+        "properties": {
+          "contact_id": {
+            "format": "uuid",
+            "title": "Contact Id",
+            "type": "string"
+          },
+          "identifier_type": {
+            "$ref": "#/components/schemas/IdentityType"
+          },
+          "identifier_value": {
+            "title": "Identifier Value",
+            "type": "string"
+          },
+          "identity_id": {
+            "format": "uuid",
+            "title": "Identity Id",
+            "type": "string"
+          },
+          "profile_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Name"
+          }
+        },
+        "required": [
+          "identity_id",
+          "contact_id",
+          "identifier_type",
+          "identifier_value",
+          "profile_name"
+        ],
+        "title": "CustomerRead",
+        "type": "object"
+      },
       "EmbeddedSignupSessionInfo": {
         "description": "The ``data`` of the WA_EMBEDDED_SIGNUP message the Meta popup posts to our page.\n\nv5 (spec section 7.3): ``messaging_account_ids`` is the current field; ``waba_id`` is the\nolder one, still accepted and folded into the list. ``extra=\"ignore\"``: Meta may add\nfields, and an unknown field must not break onboarding.\n\nThese IDs come from the BROWSER, so they are hints only. The backend uses only the assets\nthe token is actually granted (``debug_token``), never these values as proof of access.",
         "properties": {
@@ -462,6 +680,14 @@
         },
         "title": "HTTPValidationError",
         "type": "object"
+      },
+      "IdentityType": {
+        "enum": [
+          "wa_id",
+          "bsuid"
+        ],
+        "title": "IdentityType",
+        "type": "string"
       },
       "InviteMemberRequest": {
         "additionalProperties": false,
@@ -720,6 +946,229 @@
         ],
         "title": "MembershipSummary",
         "type": "object"
+      },
+      "MessageCreate": {
+        "description": "Reply in an existing conversation. Send an `Idempotency-Key` header so a retried\nrequest never sends twice.",
+        "properties": {
+          "message": {
+            "discriminator": {
+              "mapping": {
+                "template": "#/components/schemas/TemplateMessageCreate",
+                "text": "#/components/schemas/TextMessageCreate"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TextMessageCreate"
+              },
+              {
+                "$ref": "#/components/schemas/TemplateMessageCreate"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "MessageCreate",
+        "type": "object"
+      },
+      "MessageDirection": {
+        "enum": [
+          "inbound",
+          "outbound"
+        ],
+        "title": "MessageDirection",
+        "type": "string"
+      },
+      "MessageRead": {
+        "properties": {
+          "attempt_count": {
+            "title": "Attempt Count",
+            "type": "integer"
+          },
+          "content": {
+            "additionalProperties": true,
+            "title": "Content",
+            "type": "object"
+          },
+          "conversation_id": {
+            "format": "uuid",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "created_by_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By User Id"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/MessageDirection"
+          },
+          "failed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error Code"
+          },
+          "message_type": {
+            "title": "Message Type",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "processing_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProcessingState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Our side of sending (outbound only). `unknown_outcome` means the message may or may not have reached Meta; it is never resent automatically."
+          },
+          "provider_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProviderStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "reply_to_wamid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply To Wamid"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "source": {
+            "$ref": "#/components/schemas/MessageSource"
+          },
+          "wamid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wamid"
+          }
+        },
+        "required": [
+          "id",
+          "conversation_id",
+          "direction",
+          "source",
+          "message_type",
+          "content",
+          "wamid",
+          "reply_to_wamid",
+          "occurred_at",
+          "processing_state",
+          "provider_status",
+          "attempt_count",
+          "sent_at",
+          "delivered_at",
+          "read_at",
+          "failed_at",
+          "last_error_code",
+          "created_by_user_id"
+        ],
+        "title": "MessageRead",
+        "type": "object"
+      },
+      "MessageSource": {
+        "enum": [
+          "customer",
+          "inbox_agent",
+          "automation",
+          "bulk_job",
+          "future_connector",
+          "whatsapp_business_app",
+          "history_sync"
+        ],
+        "title": "MessageSource",
+        "type": "string"
       },
       "MessagingAccountRead": {
         "properties": {
@@ -1190,6 +1639,70 @@
         "title": "OrganizationUpdate",
         "type": "object"
       },
+      "OutboundPauseRead": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By User Id"
+          },
+          "organization_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Id"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/PauseScope"
+          }
+        },
+        "required": [
+          "scope",
+          "organization_id",
+          "reason",
+          "created_by_user_id",
+          "created_at"
+        ],
+        "title": "OutboundPauseRead",
+        "type": "object"
+      },
+      "OutboundPauseSet": {
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "OutboundPauseSet",
+        "type": "object"
+      },
       "Page_AuditEventRead_": {
         "properties": {
           "items": {
@@ -1217,6 +1730,35 @@
           "items"
         ],
         "title": "Page[AuditEventRead]",
+        "type": "object"
+      },
+      "Page_ConversationRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `after` to fetch the next page; null on the last page.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[ConversationRead]",
         "type": "object"
       },
       "Page_MemberRead_": {
@@ -1248,6 +1790,35 @@
         "title": "Page[MemberRead]",
         "type": "object"
       },
+      "Page_MessageRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MessageRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `after` to fetch the next page; null on the last page.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[MessageRead]",
+        "type": "object"
+      },
       "Page_OrganizationRead_": {
         "properties": {
           "items": {
@@ -1277,6 +1848,14 @@
         "title": "Page[OrganizationRead]",
         "type": "object"
       },
+      "PauseScope": {
+        "enum": [
+          "platform",
+          "organization"
+        ],
+        "title": "PauseScope",
+        "type": "string"
+      },
       "Permission": {
         "enum": [
           "organization.read",
@@ -1292,6 +1871,7 @@
           "contacts.read",
           "contacts.manage",
           "inbox.handle",
+          "inbox.supervise",
           "bulk.manage",
           "bulk.reports.read",
           "automation.read",
@@ -1465,7 +2045,8 @@
         "enum": [
           "platform.organizations.read",
           "platform.organizations.manage",
-          "platform.organization_users.manage"
+          "platform.organization_users.manage",
+          "platform.outbound.pause"
         ],
         "title": "PlatformPermission",
         "type": "string"
@@ -1477,6 +2058,29 @@
           "platform_admin_support"
         ],
         "title": "PlatformRole",
+        "type": "string"
+      },
+      "ProcessingState": {
+        "enum": [
+          "queued",
+          "sending",
+          "accepted_by_meta",
+          "retry_wait",
+          "unknown_outcome",
+          "rejected",
+          "abandoned"
+        ],
+        "title": "ProcessingState",
+        "type": "string"
+      },
+      "ProviderStatus": {
+        "enum": [
+          "sent",
+          "delivered",
+          "read",
+          "failed"
+        ],
+        "title": "ProviderStatus",
         "type": "string"
       },
       "ReadyResponse": {
@@ -1812,6 +2416,36 @@
         "title": "TeamUpdate",
         "type": "object"
       },
+      "TemplateMessageCreate": {
+        "properties": {
+          "body_parameters": {
+            "items": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Body Parameters",
+            "type": "array"
+          },
+          "template_id": {
+            "format": "uuid",
+            "title": "Template Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "template",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "template_id"
+        ],
+        "title": "TemplateMessageCreate",
+        "type": "object"
+      },
       "TemplateRead": {
         "properties": {
           "category": {
@@ -1926,6 +2560,52 @@
           "removed_at"
         ],
         "title": "TemplateRead",
+        "type": "object"
+      },
+      "TextMessageCreate": {
+        "properties": {
+          "text": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "const": "text",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "text"
+        ],
+        "title": "TextMessageCreate",
+        "type": "object"
+      },
+      "UnknownOutcomeResolve": {
+        "properties": {
+          "action": {
+            "description": "`retry` sends again (the customer may get it twice if the first one arrived); `abandon` gives up.",
+            "enum": [
+              "retry",
+              "abandon"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "reason"
+        ],
+        "title": "UnknownOutcomeResolve",
         "type": "object"
       },
       "UpdateMemberRequest": {
@@ -2890,6 +3570,472 @@
         "summary": "List audit events (newest first)",
         "tags": [
           "audit"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/conversations": {
+      "get": {
+        "operationId": "list_conversations_api_v1_organizations__organization_id__conversations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ConversationStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ConversationRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List conversations, most recent activity first",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}": {
+      "get": {
+        "operationId": "get_conversation_api_v1_organizations__organization_id__conversations__conversation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get one conversation",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/conversations/{conversation_id}/messages": {
+      "get": {
+        "operationId": "list_messages_api_v1_organizations__organization_id__conversations__conversation_id__messages_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_MessageRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List a conversation's messages, newest first",
+        "tags": [
+          "messaging"
+        ]
+      },
+      "post": {
+        "operationId": "send_message_api_v1_organizations__organization_id__conversations__conversation_id__messages_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unique key (e.g. a UUID) so a retried request is not applied twice.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unique key (e.g. a UUID) so a retried request is not applied twice.",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Queue a reply (text inside the 24-hour window, or an approved template)",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/messages": {
+      "post": {
+        "operationId": "start_conversation_api_v1_organizations__organization_id__messages_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Unique key (e.g. a UUID) so a retried request is not applied twice.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unique key (e.g. a UUID) so a retried request is not applied twice.",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Message a customer first, with an approved template",
+        "tags": [
+          "messaging"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/messages/{message_id}/resolve": {
+      "post": {
+        "operationId": "resolve_unknown_outcome_api_v1_organizations__organization_id__messages__message_id__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnknownOutcomeResolve"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Decide what to do with a message whose sending outcome is unknown",
+        "tags": [
+          "messaging"
         ]
       }
     },
@@ -4287,6 +5433,297 @@
         "summary": "List synced message templates",
         "tags": [
           "whatsapp"
+        ]
+      }
+    },
+    "/api/v1/platform/outbound-pauses": {
+      "get": {
+        "operationId": "list_pauses_api_v1_platform_outbound_pauses_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OutboundPauseRead"
+                  },
+                  "title": "Response List Pauses Api V1 Platform Outbound Pauses Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List active sending pauses",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/outbound-pauses/organizations/{organization_id}": {
+      "delete": {
+        "operationId": "resume_organization_api_v1_platform_outbound_pauses_organizations__organization_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Resume outbound sending for one organization",
+        "tags": [
+          "platform"
+        ]
+      },
+      "put": {
+        "operationId": "pause_organization_api_v1_platform_outbound_pauses_organizations__organization_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutboundPauseSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboundPauseRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Pause outbound sending for one organization",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/outbound-pauses/platform": {
+      "delete": {
+        "operationId": "resume_platform_api_v1_platform_outbound_pauses_platform_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Resume platform sending",
+        "tags": [
+          "platform"
+        ]
+      },
+      "put": {
+        "operationId": "pause_platform_api_v1_platform_outbound_pauses_platform_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutboundPauseSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboundPauseRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Pause all outbound sending on the platform",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/webhooks/meta": {
+      "get": {
+        "operationId": "verify_api_v1_webhooks_meta_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "hub.mode",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hub.Mode"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hub.verify_token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hub.Verify Token"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hub.challenge",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hub.Challenge"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Meta's webhook verification handshake",
+        "tags": [
+          "webhooks"
+        ]
+      },
+      "post": {
+        "operationId": "receive_events_api_v1_webhooks_meta_post",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Receive Meta webhook events",
+        "tags": [
+          "webhooks"
         ]
       }
     },

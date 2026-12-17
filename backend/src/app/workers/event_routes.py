@@ -10,8 +10,12 @@ from dataclasses import dataclass
 
 from app.modules.identity import INVITATION_CREATED, PASSWORD_RESET_REQUESTED
 from app.modules.identity.emails import SEND_INVITATION_EMAIL, SEND_PASSWORD_RESET_EMAIL
+from app.modules.messaging import OUTBOUND_QUEUED
+from app.modules.messaging.tasks import DELIVER_QUEUED
 from app.modules.organizations import ORGANIZATION_CREATED
 from app.modules.organizations.tasks import HANDLE_ORGANIZATION_CREATED
+from app.modules.webhooks import WEBHOOK_RECEIVED
+from app.modules.webhooks.tasks import PROCESS_WEBHOOK_EVENT
 from app.modules.whatsapp_accounts import (
     CONNECTION_DISCONNECTED,
     CONNECTION_REVALIDATION_REQUESTED,
@@ -40,4 +44,8 @@ EVENT_ROUTES: dict[str, tuple[EventRoute, ...]] = {
     CONNECTION_REVALIDATION_REQUESTED: (EventRoute(RUN_ONBOARDING, QueueName.DEFAULT),),
     CONNECTION_DISCONNECTED: (EventRoute(CLEANUP_DISCONNECTED, QueueName.DEFAULT),),
     TEMPLATE_SYNC_REQUESTED: (EventRoute(SYNC_TEMPLATES, QueueName.DEFAULT),),
+    WEBHOOK_RECEIVED: (EventRoute(PROCESS_WEBHOOK_EVENT, QueueName.WEBHOOKS),),
+    OUTBOUND_QUEUED: (EventRoute(DELIVER_QUEUED, QueueName.OUTBOUND),),
+    # messaging.message_received: no subscriber until automation (Phase 7). The relay logs a
+    # warning and marks it published, which is fine: nothing is waiting for it yet.
 }

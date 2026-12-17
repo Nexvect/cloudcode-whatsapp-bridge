@@ -122,15 +122,18 @@ class MetaTransientError(MetaApiError, TransientError):
     retryable = True
 
 
-class MetaOutcomeUnknownError(MetaTransientError):
-    """The request may have reached Meta, but no answer came back (e.g. a read timeout).
+class MetaOutcomeUnknownError(MetaApiError):
+    """A write may have reached Meta, but no answer came back (e.g. a read timeout on a send).
 
-    For reads this is just another transient error. For a SEND it is dangerous: Meta may have
-    delivered the message, so sending again could message the customer twice. The messaging
-    service turns it into UNKNOWN_OUTCOME instead of retrying (spec section 10.6).
+    Deliberately NOT a ``TransientError``: every Celery task auto-retries ``TransientError``,
+    and retrying a send whose outcome is unknown could message the customer twice. The
+    messaging service records UNKNOWN_OUTCOME instead, and only a person may decide to send
+    again (spec section 10.6). Reads never raise this: a lost answer to a GET is just a
+    ``MetaTransientError``, because asking again changes nothing.
     """
 
     code = "META_OUTCOME_UNKNOWN"
+    retryable = False
 
 
 class MetaNotConfiguredError(AppError):
