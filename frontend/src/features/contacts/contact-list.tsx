@@ -285,7 +285,7 @@ function Contacts({ organizationId }: { organizationId: string }) {
                     </div>
                   </TD>
                   <TD className="hidden sm:table-cell">
-                    <Badge tone={contact.status === "active" ? "success" : "neutral"} dot>
+                    <Badge tone={contact.status === "active" ? "success" : "neutral"}>
                       {STATUS_LABELS[contact.status]}
                     </Badge>
                   </TD>

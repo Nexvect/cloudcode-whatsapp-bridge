@@ -4,8 +4,6 @@ import {
   ArrowRight,
   CircleCheck,
   Circle,
-  Inbox,
-  MessageSquareShare,
   ShieldCheck,
   Smartphone,
   UserPlus,
@@ -150,18 +148,16 @@ export function Home() {
           <h2 id="shortcuts-heading" className="text-fg mb-3 text-sm font-semibold">
             Jump back in
           </h2>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="border-line bg-surface divide-line-subtle divide-y rounded-xl border shadow-xs">
             {shortcuts.map((item) => {
               const Icon = item.icon;
               return (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="group border-line bg-surface hover:border-line-strong flex items-center gap-3 rounded-xl border p-4 shadow-xs transition-[border-color,box-shadow] hover:shadow-sm"
+                    className="group hover:bg-subtle flex items-center gap-3 px-4 py-3 transition-colors"
                   >
-                    <span className="bg-muted text-fg-secondary flex size-9 items-center justify-center rounded-lg">
-                      <Icon aria-hidden="true" className="size-4" />
-                    </span>
+                    <Icon aria-hidden="true" className="text-fg-muted size-4 shrink-0" />
                     <span className="text-fg flex-1 text-sm font-medium">{item.label}</span>
                     <ArrowRight
                       aria-hidden="true"
@@ -302,13 +298,11 @@ function Workload({ organizationId }: { organizationId: string }) {
           organizationId={organizationId}
           filters={{ assignee: "me", status: "open" }}
           label="Open and assigned to you"
-          icon={Inbox}
         />
         <CountTile
           organizationId={organizationId}
           filters={{ assignee: "unassigned", status: "open" }}
           label="Open and unassigned"
-          icon={MessageSquareShare}
         />
       </div>
     </section>
@@ -325,12 +319,10 @@ function CountTile({
   organizationId,
   filters,
   label,
-  icon: Icon,
 }: {
   organizationId: string;
   filters: InboxFilters;
   label: string;
-  icon: LucideIcon;
 }) {
   const conversations = useConversations(organizationId, filters);
   const count = pageCount(conversations.data?.pages[0]);
@@ -339,9 +331,6 @@ function CountTile({
       href="/inbox/"
       className="group border-line bg-surface hover:border-line-strong flex items-center gap-4 rounded-xl border p-4 shadow-xs transition-[border-color,box-shadow] hover:shadow-sm"
     >
-      <span className="bg-muted text-fg-secondary flex size-10 items-center justify-center rounded-lg">
-        <Icon aria-hidden="true" className="size-5" />
-      </span>
       <span className="min-w-0 flex-1">
         <span className="text-fg block text-2xl font-semibold tabular-nums">
           {conversations.isError ? (
@@ -389,7 +378,7 @@ function ActiveSends({ organizationId }: { organizationId: string }) {
               <span className="text-fg-muted tabular-nums">
                 {run.eligible_recipients.toLocaleString()} recipients
               </span>
-              <Badge tone={run.status === "running" ? "info" : "neutral"} dot>
+              <Badge tone={run.status === "running" ? "info" : "neutral"}>
                 {RUN_STATUS_LABELS[run.status]}
               </Badge>
             </Link>

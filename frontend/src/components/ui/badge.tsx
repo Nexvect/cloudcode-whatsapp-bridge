@@ -4,35 +4,31 @@ import { cn } from "@/components/ui/cn";
 
 export type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info" | "note" | "whatsapp";
 
-const TONES: Record<BadgeTone, { badge: string; dot: string }> = {
-  neutral: { badge: "bg-muted text-fg-secondary", dot: "bg-fg-subtle" },
-  success: { badge: "bg-success-subtle text-success-fg", dot: "bg-success" },
-  warning: { badge: "bg-warning-subtle text-warning-fg", dot: "bg-warning" },
-  danger: { badge: "bg-danger-subtle text-danger-fg", dot: "bg-danger" },
-  info: { badge: "bg-info-subtle text-info-fg", dot: "bg-info" },
-  note: { badge: "bg-note-subtle text-note-fg", dot: "bg-note" },
-  whatsapp: { badge: "bg-whatsapp-subtle text-success-fg", dot: "bg-whatsapp" },
+const TONES: Record<BadgeTone, string> = {
+  neutral: "bg-muted text-fg-secondary",
+  success: "bg-success-subtle text-success-fg",
+  warning: "bg-warning-subtle text-warning-fg",
+  danger: "bg-danger-subtle text-danger-fg",
+  info: "bg-info-subtle text-info-fg",
+  note: "bg-note-subtle text-note-fg",
+  whatsapp: "bg-whatsapp-subtle text-success-fg",
 };
 
 export function Badge({
   tone = "neutral",
-  dot = false,
   className,
   children,
   ...span
-}: HTMLAttributes<HTMLSpanElement> & { tone?: BadgeTone; dot?: boolean }) {
+}: HTMLAttributes<HTMLSpanElement> & { tone?: BadgeTone }) {
   return (
     <span
       className={cn(
         "inline-flex h-5 items-center gap-1.5 rounded-full px-2 text-xs font-medium whitespace-nowrap",
-        TONES[tone].badge,
+        TONES[tone],
         className,
       )}
       {...span}
     >
-      {dot ? (
-        <span aria-hidden="true" className={cn("size-1.5 rounded-full", TONES[tone].dot)} />
-      ) : null}
       {children}
     </span>
   );

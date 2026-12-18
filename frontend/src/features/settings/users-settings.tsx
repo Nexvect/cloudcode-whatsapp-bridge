@@ -196,7 +196,7 @@ function MemberRow({
         )}
       </TD>
       <TD className="hidden sm:table-cell">
-        <Badge tone={STATUS_TONE[member.status] ?? "neutral"} dot>
+        <Badge tone={STATUS_TONE[member.status] ?? "neutral"}>
           <span className="capitalize">{member.status}</span>
         </Badge>
       </TD>

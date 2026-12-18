@@ -23,11 +23,7 @@ export function EmptyState({
         className,
       )}
     >
-      {Icon ? (
-        <span className="bg-muted text-fg-muted mb-3 flex size-10 items-center justify-center rounded-full">
-          <Icon aria-hidden="true" className="size-5" />
-        </span>
-      ) : null}
+      {Icon ? <Icon aria-hidden="true" className="text-fg-subtle mb-3 size-5" /> : null}
       <p className="text-fg text-sm font-medium">{title}</p>
       {children ? <div className="text-fg-muted mt-1 max-w-sm text-sm">{children}</div> : null}
       {action ? <div className="mt-4">{action}</div> : null}

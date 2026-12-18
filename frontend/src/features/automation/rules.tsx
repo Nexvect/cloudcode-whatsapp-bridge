@@ -137,9 +137,7 @@ function Rules({ organizationId }: { organizationId: string }) {
                         <span className="sr-only">{index + 1}. </span>
                         {rule.name}
                       </span>
-                      <Badge tone={on ? "success" : "neutral"} dot>
-                        {on ? "On" : "Off"}
-                      </Badge>
+                      <Badge tone={on ? "success" : "neutral"}>{on ? "On" : "Off"}</Badge>
                       {rule.dry_run ? <Badge tone="warning">Dry run</Badge> : null}
                     </p>
                     <RuleSummary rule={rule} names={names} />
