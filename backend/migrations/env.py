@@ -20,6 +20,7 @@ import app.modules.bulk.models
 import app.modules.contacts.models
 import app.modules.identity.models
 import app.modules.messaging.models
+import app.modules.notifications.models
 import app.modules.organizations.models
 import app.modules.teams.models
 import app.modules.webhooks.models

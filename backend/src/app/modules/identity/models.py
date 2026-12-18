@@ -144,3 +144,23 @@ class MfaRecoveryCode(UUIDPrimaryKeyMixin, Base):
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), index=True)
     code_hash: Mapped[str] = mapped_column(String(64))
     used_at: Mapped[datetime | None]
+
+
+class SupportAccessGrant(UUIDPrimaryKeyMixin, TenantMixin, Base):
+    """A time-bound, read-only window in which one platform staff member may look at one
+    organization's data (spec section 24: support access to customer content).
+
+    Opening and ending a grant are audited, and the organization can see and end its grants.
+    While a grant is open, the access check gives that person a fixed read-only permission set,
+    on safe HTTP methods only (see ``SUPPORT_READ_PERMISSIONS``).
+    """
+
+    __tablename__ = "support_access_grants"
+    __table_args__ = (CheckConstraint("expires_at > created_at", name="expires_after_created"),)
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), index=True)
+    reason: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(default=utcnow, server_default=func.now())
+    expires_at: Mapped[datetime]
+    ended_at: Mapped[datetime | None]
+    ended_by_user_id: Mapped[UUID | None]

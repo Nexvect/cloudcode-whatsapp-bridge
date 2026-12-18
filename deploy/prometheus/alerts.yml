@@ -1,0 +1,73 @@
+# Alert rules for the metrics served at GET /metrics (Phase 9, spec section 24.3).
+# Prometheus scrapes the API container directly (api:8000/metrics) with
+#   authorization: { credentials: <METRICS_TOKEN> }
+# Caddy does not route /metrics, so it is never reachable from the internet.
+# Thresholds are starting points; tune them after a few weeks of real traffic.
+groups:
+  - name: cloudcode
+    rules:
+      - alert: MetricsScrapeFailing
+        expr: up{job="cloudcode-api"} == 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "The API's /metrics endpoint has not answered for 5 minutes."
+
+      - alert: RedisDown
+        expr: cloudcode_redis_up == 0
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: "Redis is not answering; background work and live updates are stopped."
+
+      - alert: OutboxLagHigh
+        expr: cloudcode_outbox_lag_seconds > 120
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "Background events are waiting more than 2 minutes. Is beat or a worker down?"
+
+      - alert: OutboxDeadEvents
+        expr: cloudcode_outbox_events{status="dead"} > 0
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Some background events failed every retry. Review and replay them in Operations."
+
+      - alert: WebhookLagHigh
+        expr: cloudcode_webhook_lag_seconds > 300
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "Meta webhooks are waiting more than 5 minutes to be processed."
+
+      - alert: WebhooksFailing
+        expr: cloudcode_webhooks_last_day{state="failed"} > 10
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "More than 10 webhooks failed in the last day. See Operations."
+
+      - alert: QueueBacklog
+        expr: cloudcode_queue_depth > 1000
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Celery queue {{ $labels.queue }} has more than 1000 tasks waiting."
+
+      - alert: OutboundFailuresHigh
+        expr: |
+          sum(cloudcode_outbound_messages_recent{state=~"rejected|abandoned|unknown_outcome"})
+            / clamp_min(sum(cloudcode_outbound_messages_recent), 1) > 0.2
+          and sum(cloudcode_outbound_messages_recent) > 20
+        for: 15m
+        labels: { severity: page }
+        annotations:
+          summary: "More than 20% of outbound messages in the last 15 minutes were refused, given up or left unknown."
+
+      - alert: PlatformSendingPaused
+        expr: cloudcode_outbound_paused{scope="platform"} == 1
+        for: 30m
+        labels: { severity: ticket }
+        annotations:
+          summary: "The platform-wide kill switch has been on for 30 minutes."

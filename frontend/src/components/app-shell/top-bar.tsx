@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { NotificationBell } from "@/features/notifications/notifications";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { ROLE_LABELS } from "@/lib/auth/permissions";
 
@@ -40,6 +41,7 @@ export function TopBar() {
         ) : null}
       </div>
       <div className="flex items-center gap-4 text-sm">
+        <NotificationBell />
         <span className="text-gray-600">
           {me.user.full_name}
           {membership ? ` · ${ROLE_LABELS[membership.role]}` : ""}

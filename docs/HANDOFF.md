@@ -82,11 +82,12 @@ and docs.
 | 4b | Media in messages | ✅ on `main` (PR #3) |
 | 5 | Contacts and CSV import/export | ✅ on `main` (PR #4) |
 | 6 | Shared inbox and live updates | ✅ on `main` (PR #5) |
-| 7 | Automation rules | ✅ draft PR, branch `claude/phase7-automation` |
-| 8 | Bulk messaging | ✅ draft PR, branch `claude/phase8`, built on top of Phase 7 |
-| 9–10 | Reports/ops, Hardening | planned in `docs/roadmap.md` |
+| 7 | Automation rules | ✅ on `main` (PR #6) |
+| 8 | Bulk messaging | ✅ on `main` (PR #7) |
+| 9 | Reports, notifications, platform console, support access, metrics | ✅ branch `claude/phase9` |
+| 10 | Hardening and launch | planned in `docs/roadmap.md` |
 
-At the time of writing, Phase 8 passes 480 backend tests and 85 frontend tests. Phase 7 passed 447 backend tests and 72 frontend tests. Phase 6 passed 389 backend tests and 59 frontend tests (Phase 5: 358
+At the time of writing, Phase 9 passes 509 backend tests and 94 frontend tests. Phase 8 passed 480 backend tests and 85 frontend tests. Phase 7 passed 447 backend tests and 72 frontend tests. Phase 6 passed 389 backend tests and 59 frontend tests (Phase 5: 358
 backend, 44 frontend) (Phase 4b: 292
 backend tests; Phase 4 alone: 229). Phase 3 passed:
 - backend: ruff, mypy, lint-imports, `alembic check`, 184 pytest tests;
@@ -311,6 +312,46 @@ Choices made without the spec (check with the owner):
 - a run stuck preparing for over 2 minutes is prepared again;
 - admins and managers can use bulk messaging (`bulk.manage`, `bulk.reports.read`); agents cannot;
 - the job editor is one page with an audience check, not a multi-step wizard.
+
+## 5g. Phase 9: reports, notifications and platform operations
+
+Design and reasons: ADR [0016](adr/0016-reports-notifications-operations.md). Code:
+`modules/reports` (periods and the API under `/organizations/{id}/reports/...`) calling
+`messaging/reports.py`, `bulk/reports.py` and `automation/reports.py`; `modules/notifications`
+(rows, preferences, email requests, consumers of assignment, automation notify, bulk auto-pause
+and connection events); `modules/operations` (platform console under `/platform/operations`,
+support access under `/platform/support-access` and `/organizations/{id}/support-access`,
+`metrics.py`); `identity/support_access.py`; platform audit search and export in
+`audit/routes.py` (`/platform/audit-events`); `api/metrics.py` and
+`infrastructure/monitoring.py`. Migration `91f98f664b14` adds `notifications`,
+`notification_preferences` and `support_access_grants` with RLS, plus report indexes. Alert
+rules: `deploy/prometheus/alerts.yml`. Frontend: `features/reports` (`/reports/`),
+`features/notifications` (bell in the top bar, `/notifications/`), `features/platform`
+(`/platform/operations/`, `/platform/audit/`) and `/settings/support-access/`; the
+organization audit log has an Export CSV button.
+
+Choices made without the spec (check with the owner):
+- reports cover whole days in the organization's time zone, at most 92 days; the inbox report
+  can be narrowed to one team; agents cannot see reports;
+- first response is the first inbox reply by a person after the conversation opened;
+  automation and bulk messages do not count; the bulk report lists at most 200 runs;
+- in-app notifications are on for every kind; email is on by default only for "bulk run
+  paused itself" and "WhatsApp connection needs attention"; people can change both per kind;
+- assigning a conversation to yourself does not notify you; an automation "notify" reaches only
+  active members of this organization;
+- the bell checks every 60 seconds, and at once on a personal hint while the inbox is open;
+- Admin Support can read the console, search and export audit, and open support access;
+  only Super Admin can replay events, process webhooks again or pause a number;
+- the console never shows event or webhook payloads;
+- support access is read-only (GET and HEAD), needs a reason of at least 10 characters, lasts
+  60 minutes by default and at most 240, one open grant per person per organization; the
+  organization sees it in Settings and in its audit log, and admins can end it;
+- audit export gives at most 10,000 rows, neutralises spreadsheet formulas and is audited;
+- `/metrics` is off unless `METRICS_TOKEN` is set and is not routed by Caddy; metrics are
+  written by hand, so no new package was added;
+- error monitoring needs `ERROR_MONITORING_DSN` and the `sentry-sdk` package, which is not in
+  the lock file; nothing is sent without both;
+- Meta `account_update` webhooks (bans, restrictions) are still only stored for review.
 
 ## 6. What the owner must supply for real Meta (later)
 

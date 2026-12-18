@@ -16,13 +16,13 @@ The phases follow the spec's dependency order (§27, Work Packages 1–10). Each
 | --- | --- | --- | --- | --- |
 | 1 | Foundation | WP1 | Repo, architecture, outbox, tenancy, CI, Docker | ✅ Done |
 | 2 | Identity, RBAC, teams, audit | WP2, §19, §23.4 | Real users sign in; permissions enforced; audit trail | ✅ Done |
-| 3 | Meta integration & onboarding | WP3, §6–8 | Customers connect WhatsApp via Embedded Signup | Planned |
-| 4 | Webhooks & Messaging Service | WP4, §9–10, §16 | Send/receive messages reliably | Planned |
-| 5 | Contacts & CSV | WP5, §14–15 | Contact database, import/export | Planned |
-| 6 | Inbox & real-time | WP6, §11, §17.3 | Team inbox with live updates | Planned |
-| 7 | Automation engine | WP7, §12 | Rules: first match, no loops, takeover-aware | Planned |
-| 8 | Bulk Messaging | WP8, §13 | Saved, reusable, safe bulk campaigns | Planned |
-| 9 | Reports, notifications, platform ops | WP9, §17–18, §24 | Reports, notification centre, kill switches, DLQ replay | Planned |
+| 3 | Meta integration & onboarding | WP3, §6–8 | Customers connect WhatsApp via Embedded Signup | ✅ Done |
+| 4 | Webhooks & Messaging Service | WP4, §9–10, §16 | Send/receive messages reliably | ✅ Done |
+| 5 | Contacts & CSV | WP5, §14–15 | Contact database, import/export | ✅ Done |
+| 6 | Inbox & real-time | WP6, §11, §17.3 | Team inbox with live updates | ✅ Done |
+| 7 | Automation engine | WP7, §12 | Rules: first match, no loops, takeover-aware | ✅ Done |
+| 8 | Bulk Messaging | WP8, §13 | Saved, reusable, safe bulk campaigns | ✅ Done |
+| 9 | Reports, notifications, platform ops | WP9, §17–18, §24 | Reports, notification centre, kill switches, DLQ replay | ✅ Done |
 | 10 | Hardening & launch | WP10, §26, §28 | Load/security tests, drills, UAT, go-live | Planned |
 
 ### Track 0: Meta readiness (spec WP0). Start immediately, it is not code.
@@ -343,7 +343,13 @@ auto-pause alert is an outbox event and audit entry until notifications arrive i
 
 ---
 
-## Phase 9: Reports, notifications & platform operations
+## Phase 9: Reports, notifications & platform operations ✅
+
+Built on its own branch on top of Phase 8; see ADR 0016. Differences from the plan below:
+`daily_report_summaries` is not needed yet, failed Celery jobs are covered by the dead outbox
+events (tasks are started from events), the kill switch in the console is per number
+(organization and platform switches already existed), and Sentry runs only if the operator
+installs `sentry_sdk`.
 
 **Goal:** admins can see how things are going, and operators can fix problems **without
 touching the database**.

@@ -16,7 +16,9 @@ from app.modules.identity.dependencies import (
 from app.modules.identity.directory import (
     UserSummary,
     active_member_role,
+    active_members,
     is_organization_member,
+    members_with_permission,
     session_family_active,
     user_summaries,
 )
@@ -25,9 +27,17 @@ from app.modules.identity.models import (
     MembershipStatus,
     OrganizationRole,
     PlatformRole,
+    SupportAccessGrant,
     UserStatus,
 )
 from app.modules.identity.permissions import Permission, PlatformPermission, permissions_for
+from app.modules.identity.support_access import (
+    SupportGrantNotFoundError,
+    end_grant,
+    list_organization_grants,
+    list_user_grants,
+    open_grant,
+)
 
 __all__ = [
     "INVITATION_CREATED",
@@ -41,10 +51,18 @@ __all__ = [
     "PlatformPermission",
     "PlatformRole",
     "Principal",
+    "SupportAccessGrant",
+    "SupportGrantNotFoundError",
     "UserStatus",
     "UserSummary",
     "active_member_role",
+    "active_members",
+    "end_grant",
     "is_organization_member",
+    "list_organization_grants",
+    "list_user_grants",
+    "members_with_permission",
+    "open_grant",
     "permissions_for",
     "require_org_access",
     "require_platform_permission",

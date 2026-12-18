@@ -1,0 +1,96 @@
+"use client";
+
+/**
+ * Organization side of support access: who from the platform team can look at this
+ * organization's data, why, until when, and a button to end it early.
+ */
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { Button, FormError, Notice } from "@/components/ui/form";
+import { Loading, PageHeader } from "@/components/ui/page";
+import { RequirePermission } from "@/features/settings/require-permission";
+import { apiFetch, type Schemas } from "@/lib/api/client";
+import { useAuth } from "@/lib/auth/auth-provider";
+
+type Grant = Schemas["SupportGrantRead"];
+
+const path = (organizationId: string) => `/api/v1/organizations/${organizationId}/support-access`;
+
+export function SupportAccessSettings() {
+  return (
+    <RequirePermission permission="audit.read" what="support access">
+      {(organizationId) => <Grants organizationId={organizationId} />}
+    </RequirePermission>
+  );
+}
+
+function Grants({ organizationId }: { organizationId: string }) {
+  const { can } = useAuth();
+  const queryClient = useQueryClient();
+  const key = ["support-access", organizationId] as const;
+  const grants = useQuery({
+    queryKey: key,
+    queryFn: () => apiFetch<Grant[]>(path(organizationId)),
+  });
+  const end = useMutation({
+    mutationFn: (grantId: string) =>
+      apiFetch<Grant>(`${path(organizationId)}/${grantId}/end`, { method: "POST" }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
+  });
+
+  return (
+    <>
+      <PageHeader title="Support access" />
+      <Notice>
+        The platform support team can open read-only access to your organization for up to a few
+        hours, with a reason. Every opening is in your audit log, and you can end it here at any
+        time.
+      </Notice>
+      <FormError error={end.error} />
+      {grants.isPending ? (
+        <Loading />
+      ) : grants.isError ? (
+        <FormError error={grants.error} />
+      ) : grants.data.length === 0 ? (
+        <p className="mt-4 text-sm text-gray-600">Nobody has opened support access.</p>
+      ) : (
+        <table className="mt-4 w-full text-left text-sm">
+          <thead className="border-b text-gray-500">
+            <tr>
+              <th className="py-2">Opened</th>
+              <th>Reason</th>
+              <th>Until</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {grants.data.map((grant) => (
+              <tr key={grant.id} className="border-b align-top">
+                <td className="py-2 whitespace-nowrap">
+                  {new Date(grant.created_at).toLocaleString()}
+                </td>
+                <td>{grant.reason}</td>
+                <td className="whitespace-nowrap">
+                  {grant.active
+                    ? new Date(grant.expires_at).toLocaleString()
+                    : `ended ${new Date(grant.ended_at ?? grant.expires_at).toLocaleString()}`}
+                </td>
+                <td className="text-right">
+                  {grant.active && can("organization.update") ? (
+                    <Button
+                      variant="danger"
+                      busy={end.isPending && end.variables === grant.id}
+                      onClick={() => end.mutate(grant.id)}
+                    >
+                      End access
+                    </Button>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}

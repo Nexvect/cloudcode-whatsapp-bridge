@@ -87,6 +87,36 @@
         "title": "AccessTokenResponse",
         "type": "object"
       },
+      "ActionFailureRead": {
+        "properties": {
+          "action_type": {
+            "title": "Action Type",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          }
+        },
+        "required": [
+          "action_type",
+          "error_code",
+          "count"
+        ],
+        "title": "ActionFailureRead",
+        "type": "object"
+      },
       "ActionLogRead": {
         "properties": {
           "action_type": {
@@ -363,6 +393,18 @@
             "title": "Occurred At",
             "type": "string"
           },
+          "organization_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Id"
+          },
           "request_id": {
             "anyOf": [
               {
@@ -382,6 +424,7 @@
         },
         "required": [
           "id",
+          "organization_id",
           "occurred_at",
           "actor_type",
           "actor_user_id",
@@ -395,6 +438,47 @@
         "title": "AuditEventRead",
         "type": "object"
       },
+      "AutomationReportRead": {
+        "properties": {
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Status",
+            "type": "object"
+          },
+          "executions": {
+            "title": "Executions",
+            "type": "integer"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/ActionFailureRead"
+            },
+            "title": "Failures",
+            "type": "array"
+          },
+          "period": {
+            "$ref": "#/components/schemas/PeriodRead"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleActivityRead"
+            },
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "period",
+          "executions",
+          "by_status",
+          "rules",
+          "failures"
+        ],
+        "title": "AutomationReportRead",
+        "type": "object"
+      },
       "AutomationState": {
         "enum": [
           "active",
@@ -402,6 +486,47 @@
         ],
         "title": "AutomationState",
         "type": "string"
+      },
+      "BulkReportRead": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/PeriodRead"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/RunOutcomeRead"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "totals_by_delivery": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Totals By Delivery",
+            "type": "object"
+          },
+          "totals_by_state": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Totals By State",
+            "type": "object"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "period",
+          "runs",
+          "totals_by_state",
+          "totals_by_delivery",
+          "truncated"
+        ],
+        "title": "BulkReportRead",
+        "type": "object"
       },
       "BusinessHoursCondition": {
         "additionalProperties": false,
@@ -1849,6 +1974,43 @@
         "title": "DuplicateGroup",
         "type": "object"
       },
+      "DurationStatsRead": {
+        "properties": {
+          "average_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Seconds"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "median_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Seconds"
+          }
+        },
+        "required": [
+          "count",
+          "median_seconds",
+          "average_seconds"
+        ],
+        "title": "DurationStatsRead",
+        "type": "object"
+      },
       "EmbeddedSignupSessionInfo": {
         "description": "The ``data`` of the WA_EMBEDDED_SIGNUP message the Meta popup posts to our page.\n\nv5 (spec section 7.3): ``messaging_account_ids`` is the current field; ``waba_id`` is the\nolder one, still accepted and folded into the list. ``extra=\"ignore\"``: Meta may add\nfields, and an unknown field must not break onboarding.\n\nThese IDs come from the BROWSER, so they are hints only. The backend uses only the assets\nthe token is actually granted (``debug_token``), never these values as proof of access.",
         "properties": {
@@ -2682,6 +2844,114 @@
         "title": "ImportUploaded",
         "type": "object"
       },
+      "InboxDayRead": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "inbound_messages": {
+            "title": "Inbound Messages",
+            "type": "integer"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "integer"
+          },
+          "outbound_messages": {
+            "title": "Outbound Messages",
+            "type": "integer"
+          },
+          "resolved": {
+            "title": "Resolved",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "opened",
+          "resolved",
+          "inbound_messages",
+          "outbound_messages"
+        ],
+        "title": "InboxDayRead",
+        "type": "object"
+      },
+      "InboxReportRead": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/InboxDayRead"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "first_response": {
+            "$ref": "#/components/schemas/DurationStatsRead"
+          },
+          "inbound_messages": {
+            "title": "Inbound Messages",
+            "type": "integer"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "integer"
+          },
+          "outbound_by_source": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Outbound By Source",
+            "type": "object"
+          },
+          "outbound_messages": {
+            "title": "Outbound Messages",
+            "type": "integer"
+          },
+          "period": {
+            "$ref": "#/components/schemas/PeriodRead"
+          },
+          "reopened": {
+            "title": "Reopened",
+            "type": "integer"
+          },
+          "resolution": {
+            "$ref": "#/components/schemas/DurationStatsRead"
+          },
+          "resolved": {
+            "title": "Resolved",
+            "type": "integer"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          }
+        },
+        "required": [
+          "period",
+          "team_id",
+          "opened",
+          "reopened",
+          "resolved",
+          "inbound_messages",
+          "outbound_messages",
+          "outbound_by_source",
+          "first_response",
+          "resolution",
+          "days"
+        ],
+        "title": "InboxReportRead",
+        "type": "object"
+      },
       "InviteMemberRequest": {
         "additionalProperties": false,
         "properties": {
@@ -3170,6 +3440,19 @@
           "mfa_required"
         ],
         "title": "LoginResult",
+        "type": "object"
+      },
+      "MarkedReadRead": {
+        "properties": {
+          "marked": {
+            "title": "Marked",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "marked"
+        ],
+        "title": "MarkedReadRead",
         "type": "object"
       },
       "MeResponse": {
@@ -4052,6 +4335,148 @@
         "title": "MfaVerifyRequest",
         "type": "object"
       },
+      "NotificationKind": {
+        "enum": [
+          "conversation.assigned",
+          "automation.notify",
+          "bulk.run_auto_paused",
+          "connection.needs_attention"
+        ],
+        "title": "NotificationKind",
+        "type": "string"
+      },
+      "NotificationPreferenceRead": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "boolean"
+          },
+          "in_app": {
+            "title": "In App",
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NotificationKind"
+          }
+        },
+        "required": [
+          "kind",
+          "in_app",
+          "email"
+        ],
+        "title": "NotificationPreferenceRead",
+        "type": "object"
+      },
+      "NotificationPreferencesUpdate": {
+        "properties": {
+          "preferences": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationPreferenceRead"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Preferences",
+            "type": "array"
+          }
+        },
+        "required": [
+          "preferences"
+        ],
+        "title": "NotificationPreferencesUpdate",
+        "type": "object"
+      },
+      "NotificationRead": {
+        "properties": {
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "entity_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Id"
+          },
+          "entity_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Type"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NotificationKind"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A path inside the dashboard, e.g. /inbox/?id=\u2026",
+            "title": "Link"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "body",
+          "link",
+          "entity_type",
+          "entity_id",
+          "created_at",
+          "read_at"
+        ],
+        "title": "NotificationRead",
+        "type": "object"
+      },
       "NotifyAction": {
         "additionalProperties": false,
         "description": "Ask for a notification to these people or teams. The notification centre arrives in\nPhase 9; until then the request is recorded (and visible in the execution log).",
@@ -4091,6 +4516,21 @@
           "message"
         ],
         "title": "NotifyAction",
+        "type": "object"
+      },
+      "NumberPauseSet": {
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "NumberPauseSet",
         "type": "object"
       },
       "OnboardingCancel": {
@@ -4308,6 +4748,62 @@
         "title": "OrganizationCreate",
         "type": "object"
       },
+      "OrganizationHealthRead": {
+        "properties": {
+          "connections_by_state": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Connections By State",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "numbers": {
+            "title": "Numbers",
+            "type": "integer"
+          },
+          "numbers_low_quality": {
+            "title": "Numbers Low Quality",
+            "type": "integer"
+          },
+          "numbers_paused": {
+            "title": "Numbers Paused",
+            "type": "integer"
+          },
+          "sending_paused": {
+            "title": "Sending Paused",
+            "type": "boolean"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrganizationStatus"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "status",
+          "sending_paused",
+          "connections_by_state",
+          "numbers",
+          "numbers_paused",
+          "numbers_low_quality"
+        ],
+        "title": "OrganizationHealthRead",
+        "type": "object"
+      },
       "OrganizationRead": {
         "properties": {
           "created_at": {
@@ -4466,6 +4962,183 @@
           "reason"
         ],
         "title": "OutboundPauseSet",
+        "type": "object"
+      },
+      "OutboxEventRead": {
+        "description": "Metadata only: payloads can hold encrypted tokens and are never listed.",
+        "properties": {
+          "aggregate_id": {
+            "format": "uuid",
+            "title": "Aggregate Id",
+            "type": "string"
+          },
+          "aggregate_type": {
+            "title": "Aggregate Type",
+            "type": "string"
+          },
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "organization_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Id"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OutboxStatus"
+          }
+        },
+        "required": [
+          "id",
+          "event_type",
+          "aggregate_type",
+          "aggregate_id",
+          "organization_id",
+          "status",
+          "attempts",
+          "last_error",
+          "created_at",
+          "published_at",
+          "request_id"
+        ],
+        "title": "OutboxEventRead",
+        "type": "object"
+      },
+      "OutboxStatus": {
+        "enum": [
+          "pending",
+          "published",
+          "dead"
+        ],
+        "title": "OutboxStatus",
+        "type": "string"
+      },
+      "OutboxSummaryRead": {
+        "properties": {
+          "dead": {
+            "title": "Dead",
+            "type": "integer"
+          },
+          "oldest_pending_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Pending Seconds"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pending",
+          "dead",
+          "oldest_pending_seconds"
+        ],
+        "title": "OutboxSummaryRead",
+        "type": "object"
+      },
+      "OverviewRead": {
+        "properties": {
+          "bulk_runs_active": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Bulk Runs Active",
+            "type": "object"
+          },
+          "outbound_last_15_minutes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Outbound Last 15 Minutes",
+            "type": "object"
+          },
+          "outbox": {
+            "$ref": "#/components/schemas/OutboxSummaryRead"
+          },
+          "paused_organizations": {
+            "title": "Paused Organizations",
+            "type": "integer"
+          },
+          "platform_sending_paused": {
+            "title": "Platform Sending Paused",
+            "type": "boolean"
+          },
+          "webhooks": {
+            "$ref": "#/components/schemas/WebhookSummaryRead"
+          }
+        },
+        "required": [
+          "platform_sending_paused",
+          "paused_organizations",
+          "outbox",
+          "webhooks",
+          "bulk_runs_active",
+          "outbound_last_15_minutes"
+        ],
+        "title": "OverviewRead",
         "type": "object"
       },
       "Page_AuditEventRead_": {
@@ -4787,6 +5460,64 @@
         "title": "Page[MessageRead]",
         "type": "object"
       },
+      "Page_NotificationRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `after` to fetch the next page; null on the last page.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[NotificationRead]",
+        "type": "object"
+      },
+      "Page_OrganizationHealthRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrganizationHealthRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `after` to fetch the next page; null on the last page.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[OrganizationHealthRead]",
+        "type": "object"
+      },
       "Page_OrganizationRead_": {
         "properties": {
           "items": {
@@ -4814,6 +5545,35 @@
           "items"
         ],
         "title": "Page[OrganizationRead]",
+        "type": "object"
+      },
+      "Page_OutboxEventRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OutboxEventRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `after` to fetch the next page; null on the last page.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[OutboxEventRead]",
         "type": "object"
       },
       "Page_RecipientRead_": {
@@ -4874,6 +5634,35 @@
         "title": "Page[RunSummary]",
         "type": "object"
       },
+      "Page_WebhookEventRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WebhookEventRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `after` to fetch the next page; null on the last page.",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[WebhookEventRead]",
+        "type": "object"
+      },
       "PauseScope": {
         "enum": [
           "platform",
@@ -4881,6 +5670,31 @@
         ],
         "title": "PauseScope",
         "type": "string"
+      },
+      "PeriodRead": {
+        "properties": {
+          "first_day": {
+            "format": "date",
+            "title": "First Day",
+            "type": "string"
+          },
+          "last_day": {
+            "format": "date",
+            "title": "Last Day",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "first_day",
+          "last_day",
+          "timezone"
+        ],
+        "title": "PeriodRead",
+        "type": "object"
       },
       "Permission": {
         "enum": [
@@ -4955,6 +5769,48 @@
           "number"
         ],
         "title": "PhoneCreate",
+        "type": "object"
+      },
+      "PhoneNumberHealthRead": {
+        "properties": {
+          "display_phone_number": {
+            "title": "Display Phone Number",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "organization_id": {
+            "format": "uuid",
+            "title": "Organization Id",
+            "type": "string"
+          },
+          "quality_rating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Rating"
+          },
+          "sending_paused": {
+            "title": "Sending Paused",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "display_phone_number",
+          "quality_rating",
+          "sending_paused"
+        ],
+        "title": "PhoneNumberHealthRead",
         "type": "object"
       },
       "PhoneNumberRead": {
@@ -5266,7 +6122,11 @@
           "platform.organizations.read",
           "platform.organizations.manage",
           "platform.organization_users.manage",
-          "platform.outbound.pause"
+          "platform.outbound.pause",
+          "platform.operations.read",
+          "platform.operations.manage",
+          "platform.audit.read",
+          "platform.support_access"
         ],
         "title": "PlatformPermission",
         "type": "string"
@@ -5829,6 +6689,43 @@
         ],
         "title": "RowOutcome",
         "type": "string"
+      },
+      "RuleActivityRead": {
+        "properties": {
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Status",
+            "type": "object"
+          },
+          "executions": {
+            "title": "Executions",
+            "type": "integer"
+          },
+          "failed_actions": {
+            "title": "Failed Actions",
+            "type": "integer"
+          },
+          "rule_id": {
+            "format": "uuid",
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "rule_name": {
+            "title": "Rule Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_id",
+          "rule_name",
+          "executions",
+          "by_status",
+          "failed_actions"
+        ],
+        "title": "RuleActivityRead",
+        "type": "object"
       },
       "RuleCreate": {
         "additionalProperties": false,
@@ -6618,6 +7515,86 @@
         "title": "RunEventRead",
         "type": "object"
       },
+      "RunOutcomeRead": {
+        "properties": {
+          "by_delivery": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Delivery",
+            "type": "object"
+          },
+          "by_state": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By State",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "eligible_recipients": {
+            "title": "Eligible Recipients",
+            "type": "integer"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "job_name": {
+            "title": "Job Name",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_recipients": {
+            "title": "Total Recipients",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "job_id",
+          "job_name",
+          "number",
+          "status",
+          "created_at",
+          "finished_at",
+          "total_recipients",
+          "eligible_recipients",
+          "by_state",
+          "by_delivery"
+        ],
+        "title": "RunOutcomeRead",
+        "type": "object"
+      },
       "RunProgress": {
         "properties": {
           "cancelled": {
@@ -7049,6 +8026,115 @@
           "expires_in"
         ],
         "title": "StreamTicketRead",
+        "type": "object"
+      },
+      "SupportGrantCreate": {
+        "properties": {
+          "minutes": {
+            "anyOf": [
+              {
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Default 60; capped by settings",
+            "title": "Minutes"
+          },
+          "organization_id": {
+            "format": "uuid",
+            "title": "Organization Id",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why you need to look",
+            "maxLength": 500,
+            "minLength": 10,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "organization_id",
+          "reason"
+        ],
+        "title": "SupportGrantCreate",
+        "type": "object"
+      },
+      "SupportGrantRead": {
+        "properties": {
+          "active": {
+            "default": false,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "ended_by_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended By User Id"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "organization_id": {
+            "format": "uuid",
+            "title": "Organization Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "user_id",
+          "reason",
+          "created_at",
+          "expires_at",
+          "ended_at",
+          "ended_by_user_id"
+        ],
+        "title": "SupportGrantRead",
         "type": "object"
       },
       "SyncState": {
@@ -7571,6 +8657,19 @@
         "title": "UnknownOutcomeResolve",
         "type": "object"
       },
+      "UnreadCountRead": {
+        "properties": {
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unread"
+        ],
+        "title": "UnreadCountRead",
+        "type": "object"
+      },
       "UpdateMemberRequest": {
         "additionalProperties": false,
         "properties": {
@@ -7683,6 +8782,147 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "WebhookEventRead": {
+        "description": "Metadata only: the payload holds customer messages and is never listed.",
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "meta_phone_number_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta Phone Number Id"
+          },
+          "meta_waba_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meta Waba Id"
+          },
+          "organization_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Id"
+          },
+          "processed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processed At"
+          },
+          "processing_state": {
+            "$ref": "#/components/schemas/WebhookProcessingState"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "field",
+          "meta_waba_id",
+          "meta_phone_number_id",
+          "processing_state",
+          "error_code",
+          "attempts",
+          "received_at",
+          "processed_at"
+        ],
+        "title": "WebhookEventRead",
+        "type": "object"
+      },
+      "WebhookProcessingState": {
+        "enum": [
+          "received",
+          "processed",
+          "unmapped",
+          "unsupported",
+          "failed"
+        ],
+        "title": "WebhookProcessingState",
+        "type": "string"
+      },
+      "WebhookSummaryRead": {
+        "properties": {
+          "by_state_last_day": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By State Last Day",
+            "type": "object"
+          },
+          "oldest_waiting_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Waiting Seconds"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "waiting",
+          "oldest_waiting_seconds",
+          "by_state_last_day"
+        ],
+        "title": "WebhookSummaryRead",
         "type": "object"
       },
       "Weekday": {
@@ -8482,6 +9722,7 @@
             }
           },
           {
+            "description": "Exact action, or a prefix ending in *",
             "in": "query",
             "name": "action",
             "required": false,
@@ -8495,6 +9736,7 @@
                   "type": "null"
                 }
               ],
+              "description": "Exact action, or a prefix ending in *",
               "title": "Action"
             }
           },
@@ -8513,6 +9755,61 @@
                 }
               ],
               "title": "Actor User Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entity_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 50,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entity Type"
+            }
+          },
+          {
+            "description": "Only events at or after this time",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only events at or after this time",
+              "title": "Since"
+            }
+          },
+          {
+            "description": "Only events before this time",
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only events before this time",
+              "title": "Until"
             }
           }
         ],
@@ -8544,6 +9841,141 @@
           }
         ],
         "summary": "List audit events (newest first)",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/audit-events/export": {
+      "get": {
+        "operationId": "export_events_api_v1_organizations__organization_id__audit_events_export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact action, or a prefix ending in *",
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exact action, or a prefix ending in *",
+              "title": "Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "actor_user_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Actor User Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entity_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 50,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entity Type"
+            }
+          },
+          {
+            "description": "Only events at or after this time",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only events at or after this time",
+              "title": "Since"
+            }
+          },
+          {
+            "description": "Only events before this time",
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only events before this time",
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Download audit events as CSV (newest first, capped)",
         "tags": [
           "audit"
         ]
@@ -13759,6 +15191,749 @@
         ]
       }
     },
+    "/api/v1/organizations/{organization_id}/notifications": {
+      "get": {
+        "operationId": "list_notifications_api_v1_organizations__organization_id__notifications_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "next_cursor of the previous page",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "next_cursor of the previous page",
+              "title": "Before"
+            }
+          },
+          {
+            "description": "Only unread notifications",
+            "in": "query",
+            "name": "unread",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Only unread notifications",
+              "title": "Unread",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_NotificationRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List my notifications (newest first)",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/notifications/preferences": {
+      "get": {
+        "operationId": "get_preferences_api_v1_organizations__organization_id__notifications_preferences_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationPreferenceRead"
+                  },
+                  "title": "Response Get Preferences Api V1 Organizations  Organization Id  Notifications Preferences Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My notification preferences, one per kind",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "put": {
+        "operationId": "set_preferences_api_v1_organizations__organization_id__notifications_preferences_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPreferencesUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationPreferenceRead"
+                  },
+                  "title": "Response Set Preferences Api V1 Organizations  Organization Id  Notifications Preferences Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change my notification preferences",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/notifications/read-all": {
+      "post": {
+        "operationId": "mark_all_read_api_v1_organizations__organization_id__notifications_read_all_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkedReadRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mark all my notifications read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/notifications/unread-count": {
+      "get": {
+        "operationId": "get_unread_count_api_v1_organizations__organization_id__notifications_unread_count_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCountRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "How many of my notifications are unread",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/notifications/{notification_id}/read": {
+      "post": {
+        "operationId": "mark_read_api_v1_organizations__organization_id__notifications__notification_id__read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notification_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Notification Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mark one of my notifications read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/reports/automation": {
+      "get": {
+        "operationId": "get_automation_report_api_v1_organizations__organization_id__reports_automation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First day (organization time zone)",
+            "in": "query",
+            "name": "first_day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (organization time zone)",
+              "title": "First Day"
+            }
+          },
+          {
+            "description": "Last day, inclusive (default today)",
+            "in": "query",
+            "name": "last_day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day, inclusive (default today)",
+              "title": "Last Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationReportRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Rule matches and action failures in the period",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/reports/bulk": {
+      "get": {
+        "operationId": "get_bulk_report_api_v1_organizations__organization_id__reports_bulk_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First day (organization time zone)",
+            "in": "query",
+            "name": "first_day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (organization time zone)",
+              "title": "First Day"
+            }
+          },
+          {
+            "description": "Last day, inclusive (default today)",
+            "in": "query",
+            "name": "last_day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day, inclusive (default today)",
+              "title": "Last Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkReportRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Outcomes of the bulk runs created in the period",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/reports/inbox": {
+      "get": {
+        "description": "First response = creation to the first reply a person sent from the inbox. Resolution = creation (or the latest reopen) to each resolve in the period.",
+        "operationId": "get_inbox_report_api_v1_organizations__organization_id__reports_inbox_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First day (organization time zone)",
+            "in": "query",
+            "name": "first_day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day (organization time zone)",
+              "title": "First Day"
+            }
+          },
+          {
+            "description": "Last day, inclusive (default today)",
+            "in": "query",
+            "name": "last_day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day, inclusive (default today)",
+              "title": "Last Day"
+            }
+          },
+          {
+            "in": "query",
+            "name": "team_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxReportRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Inbox volume, first response, resolution and reopens",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/support-access": {
+      "get": {
+        "operationId": "list_org_grants_api_v1_organizations__organization_id__support_access_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SupportGrantRead"
+                  },
+                  "title": "Response List Org Grants Api V1 Organizations  Organization Id  Support Access Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Who from platform support had access, and why",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization_id}/support-access/{grant_id}/end": {
+      "post": {
+        "operationId": "end_org_grant_api_v1_organizations__organization_id__support_access__grant_id__end_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "grant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Grant Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportGrantRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "End a support access grant now",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
     "/api/v1/organizations/{organization_id}/teams": {
       "get": {
         "operationId": "list_teams_api_v1_organizations__organization_id__teams_get",
@@ -15156,6 +17331,870 @@
         ]
       }
     },
+    "/api/v1/platform/audit-events": {
+      "get": {
+        "operationId": "search_audit_api_v1_platform_audit_events_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "organization_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Organization Id"
+            }
+          },
+          {
+            "description": "Exact action, or a prefix ending in *",
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exact action, or a prefix ending in *",
+              "title": "Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "actor_user_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Actor User Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entity_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 50,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entity Type"
+            }
+          },
+          {
+            "description": "Only events at or after this time",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only events at or after this time",
+              "title": "Since"
+            }
+          },
+          {
+            "description": "Only events before this time",
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only events before this time",
+              "title": "Until"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Cursor: next_cursor of the previous page",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cursor: next_cursor of the previous page",
+              "title": "Before"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AuditEventRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Search the audit trail across organizations",
+        "tags": [
+          "platform-operations"
+        ]
+      }
+    },
+    "/api/v1/platform/audit-events/export": {
+      "get": {
+        "operationId": "export_audit_api_v1_platform_audit_events_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "organization_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Organization Id"
+            }
+          },
+          {
+            "description": "Exact action, or a prefix ending in *",
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Exact action, or a prefix ending in *",
+              "title": "Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "actor_user_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Actor User Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entity_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 50,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entity Type"
+            }
+          },
+          {
+            "description": "Only events at or after this time",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only events at or after this time",
+              "title": "Since"
+            }
+          },
+          {
+            "description": "Only events before this time",
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only events before this time",
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Download a cross-organization audit search as CSV (capped)",
+        "tags": [
+          "platform-operations"
+        ]
+      }
+    },
+    "/api/v1/platform/operations/organizations": {
+      "get": {
+        "operationId": "list_organization_health_api_v1_platform_operations_organizations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_OrganizationHealthRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Organizations with connection health",
+        "tags": [
+          "platform-operations"
+        ]
+      }
+    },
+    "/api/v1/platform/operations/organizations/{organization_id}/phone-numbers": {
+      "get": {
+        "operationId": "list_organization_numbers_api_v1_platform_operations_organizations__organization_id__phone_numbers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PhoneNumberHealthRead"
+                  },
+                  "title": "Response List Organization Numbers Api V1 Platform Operations Organizations  Organization Id  Phone Numbers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "An organization's numbers, with quality and pause state",
+        "tags": [
+          "platform-operations"
+        ]
+      }
+    },
+    "/api/v1/platform/operations/organizations/{organization_id}/phone-numbers/{phone_number_id}/pause": {
+      "delete": {
+        "operationId": "resume_number_api_v1_platform_operations_organizations__organization_id__phone_numbers__phone_number_id__pause_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Phone Number Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneNumberHealthRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Resume sending from one number",
+        "tags": [
+          "platform-operations"
+        ]
+      },
+      "put": {
+        "operationId": "pause_number_api_v1_platform_operations_organizations__organization_id__phone_numbers__phone_number_id__pause_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "phone_number_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Phone Number Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NumberPauseSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneNumberHealthRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Kill switch: stop all sending from one number",
+        "tags": [
+          "platform-operations"
+        ]
+      }
+    },
+    "/api/v1/platform/operations/outbox-events": {
+      "get": {
+        "operationId": "list_events_api_v1_platform_operations_outbox_events_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/OutboxStatus",
+              "default": "dead"
+            }
+          },
+          {
+            "in": "query",
+            "name": "organization_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Organization Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Cursor: next_cursor of the previous page",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cursor: next_cursor of the previous page",
+              "title": "Before"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_OutboxEventRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Background events by status (default: dead)",
+        "tags": [
+          "platform-operations"
+        ]
+      }
+    },
+    "/api/v1/platform/operations/outbox-events/{event_id}/replay": {
+      "post": {
+        "operationId": "replay_event_api_v1_platform_operations_outbox_events__event_id__replay_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboxEventRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Retry a dead event from scratch",
+        "tags": [
+          "platform-operations"
+        ]
+      }
+    },
+    "/api/v1/platform/operations/overview": {
+      "get": {
+        "operationId": "get_overview_api_v1_platform_operations_overview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Platform health at a glance",
+        "tags": [
+          "platform-operations"
+        ]
+      }
+    },
+    "/api/v1/platform/operations/webhook-events": {
+      "get": {
+        "operationId": "list_webhooks_api_v1_platform_operations_webhook_events_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/WebhookProcessingState"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Cursor: next_cursor of the previous page",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cursor: next_cursor of the previous page",
+              "title": "Before"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_WebhookEventRead_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Unmapped, failed and unsupported webhooks",
+        "tags": [
+          "platform-operations"
+        ]
+      }
+    },
+    "/api/v1/platform/operations/webhook-events/{webhook_event_id}/reprocess": {
+      "post": {
+        "operationId": "reprocess_webhook_api_v1_platform_operations_webhook_events__webhook_event_id__reprocess_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "webhook_event_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Webhook Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookEventRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Process an unmapped/failed webhook again",
+        "tags": [
+          "platform-operations"
+        ]
+      }
+    },
     "/api/v1/platform/outbound-pauses": {
       "get": {
         "operationId": "list_pauses_api_v1_platform_outbound_pauses_get",
@@ -15343,6 +18382,138 @@
         "summary": "Pause all outbound sending on the platform",
         "tags": [
           "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/support-access": {
+      "get": {
+        "operationId": "list_my_grants_api_v1_platform_support_access_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SupportGrantRead"
+                  },
+                  "title": "Response List My Grants Api V1 Platform Support Access Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My support access grants (newest first)",
+        "tags": [
+          "platform-operations"
+        ]
+      },
+      "post": {
+        "operationId": "open_support_access_api_v1_platform_support_access_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportGrantCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportGrantRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Open read-only support access",
+        "tags": [
+          "platform-operations"
+        ]
+      }
+    },
+    "/api/v1/platform/support-access/organizations/{organization_id}/{grant_id}/end": {
+      "post": {
+        "operationId": "end_my_grant_api_v1_platform_support_access_organizations__organization_id___grant_id__end_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "grant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Grant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportGrantRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "End my support access early",
+        "tags": [
+          "platform-operations"
         ]
       }
     },

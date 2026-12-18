@@ -9,5 +9,12 @@ Public API for other modules: the event names it publishes.
 """
 
 from app.modules.bulk.events import RUN_AUTO_PAUSED, RUN_CREATED
+from app.modules.bulk.reports import BulkReport, active_run_counts, bulk_report
 
-__all__ = ["RUN_AUTO_PAUSED", "RUN_CREATED"]
+__all__ = [
+    "RUN_AUTO_PAUSED",
+    "RUN_CREATED",
+    "BulkReport",
+    "active_run_counts",
+    "bulk_report",
+]

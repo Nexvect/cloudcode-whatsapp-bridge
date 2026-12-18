@@ -21,3 +21,4 @@ that supersedes it. Do not rewrite history.
 | [0013](0013-inbox-and-live-updates.md) | Shared inbox: visibility in queries, conversation history, live hints over SSE |
 | [0014](0014-automation-rules.md) | Automation rules: fixed shapes, first match wins, one run per event |
 | [0015](0015-bulk-messaging.md) | Bulk messaging: versioned jobs, frozen runs, one message per recipient |
+| [0016](0016-reports-notifications-operations.md) | Reports, notifications, platform console and support access |

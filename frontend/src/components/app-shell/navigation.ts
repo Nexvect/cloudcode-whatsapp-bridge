@@ -18,13 +18,26 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Contacts", href: "/contacts/", ready: true, permission: "contacts.read" },
   { label: "Bulk Messaging", href: "/bulk-messaging/", ready: true, permission: "bulk.manage" },
   { label: "Automations", href: "/automations/", ready: true, permission: "automation.read" },
-  { label: "Reports", href: "/reports/", ready: false, permission: "reports.read" },
+  { label: "Reports", href: "/reports/", ready: true, permission: "reports.read" },
+  { label: "Notifications", href: "/notifications/", ready: true },
   { label: "Settings", href: "/settings/", ready: true, permission: "organization.read" },
   {
     label: "Organizations",
     href: "/platform/organizations/",
     ready: true,
     platformPermission: "platform.organizations.read",
+  },
+  {
+    label: "Operations",
+    href: "/platform/operations/",
+    ready: true,
+    platformPermission: "platform.operations.read",
+  },
+  {
+    label: "Platform audit",
+    href: "/platform/audit/",
+    ready: true,
+    platformPermission: "platform.audit.read",
   },
   { label: "System status", href: "/status/", ready: true },
 ];
@@ -49,5 +62,6 @@ export const SETTINGS_SECTIONS: readonly {
   { label: "Teams", href: "/settings/teams/", permission: "teams.read" },
   { label: "WhatsApp accounts", href: "/settings/whatsapp/", permission: "meta_accounts.read" },
   { label: "Audit log", href: "/settings/audit/", permission: "audit.read" },
+  { label: "Support access", href: "/settings/support-access/", permission: "audit.read" },
   { label: "My security", href: "/settings/security/" },
 ];

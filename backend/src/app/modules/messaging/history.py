@@ -11,6 +11,8 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.core.time import utcnow
+from app.infrastructure.outbox import add_event
+from app.modules.messaging.events import CONVERSATION_ASSIGNED
 from app.modules.messaging.models import (
     AutomationState,
     Conversation,
@@ -44,6 +46,24 @@ def record_event(
         reason=reason,
     )
     session.add(event)
+    if (
+        event_type is ConversationEventType.ASSIGNED
+        and to_value is not None
+        and str(to_value) != str(actor_user_id)
+    ):
+        # Tell the new assignee (notifications). Not when people take a conversation themselves.
+        add_event(
+            session,
+            event_type=CONVERSATION_ASSIGNED,
+            aggregate_type="conversation",
+            aggregate_id=conversation.id,
+            organization_id=conversation.organization_id,
+            payload={
+                "conversation_id": str(conversation.id),
+                "assignee_user_id": str(to_value),
+                "actor_user_id": str(actor_user_id) if actor_user_id else None,
+            },
+        )
     return event
 
 

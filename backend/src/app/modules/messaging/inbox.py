@@ -134,6 +134,8 @@ class InboxScope:
     def may_see_hint(self, hint: dict[str, Any]) -> bool:
         """Should this person be told about a real-time hint? Generous on purpose: the hint
         only says "refetch"; the refetch itself applies the rules above."""
+        if hint.get("personal"):
+            return str(self.user_id) in hint.get("user_ids", [])
         if self.sees_all:
             return True
         teams = {_as_uuid(value) for value in hint.get("team_ids", [])}

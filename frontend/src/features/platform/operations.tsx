@@ -1,0 +1,425 @@
+"use client";
+
+/**
+ * Platform console: health across organizations, the number kill switch, dead background
+ * events, webhooks that need a look, and read-only support access.
+ */
+import { useState, type FormEvent } from "react";
+
+import { Button, FormError, Notice, SelectField, TextField } from "@/components/ui/form";
+import { Loading, PageHeader, PermissionDenied } from "@/components/ui/page";
+import {
+  useDeadEvents,
+  useMySupportGrants,
+  useOperationsMutations,
+  useOrganizationHealth,
+  useOrganizationNumbers,
+  useOverview,
+  useReviewWebhooks,
+  useSupportGrantMutations,
+  type OrganizationHealth,
+} from "@/features/platform/api";
+import { formatDuration } from "@/features/reports/api";
+import { describeCounts } from "@/features/reports/reports";
+import { useAuth } from "@/lib/auth/auth-provider";
+import { hasPlatformPermission } from "@/lib/auth/permissions";
+
+export function PlatformOperations() {
+  const { me } = useAuth();
+  if (!hasPlatformPermission(me, "platform.operations.read")) {
+    return <PermissionDenied what="the platform console" />;
+  }
+  const canManage = hasPlatformPermission(me, "platform.operations.manage");
+  const canPause = hasPlatformPermission(me, "platform.outbound.pause");
+  const canSupport = hasPlatformPermission(me, "platform.support_access");
+  return (
+    <>
+      <PageHeader title="Operations" />
+      <OverviewCards />
+      <Organizations canPause={canPause} />
+      <DeadEvents canManage={canManage} />
+      <Webhooks canManage={canManage} />
+      {canSupport ? <SupportAccess /> : null}
+    </>
+  );
+}
+
+function Card({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded border border-gray-200 p-3">
+      <div className="text-xs text-gray-500 uppercase">{title}</div>
+      <div className="mt-1 text-sm">{children}</div>
+    </div>
+  );
+}
+
+function OverviewCards() {
+  const overview = useOverview();
+  if (overview.isPending) return <Loading />;
+  if (overview.isError) return <FormError error={overview.error} />;
+  const data = overview.data;
+  return (
+    <section className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-3">
+      <Card title="Sending">
+        {data.platform_sending_paused ? (
+          <span className="font-medium text-red-700">Paused for the whole platform</span>
+        ) : (
+          "On"
+        )}
+        {data.paused_organizations ? ` · ${data.paused_organizations} organizations paused` : ""}
+      </Card>
+      <Card title="Background events">
+        {data.outbox.pending} pending (oldest {formatDuration(data.outbox.oldest_pending_seconds)}),{" "}
+        <span className={data.outbox.dead ? "font-medium text-red-700" : ""}>
+          {data.outbox.dead} dead
+        </span>
+      </Card>
+      <Card title="Webhooks waiting">
+        {data.webhooks.waiting} (oldest {formatDuration(data.webhooks.oldest_waiting_seconds)})
+      </Card>
+      <Card title="Webhooks, last day">{describeCounts(data.webhooks.by_state_last_day)}</Card>
+      <Card title="Outbound, last 15 min">{describeCounts(data.outbound_last_15_minutes)}</Card>
+      <Card title="Bulk runs">{describeCounts(data.bulk_runs_active)}</Card>
+    </section>
+  );
+}
+
+function Organizations({ canPause }: { canPause: boolean }) {
+  const health = useOrganizationHealth();
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <section className="mb-8">
+      <h2 className="mb-2 font-medium">Organizations</h2>
+      {health.isPending ? (
+        <Loading />
+      ) : health.isError ? (
+        <FormError error={health.error} />
+      ) : (
+        <table className="w-full text-left text-sm">
+          <thead className="border-b text-gray-500">
+            <tr>
+              <th className="py-2">Name</th>
+              <th>Status</th>
+              <th>Connections</th>
+              <th>Numbers</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {health.data.items.map((organization) => (
+              <OrganizationRow
+                key={organization.id}
+                organization={organization}
+                expanded={open === organization.id}
+                onToggle={() => setOpen(open === organization.id ? null : organization.id)}
+                canPause={canPause}
+              />
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+function OrganizationRow({
+  organization,
+  expanded,
+  onToggle,
+  canPause,
+}: {
+  organization: OrganizationHealth;
+  expanded: boolean;
+  onToggle: () => void;
+  canPause: boolean;
+}) {
+  return (
+    <>
+      <tr className="border-b align-top">
+        <td className="py-2">
+          {organization.name}
+          {organization.sending_paused ? (
+            <span className="ml-2 text-xs text-red-700">sending paused</span>
+          ) : null}
+        </td>
+        <td>{organization.status}</td>
+        <td>{describeCounts(organization.connections_by_state)}</td>
+        <td>
+          {organization.numbers}
+          {organization.numbers_paused ? `, ${organization.numbers_paused} paused` : ""}
+          {organization.numbers_low_quality
+            ? `, ${organization.numbers_low_quality} low quality`
+            : ""}
+        </td>
+        <td className="text-right">
+          <Button variant="secondary" onClick={onToggle}>
+            {expanded ? "Hide numbers" : "Numbers"}
+          </Button>
+        </td>
+      </tr>
+      {expanded ? (
+        <tr className="border-b">
+          <td colSpan={5} className="bg-gray-50 p-3">
+            <Numbers organizationId={organization.id} canPause={canPause} />
+          </td>
+        </tr>
+      ) : null}
+    </>
+  );
+}
+
+function Numbers({ organizationId, canPause }: { organizationId: string; canPause: boolean }) {
+  const numbers = useOrganizationNumbers(organizationId, true);
+  const { pauseNumber, resumeNumber } = useOperationsMutations();
+  const [reason, setReason] = useState("");
+  if (numbers.isPending) return <Loading />;
+  if (numbers.isError) return <FormError error={numbers.error} />;
+  if (numbers.data.length === 0) return <p className="text-sm text-gray-600">No numbers.</p>;
+  return (
+    <>
+      {canPause ? (
+        <TextField
+          label="Reason for pausing (kept in the audit log)"
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          className="mb-3 max-w-md"
+        />
+      ) : null}
+      <ul className="space-y-2 text-sm">
+        {numbers.data.map((number) => (
+          <li key={number.id} className="flex items-center gap-3">
+            <span className="font-mono">{number.display_phone_number}</span>
+            <span className="text-gray-600">quality {number.quality_rating ?? "unknown"}</span>
+            {number.sending_paused ? <span className="text-red-700">paused</span> : null}
+            {canPause ? (
+              number.sending_paused ? (
+                <Button
+                  variant="secondary"
+                  busy={resumeNumber.isPending}
+                  onClick={() => resumeNumber.mutate({ organizationId, numberId: number.id })}
+                >
+                  Resume
+                </Button>
+              ) : (
+                <Button
+                  variant="danger"
+                  busy={pauseNumber.isPending}
+                  disabled={reason.trim().length < 3}
+                  onClick={() =>
+                    pauseNumber.mutate({ organizationId, numberId: number.id, reason })
+                  }
+                >
+                  Pause sending
+                </Button>
+              )
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <FormError error={pauseNumber.error ?? resumeNumber.error} />
+    </>
+  );
+}
+
+function DeadEvents({ canManage }: { canManage: boolean }) {
+  const events = useDeadEvents();
+  const { replay } = useOperationsMutations();
+  return (
+    <section className="mb-8">
+      <h2 className="mb-2 font-medium">Dead background events</h2>
+      <p className="mb-2 text-sm text-gray-600">
+        Events that failed every retry. Replaying runs them again from scratch; handlers skip work
+        they already did.
+      </p>
+      {events.isPending ? (
+        <Loading />
+      ) : events.isError ? (
+        <FormError error={events.error} />
+      ) : events.data.items.length === 0 ? (
+        <p className="text-sm text-gray-600">None.</p>
+      ) : (
+        <table className="w-full text-left text-sm">
+          <thead className="border-b text-gray-500">
+            <tr>
+              <th className="py-2">Created</th>
+              <th>Event</th>
+              <th>Attempts</th>
+              <th>Last error</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {events.data.items.map((event) => (
+              <tr key={event.id} className="border-b align-top">
+                <td className="py-2 whitespace-nowrap">
+                  {new Date(event.created_at).toLocaleString()}
+                </td>
+                <td className="font-mono text-xs">{event.event_type}</td>
+                <td>{event.attempts}</td>
+                <td className="break-all text-gray-700">{event.last_error ?? "—"}</td>
+                <td className="text-right">
+                  {canManage ? (
+                    <Button
+                      variant="secondary"
+                      busy={replay.isPending && replay.variables === event.id}
+                      onClick={() => replay.mutate(event.id)}
+                    >
+                      Replay
+                    </Button>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <FormError error={replay.error} />
+    </section>
+  );
+}
+
+function Webhooks({ canManage }: { canManage: boolean }) {
+  const webhooks = useReviewWebhooks();
+  const { reprocess } = useOperationsMutations();
+  return (
+    <section className="mb-8">
+      <h2 className="mb-2 font-medium">Webhooks that need a look</h2>
+      {webhooks.isPending ? (
+        <Loading />
+      ) : webhooks.isError ? (
+        <FormError error={webhooks.error} />
+      ) : webhooks.data.items.length === 0 ? (
+        <p className="text-sm text-gray-600">None.</p>
+      ) : (
+        <table className="w-full text-left text-sm">
+          <thead className="border-b text-gray-500">
+            <tr>
+              <th className="py-2">Received</th>
+              <th>Field</th>
+              <th>State</th>
+              <th>Error</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {webhooks.data.items.map((event) => (
+              <tr key={event.id} className="border-b align-top">
+                <td className="py-2 whitespace-nowrap">
+                  {new Date(event.received_at).toLocaleString()}
+                </td>
+                <td className="font-mono text-xs">{event.field}</td>
+                <td>{event.processing_state}</td>
+                <td>{event.error_code ?? "—"}</td>
+                <td className="text-right">
+                  {canManage && event.processing_state !== "unsupported" ? (
+                    <Button
+                      variant="secondary"
+                      busy={reprocess.isPending && reprocess.variables === event.id}
+                      onClick={() => reprocess.mutate(event.id)}
+                    >
+                      Process again
+                    </Button>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <FormError error={reprocess.error} />
+    </section>
+  );
+}
+
+function SupportAccess() {
+  const health = useOrganizationHealth();
+  const grants = useMySupportGrants();
+  const { open, end } = useSupportGrantMutations();
+  const [organizationId, setOrganizationId] = useState("");
+  const [reason, setReason] = useState("");
+  const [minutes, setMinutes] = useState("60");
+  const names = new Map((health.data?.items ?? []).map((o) => [o.id, o.name]));
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    open.mutate(
+      { organization_id: organizationId, reason, minutes: Number(minutes) },
+      { onSuccess: () => setReason("") },
+    );
+  }
+
+  return (
+    <section className="mb-8">
+      <h2 className="mb-2 font-medium">Support access</h2>
+      <Notice>
+        Opens read-only access to one organization for a limited time. The organization can see the
+        reason and end it at any time.
+      </Notice>
+      <form onSubmit={submit} className="my-3 flex flex-wrap items-end gap-3">
+        <SelectField
+          label="Organization"
+          value={organizationId}
+          onChange={(event) => setOrganizationId(event.target.value)}
+          required
+        >
+          <option value="">Choose…</option>
+          {(health.data?.items ?? []).map((organization) => (
+            <option key={organization.id} value={organization.id}>
+              {organization.name}
+            </option>
+          ))}
+        </SelectField>
+        <TextField
+          label="Reason"
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          minLength={10}
+          required
+          className="min-w-72"
+        />
+        <SelectField
+          label="For"
+          value={minutes}
+          onChange={(event) => setMinutes(event.target.value)}
+        >
+          <option value="30">30 minutes</option>
+          <option value="60">1 hour</option>
+          <option value="120">2 hours</option>
+          <option value="240">4 hours</option>
+        </SelectField>
+        <Button type="submit" busy={open.isPending}>
+          Open access
+        </Button>
+      </form>
+      <FormError error={open.error ?? end.error} />
+      {grants.isPending ? (
+        <Loading />
+      ) : grants.isError ? (
+        <FormError error={grants.error} />
+      ) : (
+        <ul className="space-y-2 text-sm">
+          {grants.data.map((grant) => (
+            <li key={grant.id} className="flex items-center gap-3">
+              <span>{names.get(grant.organization_id) ?? grant.organization_id}</span>
+              <span className="text-gray-600">{grant.reason}</span>
+              {grant.active ? (
+                <>
+                  <span>until {new Date(grant.expires_at).toLocaleTimeString()}</span>
+                  <Button
+                    variant="secondary"
+                    busy={end.isPending}
+                    onClick={() => end.mutate(grant)}
+                  >
+                    End now
+                  </Button>
+                </>
+              ) : (
+                <span className="text-gray-500">ended</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

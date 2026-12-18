@@ -173,6 +173,19 @@ class Settings(BaseSettings):
     bulk_tick_interval_seconds: float = Field(default=5.0, ge=1)
     bulk_max_recipients_per_run: int = Field(default=50_000, ge=1, le=1_000_000)
 
+    # --- Reports, notifications and platform operations (Phase 9) -----------------------------
+    # Longest date range one report request may cover, so a report stays one cheap query.
+    reports_max_range_days: int = Field(default=92, ge=1, le=366)
+    # Support access to a customer's data is time-bound: default and longest window.
+    support_access_default_minutes: int = Field(default=60, ge=5, le=480)
+    support_access_max_minutes: int = Field(default=240, ge=5, le=1_440)
+    # Most rows one audit CSV export may hold (narrow the filters for more).
+    audit_export_max_rows: int = Field(default=10_000, ge=1, le=100_000)
+    # ``GET /metrics`` (Prometheus) answers only with this bearer token. None = endpoint off.
+    metrics_token: SecretStr | None = None
+    # Error monitoring (Sentry-compatible DSN). Used only if ``sentry_sdk`` is installed.
+    error_monitoring_dsn: SecretStr | None = None
+
     # --- Public URLs ---------------------------------------------------------------------------
     # Used to build links in emails (password reset, invitations).
     frontend_base_url: str = "http://localhost:3000"

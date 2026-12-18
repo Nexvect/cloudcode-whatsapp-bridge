@@ -244,6 +244,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organization_id}/audit-events/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download audit events as CSV (newest first, capped) */
+        get: operations["export_events_api_v1_organizations__organization_id__audit_events_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organization_id}/automation/executions": {
         parameters: {
             query?: never;
@@ -1309,6 +1326,180 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organization_id}/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List my notifications (newest first) */
+        get: operations["list_notifications_api_v1_organizations__organization_id__notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My notification preferences, one per kind */
+        get: operations["get_preferences_api_v1_organizations__organization_id__notifications_preferences_get"];
+        /** Change my notification preferences */
+        put: operations["set_preferences_api_v1_organizations__organization_id__notifications_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark all my notifications read */
+        post: operations["mark_all_read_api_v1_organizations__organization_id__notifications_read_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many of my notifications are unread */
+        get: operations["get_unread_count_api_v1_organizations__organization_id__notifications_unread_count_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/notifications/{notification_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark one of my notifications read */
+        post: operations["mark_read_api_v1_organizations__organization_id__notifications__notification_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/reports/automation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rule matches and action failures in the period */
+        get: operations["get_automation_report_api_v1_organizations__organization_id__reports_automation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/reports/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Outcomes of the bulk runs created in the period */
+        get: operations["get_bulk_report_api_v1_organizations__organization_id__reports_bulk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/reports/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inbox volume, first response, resolution and reopens
+         * @description First response = creation to the first reply a person sent from the inbox. Resolution = creation (or the latest reopen) to each resolve in the period.
+         */
+        get: operations["get_inbox_report_api_v1_organizations__organization_id__reports_inbox_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/support-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who from platform support had access, and why */
+        get: operations["list_org_grants_api_v1_organizations__organization_id__support_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/support-access/{grant_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End a support access grant now */
+        post: operations["end_org_grant_api_v1_organizations__organization_id__support_access__grant_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organization_id}/teams": {
         parameters: {
             query?: never;
@@ -1604,6 +1795,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the audit trail across organizations */
+        get: operations["search_audit_api_v1_platform_audit_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/audit-events/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a cross-organization audit search as CSV (capped) */
+        get: operations["export_audit_api_v1_platform_audit_events_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/operations/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Organizations with connection health */
+        get: operations["list_organization_health_api_v1_platform_operations_organizations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/operations/organizations/{organization_id}/phone-numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An organization's numbers, with quality and pause state */
+        get: operations["list_organization_numbers_api_v1_platform_operations_organizations__organization_id__phone_numbers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/operations/organizations/{organization_id}/phone-numbers/{phone_number_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Kill switch: stop all sending from one number */
+        put: operations["pause_number_api_v1_platform_operations_organizations__organization_id__phone_numbers__phone_number_id__pause_put"];
+        post?: never;
+        /** Resume sending from one number */
+        delete: operations["resume_number_api_v1_platform_operations_organizations__organization_id__phone_numbers__phone_number_id__pause_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/operations/outbox-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Background events by status (default: dead) */
+        get: operations["list_events_api_v1_platform_operations_outbox_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/operations/outbox-events/{event_id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry a dead event from scratch */
+        post: operations["replay_event_api_v1_platform_operations_outbox_events__event_id__replay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/operations/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Platform health at a glance */
+        get: operations["get_overview_api_v1_platform_operations_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/operations/webhook-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unmapped, failed and unsupported webhooks */
+        get: operations["list_webhooks_api_v1_platform_operations_webhook_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/operations/webhook-events/{webhook_event_id}/reprocess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Process an unmapped/failed webhook again */
+        post: operations["reprocess_webhook_api_v1_platform_operations_webhook_events__webhook_event_id__reprocess_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/outbound-pauses": {
         parameters: {
             query?: never;
@@ -1652,6 +2014,41 @@ export interface paths {
         post?: never;
         /** Resume platform sending */
         delete: operations["resume_platform_api_v1_platform_outbound_pauses_platform_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My support access grants (newest first) */
+        get: operations["list_my_grants_api_v1_platform_support_access_get"];
+        put?: never;
+        /** Open read-only support access */
+        post: operations["open_support_access_api_v1_platform_support_access_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/support-access/organizations/{organization_id}/{grant_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End my support access early */
+        post: operations["end_my_grant_api_v1_platform_support_access_organizations__organization_id___grant_id__end_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1747,6 +2144,15 @@ export interface components {
              * @constant
              */
             token_type: "bearer";
+        };
+        /** ActionFailureRead */
+        ActionFailureRead: {
+            /** Action Type */
+            action_type: string;
+            /** Count */
+            count: number;
+            /** Error Code */
+            error_code: string | null;
         };
         /** ActionLogRead */
         ActionLogRead: {
@@ -1871,6 +2277,8 @@ export interface components {
              * Format: date-time
              */
             occurred_at: string;
+            /** Organization Id */
+            organization_id: string | null;
             /** Request Id */
             request_id: string | null;
             /** Summary */
@@ -1878,11 +2286,41 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** AutomationReportRead */
+        AutomationReportRead: {
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Executions */
+            executions: number;
+            /** Failures */
+            failures: components["schemas"]["ActionFailureRead"][];
+            period: components["schemas"]["PeriodRead"];
+            /** Rules */
+            rules: components["schemas"]["RuleActivityRead"][];
+        };
         /**
          * AutomationState
          * @enum {string}
          */
         AutomationState: "active" | "paused_for_manual";
+        /** BulkReportRead */
+        BulkReportRead: {
+            period: components["schemas"]["PeriodRead"];
+            /** Runs */
+            runs: components["schemas"]["RunOutcomeRead"][];
+            /** Totals By Delivery */
+            totals_by_delivery: {
+                [key: string]: number;
+            };
+            /** Totals By State */
+            totals_by_state: {
+                [key: string]: number;
+            };
+            /** Truncated */
+            truncated: boolean;
+        };
         /**
          * BusinessHoursCondition
          * @description The message arrived inside (or, with ``inside: false``, outside) opening hours.
@@ -2412,6 +2850,15 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** DurationStatsRead */
+        DurationStatsRead: {
+            /** Average Seconds */
+            average_seconds: number | null;
+            /** Count */
+            count: number;
+            /** Median Seconds */
+            median_seconds: number | null;
+        };
         /**
          * EmbeddedSignupSessionInfo
          * @description The ``data`` of the WA_EMBEDDED_SIGNUP message the Meta popup posts to our page.
@@ -2731,6 +3178,46 @@ export interface components {
             /** Updated Count */
             updated_count: number;
         };
+        /** InboxDayRead */
+        InboxDayRead: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Inbound Messages */
+            inbound_messages: number;
+            /** Opened */
+            opened: number;
+            /** Outbound Messages */
+            outbound_messages: number;
+            /** Resolved */
+            resolved: number;
+        };
+        /** InboxReportRead */
+        InboxReportRead: {
+            /** Days */
+            days: components["schemas"]["InboxDayRead"][];
+            first_response: components["schemas"]["DurationStatsRead"];
+            /** Inbound Messages */
+            inbound_messages: number;
+            /** Opened */
+            opened: number;
+            /** Outbound By Source */
+            outbound_by_source: {
+                [key: string]: number;
+            };
+            /** Outbound Messages */
+            outbound_messages: number;
+            period: components["schemas"]["PeriodRead"];
+            /** Reopened */
+            reopened: number;
+            resolution: components["schemas"]["DurationStatsRead"];
+            /** Resolved */
+            resolved: number;
+            /** Team Id */
+            team_id: string | null;
+        };
         /** InviteMemberRequest */
         InviteMemberRequest: {
             /** Email */
@@ -2914,6 +3401,11 @@ export interface components {
              * @constant
              */
             token_type: "bearer";
+        };
+        /** MarkedReadRead */
+        MarkedReadRead: {
+            /** Marked */
+            marked: number;
         };
         /** MeResponse */
         MeResponse: {
@@ -3229,6 +3721,53 @@ export interface components {
             recovery_code?: string | null;
         };
         /**
+         * NotificationKind
+         * @enum {string}
+         */
+        NotificationKind: "conversation.assigned" | "automation.notify" | "bulk.run_auto_paused" | "connection.needs_attention";
+        /** NotificationPreferenceRead */
+        NotificationPreferenceRead: {
+            /** Email */
+            email: boolean;
+            /** In App */
+            in_app: boolean;
+            kind: components["schemas"]["NotificationKind"];
+        };
+        /** NotificationPreferencesUpdate */
+        NotificationPreferencesUpdate: {
+            /** Preferences */
+            preferences: components["schemas"]["NotificationPreferenceRead"][];
+        };
+        /** NotificationRead */
+        NotificationRead: {
+            /** Body */
+            body: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Entity Id */
+            entity_id: string | null;
+            /** Entity Type */
+            entity_type: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["NotificationKind"];
+            /**
+             * Link
+             * @description A path inside the dashboard, e.g. /inbox/?id=…
+             */
+            link: string | null;
+            /** Read At */
+            read_at: string | null;
+            /** Title */
+            title: string;
+        };
+        /**
          * NotifyAction
          * @description Ask for a notification to these people or teams. The notification centre arrives in
          *     Phase 9; until then the request is recorded (and visible in the execution log).
@@ -3245,6 +3784,11 @@ export interface components {
             type: "notify";
             /** User Ids */
             user_ids?: string[];
+        };
+        /** NumberPauseSet */
+        NumberPauseSet: {
+            /** Reason */
+            reason: string;
         };
         /** OnboardingCancel */
         OnboardingCancel: {
@@ -3347,6 +3891,31 @@ export interface components {
              */
             timezone: string;
         };
+        /** OrganizationHealthRead */
+        OrganizationHealthRead: {
+            /** Connections By State */
+            connections_by_state: {
+                [key: string]: number;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Numbers */
+            numbers: number;
+            /** Numbers Low Quality */
+            numbers_low_quality: number;
+            /** Numbers Paused */
+            numbers_paused: number;
+            /** Sending Paused */
+            sending_paused: boolean;
+            /** Slug */
+            slug: string;
+            status: components["schemas"]["OrganizationStatus"];
+        };
         /** OrganizationRead */
         OrganizationRead: {
             /**
@@ -3414,6 +3983,73 @@ export interface components {
         OutboundPauseSet: {
             /** Reason */
             reason: string;
+        };
+        /**
+         * OutboxEventRead
+         * @description Metadata only: payloads can hold encrypted tokens and are never listed.
+         */
+        OutboxEventRead: {
+            /**
+             * Aggregate Id
+             * Format: uuid
+             */
+            aggregate_id: string;
+            /** Aggregate Type */
+            aggregate_type: string;
+            /** Attempts */
+            attempts: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Event Type */
+            event_type: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Error */
+            last_error: string | null;
+            /** Organization Id */
+            organization_id: string | null;
+            /** Published At */
+            published_at: string | null;
+            /** Request Id */
+            request_id: string | null;
+            status: components["schemas"]["OutboxStatus"];
+        };
+        /**
+         * OutboxStatus
+         * @enum {string}
+         */
+        OutboxStatus: "pending" | "published" | "dead";
+        /** OutboxSummaryRead */
+        OutboxSummaryRead: {
+            /** Dead */
+            dead: number;
+            /** Oldest Pending Seconds */
+            oldest_pending_seconds: number | null;
+            /** Pending */
+            pending: number;
+        };
+        /** OverviewRead */
+        OverviewRead: {
+            /** Bulk Runs Active */
+            bulk_runs_active: {
+                [key: string]: number;
+            };
+            /** Outbound Last 15 Minutes */
+            outbound_last_15_minutes: {
+                [key: string]: number;
+            };
+            outbox: components["schemas"]["OutboxSummaryRead"];
+            /** Paused Organizations */
+            paused_organizations: number;
+            /** Platform Sending Paused */
+            platform_sending_paused: boolean;
+            webhooks: components["schemas"]["WebhookSummaryRead"];
         };
         /** Page[AuditEventRead] */
         Page_AuditEventRead_: {
@@ -3525,10 +4161,40 @@ export interface components {
              */
             next_cursor?: string | null;
         };
+        /** Page[NotificationRead] */
+        Page_NotificationRead_: {
+            /** Items */
+            items: components["schemas"]["NotificationRead"][];
+            /**
+             * Next Cursor
+             * @description Pass as `after` to fetch the next page; null on the last page.
+             */
+            next_cursor?: string | null;
+        };
+        /** Page[OrganizationHealthRead] */
+        Page_OrganizationHealthRead_: {
+            /** Items */
+            items: components["schemas"]["OrganizationHealthRead"][];
+            /**
+             * Next Cursor
+             * @description Pass as `after` to fetch the next page; null on the last page.
+             */
+            next_cursor?: string | null;
+        };
         /** Page[OrganizationRead] */
         Page_OrganizationRead_: {
             /** Items */
             items: components["schemas"]["OrganizationRead"][];
+            /**
+             * Next Cursor
+             * @description Pass as `after` to fetch the next page; null on the last page.
+             */
+            next_cursor?: string | null;
+        };
+        /** Page[OutboxEventRead] */
+        Page_OutboxEventRead_: {
+            /** Items */
+            items: components["schemas"]["OutboxEventRead"][];
             /**
              * Next Cursor
              * @description Pass as `after` to fetch the next page; null on the last page.
@@ -3555,11 +4221,36 @@ export interface components {
              */
             next_cursor?: string | null;
         };
+        /** Page[WebhookEventRead] */
+        Page_WebhookEventRead_: {
+            /** Items */
+            items: components["schemas"]["WebhookEventRead"][];
+            /**
+             * Next Cursor
+             * @description Pass as `after` to fetch the next page; null on the last page.
+             */
+            next_cursor?: string | null;
+        };
         /**
          * PauseScope
          * @enum {string}
          */
         PauseScope: "platform" | "organization";
+        /** PeriodRead */
+        PeriodRead: {
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /** Timezone */
+            timezone: string;
+        };
         /**
          * Permission
          * @enum {string}
@@ -3586,6 +4277,25 @@ export interface components {
             number: string;
             /** @default unknown */
             opt_in_status: components["schemas"]["OptInStatus"];
+        };
+        /** PhoneNumberHealthRead */
+        PhoneNumberHealthRead: {
+            /** Display Phone Number */
+            display_phone_number: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Organization Id
+             * Format: uuid
+             */
+            organization_id: string;
+            /** Quality Rating */
+            quality_rating: string | null;
+            /** Sending Paused */
+            sending_paused: boolean;
         };
         /** PhoneNumberRead */
         PhoneNumberRead: {
@@ -3674,7 +4384,7 @@ export interface components {
          * PlatformPermission
          * @enum {string}
          */
-        PlatformPermission: "platform.organizations.read" | "platform.organizations.manage" | "platform.organization_users.manage" | "platform.outbound.pause";
+        PlatformPermission: "platform.organizations.read" | "platform.organizations.manage" | "platform.organization_users.manage" | "platform.outbound.pause" | "platform.operations.read" | "platform.operations.manage" | "platform.audit.read" | "platform.support_access";
         /**
          * PlatformRole
          * @description CloudCode staff roles. Deliberately separate from client roles (spec section 19.2).
@@ -3898,6 +4608,24 @@ export interface components {
          * @enum {string}
          */
         RowOutcome: "created" | "updated" | "skipped" | "failed";
+        /** RuleActivityRead */
+        RuleActivityRead: {
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Executions */
+            executions: number;
+            /** Failed Actions */
+            failed_actions: number;
+            /**
+             * Rule Id
+             * Format: uuid
+             */
+            rule_id: string;
+            /** Rule Name */
+            rule_name: string;
+        };
         /** RuleCreate */
         RuleCreate: {
             /**
@@ -4159,6 +4887,44 @@ export interface components {
             /** Reason */
             reason: string | null;
         };
+        /** RunOutcomeRead */
+        RunOutcomeRead: {
+            /** By Delivery */
+            by_delivery: {
+                [key: string]: number;
+            };
+            /** By State */
+            by_state: {
+                [key: string]: number;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Eligible Recipients */
+            eligible_recipients: number;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Job Name */
+            job_name: string;
+            /** Number */
+            number: number;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Status */
+            status: string;
+            /** Total Recipients */
+            total_recipients: number;
+        };
         /** RunProgress */
         RunProgress: {
             /**
@@ -4338,6 +5104,63 @@ export interface components {
              * @description Pass as `?ticket=` to the stream endpoint. Works once, for a few seconds.
              */
             ticket: string;
+        };
+        /** SupportGrantCreate */
+        SupportGrantCreate: {
+            /**
+             * Minutes
+             * @description Default 60; capped by settings
+             */
+            minutes?: number | null;
+            /**
+             * Organization Id
+             * Format: uuid
+             */
+            organization_id: string;
+            /**
+             * Reason
+             * @description Why you need to look
+             */
+            reason: string;
+        };
+        /** SupportGrantRead */
+        SupportGrantRead: {
+            /**
+             * Active
+             * @default false
+             */
+            active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /** Ended By User Id */
+            ended_by_user_id: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Organization Id
+             * Format: uuid
+             */
+            organization_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /**
          * SyncState
@@ -4548,6 +5371,11 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** UnreadCountRead */
+        UnreadCountRead: {
+            /** Unread */
+            unread: number;
+        };
         /** UpdateMemberRequest */
         UpdateMemberRequest: {
             role?: components["schemas"]["OrganizationRole"] | null;
@@ -4586,6 +5414,53 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * WebhookEventRead
+         * @description Metadata only: the payload holds customer messages and is never listed.
+         */
+        WebhookEventRead: {
+            /** Attempts */
+            attempts: number;
+            /** Error Code */
+            error_code: string | null;
+            /** Field */
+            field: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Meta Phone Number Id */
+            meta_phone_number_id: string | null;
+            /** Meta Waba Id */
+            meta_waba_id: string | null;
+            /** Organization Id */
+            organization_id: string | null;
+            /** Processed At */
+            processed_at: string | null;
+            processing_state: components["schemas"]["WebhookProcessingState"];
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+        };
+        /**
+         * WebhookProcessingState
+         * @enum {string}
+         */
+        WebhookProcessingState: "received" | "processed" | "unmapped" | "unsupported" | "failed";
+        /** WebhookSummaryRead */
+        WebhookSummaryRead: {
+            /** By State Last Day */
+            by_state_last_day: {
+                [key: string]: number;
+            };
+            /** Oldest Waiting Seconds */
+            oldest_waiting_seconds: number | null;
+            /** Waiting */
+            waiting: number;
         };
         /**
          * Weekday
@@ -5074,8 +5949,14 @@ export interface operations {
                 limit?: number;
                 /** @description Cursor: next_cursor of the previous page */
                 before?: string | null;
+                /** @description Exact action, or a prefix ending in * */
                 action?: string | null;
                 actor_user_id?: string | null;
+                entity_type?: string | null;
+                /** @description Only events at or after this time */
+                since?: string | null;
+                /** @description Only events before this time */
+                until?: string | null;
             };
             header?: never;
             path: {
@@ -5092,6 +5973,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AuditEventRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_events_api_v1_organizations__organization_id__audit_events_export_get: {
+        parameters: {
+            query?: {
+                /** @description Exact action, or a prefix ending in * */
+                action?: string | null;
+                actor_user_id?: string | null;
+                entity_type?: string | null;
+                /** @description Only events at or after this time */
+                since?: string | null;
+                /** @description Only events before this time */
+                until?: string | null;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
                 };
             };
             /** @description Validation Error */
@@ -7714,6 +8635,375 @@ export interface operations {
             };
         };
     };
+    list_notifications_api_v1_organizations__organization_id__notifications_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description next_cursor of the previous page */
+                before?: string | null;
+                /** @description Only unread notifications */
+                unread?: boolean;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_NotificationRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_preferences_api_v1_organizations__organization_id__notifications_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferenceRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_preferences_api_v1_organizations__organization_id__notifications_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPreferencesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferenceRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_all_read_api_v1_organizations__organization_id__notifications_read_all_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkedReadRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_unread_count_api_v1_organizations__organization_id__notifications_unread_count_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCountRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_read_api_v1_organizations__organization_id__notifications__notification_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notification_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_automation_report_api_v1_organizations__organization_id__reports_automation_get: {
+        parameters: {
+            query?: {
+                /** @description First day (organization time zone) */
+                first_day?: string | null;
+                /** @description Last day, inclusive (default today) */
+                last_day?: string | null;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationReportRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_bulk_report_api_v1_organizations__organization_id__reports_bulk_get: {
+        parameters: {
+            query?: {
+                /** @description First day (organization time zone) */
+                first_day?: string | null;
+                /** @description Last day, inclusive (default today) */
+                last_day?: string | null;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkReportRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_inbox_report_api_v1_organizations__organization_id__reports_inbox_get: {
+        parameters: {
+            query?: {
+                /** @description First day (organization time zone) */
+                first_day?: string | null;
+                /** @description Last day, inclusive (default today) */
+                last_day?: string | null;
+                team_id?: string | null;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxReportRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_org_grants_api_v1_organizations__organization_id__support_access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportGrantRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_org_grant_api_v1_organizations__organization_id__support_access__grant_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportGrantRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_teams_api_v1_organizations__organization_id__teams_get: {
         parameters: {
             query?: {
@@ -8477,6 +9767,369 @@ export interface operations {
             };
         };
     };
+    search_audit_api_v1_platform_audit_events_get: {
+        parameters: {
+            query?: {
+                organization_id?: string | null;
+                /** @description Exact action, or a prefix ending in * */
+                action?: string | null;
+                actor_user_id?: string | null;
+                entity_type?: string | null;
+                /** @description Only events at or after this time */
+                since?: string | null;
+                /** @description Only events before this time */
+                until?: string | null;
+                limit?: number;
+                /** @description Cursor: next_cursor of the previous page */
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AuditEventRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_audit_api_v1_platform_audit_events_export_get: {
+        parameters: {
+            query?: {
+                organization_id?: string | null;
+                /** @description Exact action, or a prefix ending in * */
+                action?: string | null;
+                actor_user_id?: string | null;
+                entity_type?: string | null;
+                /** @description Only events at or after this time */
+                since?: string | null;
+                /** @description Only events before this time */
+                until?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_organization_health_api_v1_platform_operations_organizations_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                after?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_OrganizationHealthRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_organization_numbers_api_v1_platform_operations_organizations__organization_id__phone_numbers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneNumberHealthRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_number_api_v1_platform_operations_organizations__organization_id__phone_numbers__phone_number_id__pause_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+                phone_number_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NumberPauseSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneNumberHealthRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_number_api_v1_platform_operations_organizations__organization_id__phone_numbers__phone_number_id__pause_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+                phone_number_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneNumberHealthRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_events_api_v1_platform_operations_outbox_events_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["OutboxStatus"];
+                organization_id?: string | null;
+                limit?: number;
+                /** @description Cursor: next_cursor of the previous page */
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_OutboxEventRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replay_event_api_v1_platform_operations_outbox_events__event_id__replay_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboxEventRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_overview_api_v1_platform_operations_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewRead"];
+                };
+            };
+        };
+    };
+    list_webhooks_api_v1_platform_operations_webhook_events_get: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["WebhookProcessingState"] | null;
+                limit?: number;
+                /** @description Cursor: next_cursor of the previous page */
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_WebhookEventRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reprocess_webhook_api_v1_platform_operations_webhook_events__webhook_event_id__reprocess_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                webhook_event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookEventRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_pauses_api_v1_platform_outbound_pauses_get: {
         parameters: {
             query?: never;
@@ -8609,6 +10262,91 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_my_grants_api_v1_platform_support_access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportGrantRead"][];
+                };
+            };
+        };
+    };
+    open_support_access_api_v1_platform_support_access_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportGrantCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportGrantRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_my_grant_api_v1_platform_support_access_organizations__organization_id___grant_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+                grant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportGrantRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

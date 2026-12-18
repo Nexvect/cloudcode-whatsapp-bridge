@@ -48,6 +48,10 @@ class PlatformPermission(StrEnum):
     ORGANIZATIONS_MANAGE = "platform.organizations.manage"
     ORGANIZATION_USERS_MANAGE = "platform.organization_users.manage"
     OUTBOUND_PAUSE = "platform.outbound.pause"  # kill switches (spec section 24.4)
+    OPERATIONS_READ = "platform.operations.read"  # health, dead events, webhooks, metrics view
+    OPERATIONS_MANAGE = "platform.operations.manage"  # replay dead events, reprocess webhooks
+    AUDIT_READ = "platform.audit.read"  # search and export audit across organizations
+    SUPPORT_ACCESS = "platform.support_access"  # open time-bound read access to customer data
 
 
 _ALL = frozenset(Permission)
@@ -84,8 +88,34 @@ ROLE_PERMISSIONS: dict[OrganizationRole, frozenset[Permission]] = {
 
 PLATFORM_ROLE_PERMISSIONS: dict[PlatformRole, frozenset[PlatformPermission]] = {
     PlatformRole.SUPER_ADMIN: frozenset(PlatformPermission),
-    PlatformRole.ADMIN_SUPPORT: frozenset({PlatformPermission.ORGANIZATIONS_READ}),
+    PlatformRole.ADMIN_SUPPORT: frozenset(
+        {
+            PlatformPermission.ORGANIZATIONS_READ,
+            PlatformPermission.OPERATIONS_READ,
+            PlatformPermission.AUDIT_READ,
+            PlatformPermission.SUPPORT_ACCESS,
+        }
+    ),
 }
+
+
+# What platform staff may do inside a customer's organization while a support access grant is
+# open: read only, and only on safe HTTP methods (the access check enforces both).
+SUPPORT_READ_PERMISSIONS: frozenset[Permission] = frozenset(
+    {
+        Permission.ORGANIZATION_READ,
+        Permission.USERS_READ,
+        Permission.TEAMS_READ,
+        Permission.AUDIT_READ,
+        Permission.META_ACCOUNTS_READ,
+        Permission.CONTACTS_READ,
+        Permission.INBOX_HANDLE,
+        Permission.INBOX_SUPERVISE,
+        Permission.BULK_REPORTS_READ,
+        Permission.AUTOMATION_READ,
+        Permission.REPORTS_READ,
+    }
+)
 
 
 def permissions_for(role: OrganizationRole) -> frozenset[Permission]:
