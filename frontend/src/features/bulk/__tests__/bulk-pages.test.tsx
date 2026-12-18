@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -200,20 +200,51 @@ describe("JobEditor", () => {
   it("builds a definition from the chosen number, template and audience", async () => {
     const fetchMock = stubFetch((url, init) => {
       if (url.endsWith("/bulk/jobs") && init?.method === "POST") return json(201, job());
+      if (url.endsWith("/bulk/preview"))
+        return json(200, {
+          total: 5,
+          eligible: 4,
+          excluded: { opted_out: 1 },
+          too_many: false,
+          max_recipients: 50000,
+          template_problem: null,
+          sample: [],
+          excluded_sample: [],
+        });
       return undefined;
     });
     wrap(<JobEditor jobId={null} />);
 
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Eid sale" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save as draft" }));
-    expect(await screen.findByText("Pick the number to send from.")).toBeInTheDocument();
+    const steps = screen.getByRole("navigation", { name: "Job steps" });
+    const current = () => steps.querySelector('[aria-current="step"]')?.textContent;
 
+    // Each step checks its own fields before moving on.
+    fireEvent.click(screen.getByRole("button", { name: "Next: Message" }));
+    expect(await screen.findByText("Give the job a name.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Eid sale" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next: Message" }));
+    expect(current()).toContain("Message");
+
+    fireEvent.click(screen.getByRole("button", { name: "Next: Audience" }));
+    expect(await screen.findByText("Pick the number to send from.")).toBeInTheDocument();
     await screen.findByRole("option", { name: /\+92 300 0000000/ });
     fireEvent.change(screen.getByLabelText("Send from"), { target: { value: "p1" } });
     await screen.findByRole("option", { name: /order_update/ });
     fireEvent.change(screen.getByLabelText("Template"), { target: { value: "t1" } });
     expect(screen.getByText("Variable 1")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("If empty, use"), { target: { value: "friend" } });
+    fireEvent.click(screen.getByRole("button", { name: "Next: Audience" }));
+
+    expect(screen.getByLabelText("Who to send to")).toHaveValue("all");
+    fireEvent.click(screen.getByRole("button", { name: "Next: Review" }));
+
+    // The review checks the audience by itself and sums up the choices.
+    expect(await screen.findByText(/4 of 5 contacts would get/)).toBeInTheDocument();
+    expect(screen.getByText("All contacts")).toBeInTheDocument();
+    // Going back through the steps keeps what was typed.
+    fireEvent.click(within(steps).getByRole("button", { name: /Details/ }));
+    expect(screen.getByLabelText("Name")).toHaveValue("Eid sale");
+    fireEvent.click(within(steps).getByRole("button", { name: /Review/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save as draft" }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/bulk-messaging/"));

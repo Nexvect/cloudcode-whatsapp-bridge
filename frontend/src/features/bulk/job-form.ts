@@ -104,9 +104,14 @@ export function toDefinition(form: JobForm): JobDefinition {
 }
 
 /** What still has to be filled in before the job can be saved, in words. */
-export function formProblems(form: JobForm, placeholderCount: number | null): string[] {
+/** Problems with the name. */
+export function detailsProblems(form: JobForm): string[] {
+  return form.name.trim() ? [] : ["Give the job a name."];
+}
+
+/** Problems with the number, template and variables. */
+export function messageProblems(form: JobForm, placeholderCount: number | null): string[] {
   const problems: string[] = [];
-  if (!form.name.trim()) problems.push("Give the job a name.");
   if (!form.phoneNumberId) problems.push("Pick the number to send from.");
   if (!form.templateId) problems.push("Pick a template.");
   if (placeholderCount !== null && form.variables.length !== placeholderCount) {
@@ -120,11 +125,23 @@ export function formProblems(form: JobForm, placeholderCount: number | null): st
     if (variable.source === "custom_field" && !variable.key)
       problems.push(`Variable ${index + 1} needs a field.`);
   });
-  if (form.audienceMode === "tags" && form.tagIds.length === 0)
-    problems.push("Pick at least one tag.");
-  if (form.audienceMode === "contacts" && splitIds(form.contactIds).length === 0)
-    problems.push("Paste at least one contact id.");
   return problems;
+}
+
+/** Problems with who gets it. */
+export function audienceProblems(form: JobForm): string[] {
+  if (form.audienceMode === "tags" && form.tagIds.length === 0) return ["Pick at least one tag."];
+  if (form.audienceMode === "contacts" && splitIds(form.contactIds).length === 0)
+    return ["Paste at least one contact id."];
+  return [];
+}
+
+export function formProblems(form: JobForm, placeholderCount: number | null): string[] {
+  return [
+    ...detailsProblems(form),
+    ...messageProblems(form, placeholderCount),
+    ...audienceProblems(form),
+  ];
 }
 
 /** The number of {{n}} or {{name}} placeholders in a template's body, or null if unknown. */
