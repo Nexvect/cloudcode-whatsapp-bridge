@@ -18,7 +18,8 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { useConversations, type ConversationStatus, type InboxFilters } from "@/features/inbox/api";
 import { ConversationList } from "@/features/inbox/conversation-list";
 import { ConversationView, customerName, STATUS_LABELS } from "@/features/inbox/conversation-view";
-import { useInboxLive, type LiveState } from "@/features/inbox/live";
+import { type LiveState } from "@/features/inbox/live";
+import { useLiveState } from "@/features/inbox/live-provider";
 import { SHORTCUTS, useInboxShortcuts } from "@/features/inbox/shortcuts";
 import { useTeams } from "@/features/settings/api";
 import { RequirePermission } from "@/features/settings/require-permission";
@@ -58,7 +59,7 @@ function Inbox({
   conversationId: string | null;
 }) {
   const router = useRouter();
-  const live = useInboxLive(organizationId);
+  const live = useLiveState();
   const [queue, setQueue] = useState<QueueId>("mine");
   const [status, setStatus] = useState<ConversationStatus | "">("open");
   const [teamId, setTeamId] = useState("");
