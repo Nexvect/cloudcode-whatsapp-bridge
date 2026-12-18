@@ -1,0 +1,314 @@
+# UI/UX revamp roadmap: 3 phases
+
+Status: proposal, not started. Built on the audit and research in [research.md](research.md).
+Each phase ends with working, tested, deployable software, like the delivery roadmap in
+[../roadmap.md](../roadmap.md). The backend does not change, except where a phase says
+"needs an API" (listed in each phase's risks).
+
+```
+ Phase 1: Foundations          Phase 2: Inbox                 Phase 3: Every other screen
+ design system + app shell ──▶ the core daily workflow   ──▶  + polish and quality gates
+ (tokens, components, shell,   (3-pane layout, fast chat,     (contacts, bulk, automations,
+  optimistic + toast helpers)   optimistic actions, keys)      reports, settings, auth, ops)
+```
+
+Why this order: Phase 1 is what makes every later screen faster to build and consistent. The
+inbox is where agents spend their whole day, so it gets the biggest share of attention second.
+Phase 3 applies the same kit to the remaining, simpler screens.
+
+## Design principles (apply to every phase)
+
+1. **Calm by default.** Neutral greys, one accent, status colours only for meaning. Content
+   first, chrome quiet.
+2. **Instant feedback.** Anything common and reversible updates the screen before the server
+   answers (under 0.1 s). Anything risky shows an honest pending state.
+3. **Undo over confirm.** Confirm only what cannot be undone, and say exactly what will happen.
+4. **Keyboard first, mouse friendly.** Every action reachable by keyboard; ⌘K finds anything.
+5. **Restrained motion.** 100–250 ms fades and small slides, `transform`/`opacity` only,
+   reduced-motion respected. No page transitions, bounces or decorative animation.
+6. **Accessible to WCAG 2.2 AA.** Focus never hidden, 24 px minimum targets, no drag-only
+   actions.
+7. **Plain English stays.** The current copy is clear and honest; keep that voice.
+
+## Shared rules for optimistic updates
+
+Written once in Phase 1 as a small helper, then used everywhere.
+
+- **Pattern A, via the UI** (send message, add note, add phone): render the pending item from
+  `mutation.variables` / `useMutationState`, faded with a "Sending" state; on error keep it
+  with "Not sent. Retry", reusing the same idempotency key.
+- **Pattern B, via the cache** (status, assignee, read state, toggles, tags, reorder):
+  `onMutate` → `cancelQueries` → snapshot → `setQueryData` on **every** affected key (list +
+  detail + counts) → `onError` restore + error toast → `onSettled` invalidate.
+- **Live updates:** while a mutation for an entity is pending, SSE hints for that entity do not
+  trigger a refetch; `onSettled` refetches once.
+- **Version conflicts:** resources with a `version` field (e.g. automation rules) roll back on
+  409 and show "Changed by someone else. Showing the latest."
+- **Never optimistic:** starting or cancelling a bulk run, contact merge, CSV import start,
+  removing users, role and permission changes, MFA and security settings, WhatsApp connect or
+  disconnect, platform kill switches and DLQ replay. These get a clear pending state and, where
+  irreversible, a confirmation dialog.
+
+---
+
+## Phase 1: Foundations, design system and app shell
+
+**Goal:** one visual language and one set of components, a modern app frame that works from
+phone to wide screen, and the plumbing for optimistic updates and toasts. Every existing screen
+keeps working and immediately looks better because it is built on the shared pieces.
+
+### Scope
+
+**Design tokens (`globals.css`, Tailwind v4 `@theme`)**
+
+- Colour: OKLCH neutral scale (12 steps), one accent, semantic tokens (`--color-surface`,
+  `--color-surface-raised`, `--color-border`, `--color-text`, `--color-text-muted`,
+  `--color-accent`, `--color-success/warning/danger/info`, `--color-whatsapp`). Light and
+  dark values from the same tokens; theme follows the system with a manual override.
+- Type: Inter Variable bundled through npm (CSP blocks font CDNs), `tnum` for numbers and
+  times, a 6-step scale (12/13/14/16/20/24 px) with fixed line heights.
+- Spacing on a 4 px grid, radius scale (4/6/8/12), 3 elevation shadows, focus ring token.
+- Motion tokens: durations 100/150/200/250 ms, ease-out for enter, ease-in for exit, and a
+  global `prefers-reduced-motion` rule that shortens them to ~1 ms.
+
+**Component kit (`components/ui/`)**, from shadcn/ui on Base UI, restyled to the tokens:
+Button (with spinner that keeps width, icon buttons, sizes), Input, Textarea (auto-grow),
+Select, Combobox, Checkbox, Switch, Radio group, Field (label, hint, error), Badge, Avatar
+(initials fallback), Tooltip, Popover, Dropdown menu, Dialog, AlertDialog, Sheet (drawer),
+Tabs, Skeleton, Empty state, Data table shell (sticky header, row selection, pagination),
+Toast (Sonner), Kbd, Page header, Section card.
+
+**App shell**
+
+- Sidebar with icons (lucide), grouped: Workspace (Inbox, Contacts, Bulk messaging,
+  Automations, Reports), then Settings; a separate Platform group for operators. Collapses to
+  an icon rail; becomes a drawer below 1024 px. Unread inbox count on the Inbox item.
+- Top bar: organization switcher as a menu, notification bell as a popover with the latest
+  items, user menu (profile, my security, theme, sign out).
+- Command palette (⌘K / Ctrl+K): go to any page, switch organization, toggle theme. Phase 2
+  adds inbox actions to it.
+- Skip link, per-route page titles (`<title>`) on all 32 routes, a proper 404 page, and an
+  error boundary per area with a "Try again" button.
+
+**Data and feedback plumbing**
+
+- `useOptimisticMutation` helper implementing patterns A and B above.
+- Global toast host; `errorMessage()` reused for error toasts.
+- Replace all 8 `window.confirm()` calls with AlertDialog (names the item, outcome-labelled
+  buttons).
+- Replace the text "Loading…" with skeletons in the shell and page headers.
+
+**Screens touched:** all 32 pick up the new shell and components; the dashboard home copy is
+fixed (it still says features "arrive in the next phases").
+
+**Optimistic targets in this phase** (small, safe, prove the helper):
+notification mark read / mark all read (bell count and list together), notification
+preferences toggles.
+
+### Acceptance criteria
+
+- No hard-coded `gray-*`/`red-*` utility classes left in `features/` (lint rule or grep check
+  in CI); colours come from tokens.
+- Light and dark themes both pass WCAG AA contrast for text and UI components.
+- Every interactive element is at least 24×24 px or spaced to meet WCAG 2.5.8.
+- Keyboard: every page usable with Tab/Shift+Tab/Enter/Escape; ⌘K opens the palette; focus
+  is never fully hidden behind the top bar or toasts.
+- Works at 360 px, 768 px, 1280 px and 1920 px widths with no horizontal scroll.
+- All existing Vitest tests pass (updated where accessible names change on purpose); new tests
+  for the optimistic helper (success, rollback, hint during pending).
+- Static export still builds; CSP unchanged (no new external origins).
+
+### Risks
+
+- **Big visual diff touching every file.** Mitigation: land tokens + components first, then
+  swap screens area by area in small PRs.
+- **New dependencies** (shadcn/Base UI primitives, lucide-react, sonner, cmdk,
+  @fontsource-variable/inter). Mitigation: owner approves the list before install; all are
+  bundled and CSP-safe. `cmdk` uses Radix Dialog; check whether a Base UI palette avoids it.
+- **Tests that query by text** like "Please wait…" or "Loading…". Mitigation: keep
+  `aria-busy` and `role="status"` semantics, update assertions in the same PR.
+
+---
+
+## Phase 2: Inbox, the core workflow
+
+**Goal:** the inbox feels like a native chat app: full height, instant, keyboard-driven, and
+reliable under live updates and slow networks.
+
+### Scope
+
+**Layout**
+
+- Full-height three panes: list (with queue tabs Mine / Unassigned / All and a compact filter
+  bar), conversation, and a collapsible details panel (contact, tags, team, assignee,
+  automation state, history). `[` and `]` toggle the side panels; on tablets the details
+  panel is a sheet; on phones list and conversation are separate screens with a back button.
+- The page header shrinks to a slim bar; the live status becomes a small dot with a tooltip
+  ("Live", "Reconnecting…") instead of a text badge.
+
+**Conversation list**
+
+- Rows: avatar with initials, name, last message preview, time (tabular), unread count,
+  assignee avatar, status dot. Clear selected and hover states.
+- Virtualised with TanStack Virtual; "load more" by cursor instead of a fixed 100.
+- Skeleton rows while loading; friendly empty states per queue ("Nothing assigned to you").
+
+**Conversation**
+
+- Timeline virtualised with `anchorTo: 'end'`, follows new messages only when already at the
+  bottom, "Jump to latest" button with new-message count, "Load older" keeps scroll position.
+- WhatsApp-style bubbles: inbound left, outbound right with the WhatsApp tint, day separators,
+  grouped consecutive messages, delivery ticks (sent / delivered / read / failed with reason),
+  image and document previews with a lightbox, internal notes in a distinct amber style,
+  system events as small centred lines.
+- Header: name, phone, status control (Open / Pending / Resolved as a segmented control),
+  assignee combobox (searchable, "Assign to me"), team menu, automation take-over toggle.
+
+**Composer**
+
+- Pinned to the bottom, auto-growing textarea, Enter to send and Shift+Enter for a new line
+  (setting to swap), attachment chip with file name and size, drag-and-drop **and** a button
+  (WCAG 2.5.7).
+- Reply / Note tabs in the same composer (like Intercom) instead of a separate note form.
+- 24-hour window: a clear banner when closed, with the template picker as a searchable
+  combobox that previews the filled template before sending.
+
+**Keyboard and palette**
+
+- J/K next/previous conversation, R reply, N note, A assign, E resolve, Shift+E reopen,
+  U mark unread if the API allows, `?` shows a shortcut sheet. Shortcuts are off while typing
+  in a field.
+- ⌘K gains conversation actions and "Find conversation by name or number".
+
+**Optimistic targets**
+
+| Action | Pattern | Visible result before the server answers |
+| --- | --- | --- |
+| Send text / media / template | A | Bubble appears at once with a clock; ticks update from the server; failure shows "Not sent. Retry" (same idempotency key). Media shows upload progress. |
+| Add internal note | A | Note appears in place. |
+| Change status | B | List row, header and queue counts update; resolving moves to the next conversation and shows an Undo toast. |
+| Assign / take / give back | B | Assignee avatar updates in row and header; row leaves "Unassigned" queue with Undo. |
+| Move team | B | Team label updates in row and details panel. |
+| Mark read on open | B | Unread badge and sidebar count clear at once. |
+| Take over / resume automations | B | Toggle flips; banner text updates. |
+
+### Acceptance criteria
+
+- Sending a message shows it in the timeline within one frame of pressing Enter, measured in a
+  test with a delayed mock API.
+- A failed send never loses the text; retry does not create a duplicate (idempotency key
+  reused, covered by a test).
+- An SSE hint arriving during a pending status change does not flicker the old value (test).
+- Inbox with 2,000 conversations and a conversation with 5,000 messages scrolls smoothly; INP
+  under 200 ms for selecting a conversation and sending (Chrome DevTools, 4× CPU throttle).
+- Full inbox flow works with keyboard only; screen reader announces new messages politely
+  (`aria-live`), not every refetch.
+- Mobile (360 px): list → conversation → back works; composer stays above the on-screen
+  keyboard.
+
+### Risks
+
+- **Pagination APIs.** "Load older messages" and cursor paging for conversations need cursor
+  support on `/messages` and `/conversations` (`next_cursor` exists in the schema; confirm the
+  backend honours it for these endpoints).
+- **Mark unread** has no endpoint today; ship without it or add one.
+- **Undo for resolve/assign** is a second normal API call (set the old value back); acceptable
+  because both are already allowed for the user.
+- **Live update races.** Mitigated by the shared helper and dedicated tests.
+
+---
+
+## Phase 3: Every other screen, and polish
+
+**Goal:** bring the remaining screens up to the inbox's standard, then run quality gates so the
+whole product feels finished.
+
+### Scope by area
+
+- **Home dashboard:** a real start page: "My open conversations", unassigned count, today's
+  messages in/out, running bulk sends with progress, and a setup checklist (connect WhatsApp,
+  invite team, turn on 2-step verification) that disappears when done.
+- **Contacts:** data table with search, column filters (tags, fields), row selection and bulk
+  tag, sticky header, cursor paging with skeleton rows. Contact detail as a side sheet from the
+  list (and full page via URL). Import as a 4-step wizard with a progress bar and an error
+  report that can be downloaded; duplicates as a side-by-side compare before merge (merge stays
+  confirmed, never optimistic). Fields and tags managed inline.
+- **Bulk messaging:** job editor as steps (audience → message → schedule → review) with a live
+  WhatsApp-style preview of the message and the recipient count; runs list with progress bars
+  and status badges; run detail with recipient table and filters. Start and cancel are confirmed
+  and never optimistic.
+- **Automations:** rule list with an on/off switch and reorder by drag **and** Move up/down
+  buttons; rule editor rewritten as a readable "When … If … Then …" builder with a test panel;
+  execution log as a filterable table.
+- **Reports:** KPI tiles with tabular numbers and period comparison, small line and bar charts,
+  date range picker, export button. Chart library is an open decision (see below).
+- **Notifications:** full page list grouped by day, filters, read/unread.
+- **Settings:** one consistent layout (left section nav, content cards, sticky save bar for
+  forms). Users and teams as tables with menus per row; invite as a dialog. WhatsApp accounts
+  with clear connection health. Audit logs as filterable tables.
+- **Platform operator pages:** same table and badge system; kill switches and DLQ replay keep
+  strong confirmations.
+- **Auth pages:** centred card with the product mark, password visibility toggle, paste and
+  password-manager friendly (WCAG 3.3.8), clear MFA step.
+- **System status:** status list with coloured dots and last-checked time.
+
+**Optimistic targets**
+
+| Screen | Action | Pattern |
+| --- | --- | --- |
+| Automations | Turn rule on/off | B (rolls back on 409 version conflict) |
+| Automations | Reorder rules | B (list reorders at once) |
+| Contacts | Add/remove tag on one or many contacts | B |
+| Contacts | Edit name or custom field inline | B |
+| Contacts | Add phone number | A |
+| Contacts | Create/rename tag or field | B |
+| Notifications | Read state on the full page | B (from Phase 1 helper) |
+| Settings | Organization name and profile fields | B |
+
+**Polish and quality gates**
+
+- Consistent empty, error and "no permission" states on every screen.
+- Automated accessibility checks (axe in Vitest for key screens) plus a manual keyboard and
+  screen-reader pass (VoiceOver or NVDA) on the top 10 flows.
+- Visual regression screenshots (light and dark) for the main screens, if the team wants that
+  extra CI time.
+- Performance budget: JS per route, INP ≤ 200 ms on the inbox, contacts table and job editor.
+- Copy review: one voice, sentence case, no jargon.
+
+### Acceptance criteria
+
+- No screen still uses the old `form.tsx`/`page.tsx` building blocks or raw grey utilities.
+- Every list in the app has loading skeletons, an empty state and an error state with retry.
+- No `window.confirm()` left; every irreversible action names the item and the consequence.
+- axe reports no serious or critical issues on the checked screens in both themes.
+- All flows from the launch checklist pass at 360 px and 1280 px.
+
+### Risks
+
+- **Scope.** Many screens. Mitigation: one PR per area, each shippable on its own.
+- **Reports charts** add a dependency and may need new aggregate endpoints.
+- **Rule editor rewrite** is the most complex form in the app (691 lines today); keep its
+  logic module (`rule-form.ts`) and tests, change only presentation.
+
+---
+
+## Open decisions for the owner
+
+1. **Component foundation:** shadcn/ui on Base UI (recommended, now its default) or on Radix.
+2. **Visual direction:** neutral graphite UI with WhatsApp green kept for WhatsApp things
+   (recommended, reads premium and calm), or a brand-forward green theme.
+3. **Dark mode:** in Phase 1 (recommended; cheap once tokens exist) or later.
+4. **Animation library:** CSS only (recommended) or add `motion` for list reordering and
+   layout animation.
+5. **Charts for Reports (Phase 3):** a small library such as Recharts, or hand-built SVG for a
+   few simple charts.
+6. **Product mark:** keep the "CloudCode" wordmark, or design a simple logo mark for the
+   sidebar and sign-in page.
+
+## Rough size
+
+| Phase | Main work | Suggested PRs |
+| --- | --- | --- |
+| 1 | Tokens, ~25 components, shell, palette, optimistic + toast helpers, confirm dialogs | 4–6 |
+| 2 | Inbox layout, virtual lists, bubbles, composer, shortcuts, 7 optimistic actions | 4–5 |
+| 3 | 9 screen areas, 8 optimistic actions, quality gates | 8–10 |
