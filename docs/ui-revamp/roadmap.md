@@ -1,6 +1,6 @@
 # UI/UX revamp roadmap: 3 phases
 
-Status: Phases 1 and 2 built; Phase 3 not started. Built on the audit and research in [research.md](research.md).
+Status: Phases 1 and 2 built and merged; Phase 3 partly built (see "What Phase 3 delivered"). Built on the audit and research in [research.md](research.md).
 Each phase ends with working, tested, deployable software, like the delivery roadmap in
 [../roadmap.md](../roadmap.md). The backend does not change, except where a phase says
 "needs an API" (listed in each phase's risks).
@@ -392,6 +392,58 @@ whole product feels finished.
 - **Reports charts** add a dependency and may need new aggregate endpoints.
 - **Rule editor rewrite** is the most complex form in the app (691 lines today); keep its
   logic module (`rule-form.ts`) and tests, change only presentation.
+
+### What Phase 3 delivered
+
+One draft PR covering the first slice of each area below; the rest is listed after it.
+
+- **Load errors** (`components/ui/query-error.tsx`): every failed list or page load outside
+  the inbox now says what could not load, shows the reason, and has a Retry button
+  (`QueryError`), in place of a bare error line.
+- **Home** (`features/home/home.tsx`): setup checklist (connect WhatsApp, invite a teammate,
+  turn on 2-step verification) with a progress bar, shown only for steps the person can act on
+  and hidden when all are done; "Open and assigned to you" and "Open and unassigned" tiles from
+  the first page of the inbox list (shown as "50+" past one page); running bulk sends; the
+  shortcuts from before.
+- **Automations** (`features/automation/rules.tsx`, `api.ts`): rules as numbered cards with a
+  When / If / Then summary, an on/off switch and Move up / Move down buttons. Both are
+  optimistic (pattern B, one mutation key and scope per organization); a 409 puts the rule
+  back and says it was changed by someone else. Edit and Delete sit in a menu per rule.
+- **Contacts** (`features/contacts/contact-list.tsx`): the table kit with avatars, tag badges,
+  skeleton rows, a search box with role `search`, an "Add contact" dialog, and empty states
+  that tell "no contacts yet" apart from "nothing matches" (with a button that clears the
+  search and tag).
+- **Notifications**: the full page groups by day (Today, Yesterday, then dates), reusing the
+  inbox's day logic.
+- **Bulk job editor**: the message preview is now a WhatsApp-style bubble filled with sample
+  values (`previewValues`): the contact's name as "[Contact name]", a field as its label.
+- **Auth**: every password field has a show/hide button (`PasswordInput`, `aria-pressed`),
+  so pasting and password managers keep working (WCAG 3.3.8).
+- **System status**: a summary heading, coloured dots, "Working" / "Unavailable" per check,
+  "Check again", and the last-checked time.
+- **Accessibility checks** (`app/__tests__/accessibility.test.tsx`): axe runs on sign in, home,
+  contacts, automations, notifications and system status, in the light and the dark theme,
+  and fails on any serious or critical finding. All pass. jsdom does no layout, so axe's
+  colour-contrast rule is off there; contrast is covered by the token test and needs a browser.
+- **Tests**: frontend total 164.
+
+Left out, and why:
+
+- **Contacts:** row selection with bulk tag, inline edit of name and fields, the contact as a
+  side sheet, the 4-step import wizard and the side-by-side duplicate compare. Each is a
+  sizeable change of its own.
+- **Bulk:** the job editor as steps (audience, message, schedule, review); runs with progress
+  bars need recipient counts in the run summary API, which it does not return.
+- **Automations:** drag to reorder (the buttons cover keyboard and touch); the rule editor
+  rewrite as a When / If / Then builder (the largest form, kept as is for now).
+- **Reports charts:** waits on the chart library decision below.
+- **Settings:** shared section layout and sticky save bar; users and teams as tables.
+- **Platform operator pages:** not restyled yet.
+- **Home:** "today's messages in and out" needs a reports endpoint for today; exact inbox
+  counts need a count API.
+- **Not measured:** visual regression screenshots, the JS-per-route and INP budget, the 360 px
+  check and a screen-reader pass. Playwright cannot download a browser in the build sandbox,
+  so these need a manual pass or a CI job with a browser.
 
 ---
 
