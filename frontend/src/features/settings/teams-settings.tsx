@@ -1,8 +1,26 @@
 "use client";
 
+import {
+  Archive,
+  ChevronRight,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Star,
+  UsersRound,
+} from "lucide-react";
 import { useState, type FormEvent } from "react";
 
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { buttonClasses } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/components/ui/cn";
 import { useConfirm } from "@/components/ui/confirm";
+import { Dialog } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Menu, MenuItem } from "@/components/ui/menu";
+import { toast } from "@/components/ui/toaster";
 import { Button, FormError, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
@@ -32,122 +50,185 @@ function Teams({ organizationId }: { organizationId: string }) {
   const mutations = useTeamMutations(organizationId);
   const confirm = useConfirm();
   const [openTeamId, setOpenTeamId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [renaming, setRenaming] = useState<Team | null>(null);
   const canManage = can("teams.manage");
 
   function onCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const formElement = event.currentTarget;
-    const name = String(new FormData(formElement).get("name"));
-    mutations.create.mutate({ name, is_default: false }, { onSuccess: () => formElement.reset() });
+    const name = String(new FormData(event.currentTarget).get("name")).trim();
+    mutations.create.mutate(
+      { name, is_default: false },
+      {
+        onSuccess: () => {
+          setCreating(false);
+          toast.success(`Team “${name}” created.`);
+        },
+      },
+    );
+  }
+
+  function onRename(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!renaming) return;
+    const name = String(new FormData(event.currentTarget).get("name")).trim();
+    if (!name || name === renaming.name) {
+      setRenaming(null);
+      return;
+    }
+    mutations.update.mutate({ teamId: renaming.id, name }, { onSuccess: () => setRenaming(null) });
   }
 
   return (
     <>
-      <PageHeader title="Teams" />
-      {canManage ? (
-        <form
-          className="mb-4 flex max-w-md items-end gap-3"
-          onSubmit={onCreate}
-          aria-label="Create a team"
-        >
-          <TextField
-            label="New team name"
-            name="name"
-            required
-            maxLength={100}
-            className="flex-1"
-          />
-          <Button type="submit" busy={mutations.create.isPending}>
-            Create
+      <PageHeader
+        title="Teams"
+        description="Group people so conversations can be routed to the right team."
+      >
+        {canManage ? (
+          <Button onClick={() => setCreating(true)}>
+            <Plus aria-hidden="true" />
+            New team
           </Button>
-        </form>
-      ) : null}
-      <FormError
-        error={mutations.create.error ?? mutations.update.error ?? mutations.archive.error}
-      />
+        ) : null}
+      </PageHeader>
+      <FormError error={mutations.update.error ?? mutations.archive.error} />
       {teams.isPending ? (
         <Loading />
       ) : teams.isError ? (
         <QueryError query={teams} what="teams" />
       ) : teams.data.length === 0 ? (
-        <p className="text-fg-muted text-sm">No teams yet.</p>
+        <EmptyState
+          icon={UsersRound}
+          title="No teams yet."
+          action={
+            canManage ? (
+              <Button variant="secondary" onClick={() => setCreating(true)}>
+                Create a team
+              </Button>
+            ) : undefined
+          }
+        >
+          Teams let you route conversations and give managers their own people.
+        </EmptyState>
       ) : (
-        <ul className="border-line divide-y rounded border">
-          {teams.data.map((team) => (
-            <li key={team.id} className="p-3">
-              <TeamHeader
-                team={team}
-                canManage={canManage}
-                open={openTeamId === team.id}
-                onToggle={() => setOpenTeamId(openTeamId === team.id ? null : team.id)}
-                onRename={(name) => mutations.update.mutate({ teamId: team.id, name })}
-                onMakeDefault={() => mutations.update.mutate({ teamId: team.id, is_default: true })}
-                onArchive={async () => {
-                  const ok = await confirm({
-                    title: `Archive the team “${team.name}”?`,
-                    confirmLabel: "Archive team",
-                  });
-                  if (ok) mutations.archive.mutate(team.id);
-                }}
-              />
-              {openTeamId === team.id ? (
-                <TeamMembersPanel organizationId={organizationId} teamId={team.id} />
-              ) : null}
-            </li>
-          ))}
+        <ul className="space-y-3">
+          {teams.data.map((team) => {
+            const open = openTeamId === team.id;
+            return (
+              <li key={team.id}>
+                <Card>
+                  <div className="flex items-center gap-3 px-4 py-3">
+                    <button
+                      type="button"
+                      className="text-fg hover:text-fg flex min-w-0 flex-1 items-center gap-2 text-left font-medium"
+                      aria-expanded={open}
+                      aria-controls={`team-${team.id}`}
+                      onClick={() => setOpenTeamId(open ? null : team.id)}
+                    >
+                      <ChevronRight
+                        aria-hidden="true"
+                        className={cn(
+                          "text-fg-muted size-4 shrink-0 transition-transform duration-150",
+                          open && "rotate-90",
+                        )}
+                      />
+                      <span className="truncate">{team.name}</span>
+                    </button>
+                    {team.is_default ? <Badge tone="info">Default</Badge> : null}
+                    {canManage ? (
+                      <Menu
+                        trigger={
+                          <button
+                            type="button"
+                            aria-label={`More for ${team.name}`}
+                            className={buttonClasses({ variant: "ghost", size: "icon-sm" })}
+                          >
+                            <MoreHorizontal aria-hidden="true" />
+                          </button>
+                        }
+                      >
+                        <MenuItem onClick={() => setRenaming(team)}>
+                          <Pencil aria-hidden="true" />
+                          Rename
+                        </MenuItem>
+                        {team.is_default ? null : (
+                          <MenuItem
+                            onClick={() =>
+                              mutations.update.mutate({ teamId: team.id, is_default: true })
+                            }
+                          >
+                            <Star aria-hidden="true" />
+                            Make default
+                          </MenuItem>
+                        )}
+                        <MenuItem
+                          tone="danger"
+                          onClick={async () => {
+                            const ok = await confirm({
+                              title: `Archive the team “${team.name}”?`,
+                              description:
+                                "It stops getting new conversations. Its people keep their accounts.",
+                              confirmLabel: "Archive team",
+                              tone: "danger",
+                            });
+                            if (ok) mutations.archive.mutate(team.id);
+                          }}
+                        >
+                          <Archive aria-hidden="true" />
+                          Archive
+                        </MenuItem>
+                      </Menu>
+                    ) : null}
+                  </div>
+                  {open ? (
+                    <div id={`team-${team.id}`} className="border-line-subtle border-t px-4 py-3">
+                      <TeamMembersPanel organizationId={organizationId} teamId={team.id} />
+                    </div>
+                  ) : null}
+                </Card>
+              </li>
+            );
+          })}
         </ul>
       )}
-    </>
-  );
-}
-
-function TeamHeader({
-  team,
-  canManage,
-  open,
-  onToggle,
-  onRename,
-  onMakeDefault,
-  onArchive,
-}: {
-  team: Team;
-  canManage: boolean;
-  open: boolean;
-  onToggle: () => void;
-  onRename: (name: string) => void;
-  onMakeDefault: () => void;
-  onArchive: () => void;
-}) {
-  return (
-    <div className="flex items-center gap-3">
-      <button type="button" className="font-medium" aria-expanded={open} onClick={onToggle}>
-        {open ? "▾" : "▸"} {team.name}
-      </button>
-      {team.is_default ? (
-        <span className="bg-info-subtle text-info-fg rounded px-2 py-0.5 text-xs">Default</span>
-      ) : null}
       {canManage ? (
-        <span className="ml-auto flex gap-2">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              const name = window.prompt("New team name", team.name)?.trim();
-              if (name && name !== team.name) onRename(name);
-            }}
+        <>
+          <Dialog open={creating} onOpenChange={setCreating} title="Create a team">
+            <form className="space-y-4" onSubmit={onCreate} aria-label="Create a team">
+              <TextField label="Team name" name="name" required maxLength={100} />
+              <FormError error={mutations.create.error} />
+              <div className="flex justify-end">
+                <Button type="submit" busy={mutations.create.isPending}>
+                  Create team
+                </Button>
+              </div>
+            </form>
+          </Dialog>
+          <Dialog
+            open={renaming !== null}
+            onOpenChange={(open) => (open ? null : setRenaming(null))}
+            title={renaming ? `Rename “${renaming.name}”` : "Rename team"}
           >
-            Rename
-          </Button>
-          {team.is_default ? null : (
-            <Button variant="secondary" onClick={onMakeDefault}>
-              Make default
-            </Button>
-          )}
-          <Button variant="danger" onClick={onArchive}>
-            Archive
-          </Button>
-        </span>
+            <form className="space-y-4" onSubmit={onRename} aria-label="Rename team">
+              <TextField
+                key={renaming?.id}
+                label="New team name"
+                name="name"
+                defaultValue={renaming?.name}
+                required
+                maxLength={100}
+              />
+              <div className="flex justify-end">
+                <Button type="submit" busy={mutations.update.isPending}>
+                  Save name
+                </Button>
+              </div>
+            </form>
+          </Dialog>
+        </>
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -160,31 +241,32 @@ function TeamMembersPanel({ organizationId, teamId }: { organizationId: string; 
   const canEdit = can("teams.manage") || can("teams.members.manage");
 
   return (
-    <div className="mt-3 ml-5 space-y-3">
+    <div className="space-y-3">
       {members.isPending ? (
         <Loading />
       ) : members.isError ? (
         <QueryError query={members} what="members" />
       ) : members.data.length === 0 ? (
-        <p className="text-fg-muted text-sm">No members in this team.</p>
+        <p className="text-fg-muted text-sm">No one is in this team yet.</p>
       ) : (
-        <ul className="space-y-1 text-sm">
+        <ul className="divide-line-subtle divide-y text-sm">
           {members.data.map((member) => (
-            <li key={member.user_id} className="flex items-center gap-3">
-              <span>
-                {member.full_name} <span className="text-fg-muted">({member.email})</span>
+            <li key={member.user_id} className="flex items-center gap-3 py-2">
+              <Avatar name={member.full_name} size="sm" />
+              <span className="min-w-0 flex-1">
+                <span className="text-fg block truncate">{member.full_name}</span>
+                <span className="text-fg-muted block truncate text-xs">{member.email}</span>
               </span>
-              {member.role === "manager" ? (
-                <span className="bg-muted rounded px-2 py-0.5 text-xs">Team manager</span>
-              ) : null}
+              {member.role === "manager" ? <Badge>Team manager</Badge> : null}
               {canEdit ? (
-                <button
-                  type="button"
-                  className="text-danger-fg ml-auto underline"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Remove ${member.full_name} from this team`}
                   onClick={() => mutations.remove.mutate(member.user_id)}
                 >
                   Remove
-                </button>
+                </Button>
               ) : null}
             </li>
           ))}

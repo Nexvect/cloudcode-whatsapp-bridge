@@ -18,6 +18,8 @@ import { ContactList } from "@/features/contacts/contact-list";
 import { Home } from "@/features/home/home";
 import { NotificationsPage } from "@/features/notifications/notifications";
 import { Reports } from "@/features/reports/reports";
+import { TeamsSettings } from "@/features/settings/teams-settings";
+import { UsersSettings } from "@/features/settings/users-settings";
 import { StatusPanel } from "@/features/system-status/components/status-panel";
 
 vi.mock("@/lib/auth/auth-provider", () => ({
@@ -104,6 +106,20 @@ function answer(url: string): unknown {
       },
     ]);
   // Paged lists answer `{items, next_cursor}`; every other list is a bare array.
+  if (/\/users\?/.test(url))
+    return page([
+      {
+        membership_id: "m1",
+        user_id: "u2",
+        full_name: "Sara Ali",
+        email: "sara@example.com",
+        role: "agent",
+        status: "active",
+        mfa_enabled: false,
+      },
+    ]);
+  if (/\/teams$/.test(url))
+    return [{ id: "t1", name: "Sales team", is_default: true, status: "active" }];
   if (/\/(users|conversations|runs|jobs|contact-exports|contact-imports)(\?|$)/.test(url))
     return page([]);
   return [];
@@ -147,6 +163,8 @@ const SCREENS: Array<[string, () => ReactElement, string]> = [
   ["notifications", () => <NotificationsPage />, "Ali Khan was assigned to you"],
   ["system status", () => <StatusPanel />, "All systems operational"],
   ["reports", () => <Reports />, "Messages per day"],
+  ["users", () => <UsersSettings />, "Sara Ali"],
+  ["teams", () => <TeamsSettings />, "Sales team"],
 ];
 
 describe.each(["light", "dark"])("accessibility, %s theme", (theme) => {

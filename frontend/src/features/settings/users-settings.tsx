@@ -1,11 +1,18 @@
 "use client";
 
+import { MoreHorizontal, RotateCcw, UserMinus, UserPlus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
+import { Avatar } from "@/components/ui/avatar";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { buttonClasses } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
+import { Dialog } from "@/components/ui/dialog";
 import { Button, FormError, Notice, SelectField, TextField } from "@/components/ui/form";
-import { Loading, PageHeader } from "@/components/ui/page";
+import { Menu, MenuItem } from "@/components/ui/menu";
+import { PageHeader } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
+import { SkeletonTableRows, Table, TD, TH, THead, TR } from "@/components/ui/table";
 import { useMemberMutations, useMembers, type Member } from "@/features/settings/api";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useAuth } from "@/lib/auth/auth-provider";
@@ -29,55 +36,76 @@ function Users({ organizationId }: { organizationId: string }) {
   const mutations = useMemberMutations(organizationId);
   const confirm = useConfirm();
   const canManage = can("users.manage");
+  const [inviting, setInviting] = useState(false);
 
   // One error line for the row actions (e.g. LAST_ADMIN: "an organization needs an admin").
   const rowError = mutations.update.error ?? mutations.deactivate.error;
 
   return (
     <>
-      <PageHeader title="Users" />
-      {canManage ? <InviteForm organizationId={organizationId} /> : null}
+      <PageHeader
+        title="Users"
+        description="Everyone who can sign in to this organization, and what they can do."
+      >
+        {canManage ? (
+          <Button onClick={() => setInviting(true)}>
+            <UserPlus aria-hidden="true" />
+            Invite user
+          </Button>
+        ) : null}
+      </PageHeader>
       <FormError error={rowError} />
-      {members.isPending ? (
-        <Loading />
-      ) : members.isError ? (
+      {members.isError ? (
         <QueryError query={members} what="members" />
       ) : (
-        <table className="mt-4 w-full text-left text-sm">
-          <thead className="text-fg-muted border-b">
+        <Table aria-busy={members.isPending || undefined}>
+          <caption className="sr-only">Users</caption>
+          <THead>
             <tr>
-              <th className="py-2">Name</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Status</th>
-              <th>2-step</th>
-              {canManage ? <th className="sr-only">Actions</th> : null}
+              <TH scope="col">Name</TH>
+              <TH scope="col">Role</TH>
+              <TH scope="col" className="hidden sm:table-cell">
+                Status
+              </TH>
+              <TH scope="col" className="hidden md:table-cell">
+                2-step
+              </TH>
+              {canManage ? (
+                <TH scope="col">
+                  <span className="sr-only">Actions</span>
+                </TH>
+              ) : null}
             </tr>
-          </thead>
+          </THead>
           <tbody>
-            {members.data.map((member) => (
-              <MemberRow
-                key={member.membership_id}
-                member={member}
-                isSelf={member.user_id === me?.user.id}
-                canManage={canManage}
-                onRole={(role) => mutations.update.mutate({ userId: member.user_id, role })}
-                onReactivate={() =>
-                  mutations.update.mutate({ userId: member.user_id, status: "active" })
-                }
-                onDeactivate={async () => {
-                  const ok = await confirm({
-                    title: `Remove ${member.full_name} from this organization?`,
-                    description: "They lose access straight away. You can invite them again later.",
-                    confirmLabel: "Remove user",
-                    tone: "danger",
-                  });
-                  if (ok) mutations.deactivate.mutate(member.user_id);
-                }}
-              />
-            ))}
+            {members.isPending ? (
+              <SkeletonTableRows columns={canManage ? 5 : 4} />
+            ) : (
+              members.data.map((member) => (
+                <MemberRow
+                  key={member.membership_id}
+                  member={member}
+                  isSelf={member.user_id === me?.user.id}
+                  canManage={canManage}
+                  onRole={(role) => mutations.update.mutate({ userId: member.user_id, role })}
+                  onReactivate={() =>
+                    mutations.update.mutate({ userId: member.user_id, status: "active" })
+                  }
+                  onDeactivate={async () => {
+                    const ok = await confirm({
+                      title: `Remove ${member.full_name} from this organization?`,
+                      description:
+                        "They lose access straight away. You can invite them again later.",
+                      confirmLabel: "Remove user",
+                      tone: "danger",
+                    });
+                    if (ok) mutations.deactivate.mutate(member.user_id);
+                  }}
+                />
+              ))
+            )}
           </tbody>
-        </table>
+        </Table>
       )}
       {members.hasNextPage ? (
         <Button
@@ -89,9 +117,25 @@ function Users({ organizationId }: { organizationId: string }) {
           Load more
         </Button>
       ) : null}
+      {canManage ? (
+        <Dialog
+          open={inviting}
+          onOpenChange={setInviting}
+          title="Invite a user"
+          description="They get an email with a link to set a password and join."
+        >
+          <InviteForm organizationId={organizationId} />
+        </Dialog>
+      ) : null}
     </>
   );
 }
+
+const STATUS_TONE: Record<string, BadgeTone> = {
+  active: "success",
+  invited: "info",
+  deactivated: "neutral",
+};
 
 function MemberRow({
   member,
@@ -111,17 +155,24 @@ function MemberRow({
   // You cannot change your own role or remove yourself here: an easy way to lock yourself out.
   const editable = canManage && !isSelf && member.status !== "deactivated";
   return (
-    <tr className="border-b">
-      <td className="py-2">
-        {member.full_name}
-        {isSelf ? <span className="text-fg-muted ml-1">(you)</span> : null}
-      </td>
-      <td>{member.email}</td>
-      <td>
+    <TR>
+      <TD>
+        <div className="flex items-center gap-3">
+          <Avatar name={member.full_name} size="sm" />
+          <div className="min-w-0">
+            <p className="text-fg truncate font-medium">
+              {member.full_name}
+              {isSelf ? <span className="text-fg-muted ml-1 font-normal">(you)</span> : null}
+            </p>
+            <p className="text-fg-muted truncate text-xs">{member.email}</p>
+          </div>
+        </div>
+      </TD>
+      <TD>
         {editable ? (
           <select
             aria-label={`Role of ${member.full_name}`}
-            className="border-line-strong bg-surface rounded border px-1 py-0.5"
+            className="border-line-strong bg-surface text-ui h-8 rounded-md border px-2"
             value={member.role}
             onChange={(event) => onRole(event.target.value as Role)}
           >
@@ -134,23 +185,49 @@ function MemberRow({
         ) : (
           ROLE_LABELS[member.role]
         )}
-      </td>
-      <td className="capitalize">{member.status}</td>
-      <td>{member.mfa_enabled ? "On" : "Off"}</td>
+      </TD>
+      <TD className="hidden sm:table-cell">
+        <Badge tone={STATUS_TONE[member.status] ?? "neutral"} dot>
+          <span className="capitalize">{member.status}</span>
+        </Badge>
+      </TD>
+      <TD className="hidden md:table-cell">
+        {member.mfa_enabled ? (
+          <Badge tone="success">On</Badge>
+        ) : (
+          <span className="text-fg-muted">Off</span>
+        )}
+      </TD>
       {canManage ? (
-        <td className="text-right">
-          {isSelf ? null : member.status === "deactivated" ? (
-            <Button variant="secondary" onClick={onReactivate}>
-              Reactivate
-            </Button>
-          ) : (
-            <Button variant="danger" onClick={onDeactivate}>
-              Remove
-            </Button>
+        <TD className="w-12 text-right">
+          {isSelf ? null : (
+            <Menu
+              trigger={
+                <button
+                  type="button"
+                  aria-label={`More for ${member.full_name}`}
+                  className={buttonClasses({ variant: "ghost", size: "icon-sm" })}
+                >
+                  <MoreHorizontal aria-hidden="true" />
+                </button>
+              }
+            >
+              {member.status === "deactivated" ? (
+                <MenuItem onClick={onReactivate}>
+                  <RotateCcw aria-hidden="true" />
+                  Reactivate
+                </MenuItem>
+              ) : (
+                <MenuItem tone="danger" onClick={onDeactivate}>
+                  <UserMinus aria-hidden="true" />
+                  Remove from organization
+                </MenuItem>
+              )}
+            </Menu>
           )}
-        </td>
+        </TD>
       ) : null}
-    </tr>
+    </TR>
   );
 }
 
@@ -176,11 +253,7 @@ function InviteForm({ organizationId }: { organizationId: string }) {
   }
 
   return (
-    <form
-      className="border-line mb-4 grid max-w-3xl grid-cols-[1fr_1fr_10rem_auto] items-end gap-3 rounded border p-4"
-      onSubmit={onSubmit}
-      aria-label="Invite a user"
-    >
+    <form className="space-y-4" onSubmit={onSubmit} aria-label="Invite a user">
       <TextField label="Email" name="email" type="email" required />
       <TextField label="Name" name="full_name" required maxLength={200} />
       <SelectField label="Role" name="role" defaultValue="agent">
@@ -190,12 +263,12 @@ function InviteForm({ organizationId }: { organizationId: string }) {
           </option>
         ))}
       </SelectField>
-      <Button type="submit" busy={invite.isPending}>
-        Invite
-      </Button>
-      <div className="col-span-4 space-y-2 empty:hidden">
-        <FormError error={invite.error} />
-        {invitedEmail ? <Notice>Invitation sent to {invitedEmail}.</Notice> : null}
+      <FormError error={invite.error} />
+      {invitedEmail ? <Notice>Invitation sent to {invitedEmail}.</Notice> : null}
+      <div className="flex justify-end">
+        <Button type="submit" busy={invite.isPending}>
+          Send invitation
+        </Button>
       </div>
     </form>
   );

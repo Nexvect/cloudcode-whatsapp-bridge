@@ -6,7 +6,6 @@ import { useState, type FormEvent } from "react";
 
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/components/ui/cn";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button, FormError, Notice, SelectField, TextField } from "@/components/ui/form";
@@ -22,8 +21,7 @@ import {
   type ContactStatus,
   type ExportJob,
 } from "@/features/contacts/api";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TD, TH, THead, TR } from "@/components/ui/table";
+import { SkeletonTableRows, Table, TD, TH, THead, TR } from "@/components/ui/table";
 import { ContactsNav, formatDate, STATUS_LABELS, TagChip } from "@/features/contacts/shared";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useAuth } from "@/lib/auth/auth-provider";
@@ -243,22 +241,6 @@ function Contacts({ organizationId }: { organizationId: string }) {
   );
 }
 
-/** Placeholder rows shaped like the table, while the first page loads. */
-function SkeletonTableRows({ columns, rows = 6 }: { columns: number; rows?: number }) {
-  return (
-    <>
-      {Array.from({ length: rows }, (_, row) => (
-        <tr key={row} aria-hidden="true" className="border-line-subtle border-b last:border-0">
-          {Array.from({ length: columns }, (_, column) => (
-            <td key={column} className={cn("px-3 py-3", column > 1 && "hidden sm:table-cell")}>
-              <Skeleton className={column === 0 ? "h-4 w-36" : "h-3 w-20"} />
-            </td>
-          ))}
-        </tr>
-      ))}
-    </>
-  );
-}
 
 function NewContact({ organizationId }: { organizationId: string }) {
   const { create } = useContactMutations(organizationId);
