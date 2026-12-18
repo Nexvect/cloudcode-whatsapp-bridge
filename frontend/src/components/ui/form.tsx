@@ -7,7 +7,7 @@ import { CircleAlert, CircleCheck } from "lucide-react";
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 
 import { Field } from "@/components/ui/field";
-import { Input, NativeSelect } from "@/components/ui/input";
+import { Input, NativeSelect, PasswordInput } from "@/components/ui/input";
 import { errorMessage } from "@/lib/api/error-message";
 
 export { Button, type ButtonProps } from "@/components/ui/button";
@@ -18,7 +18,13 @@ type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; hint?
 export function TextField({ label, hint, id, className, ...input }: FieldProps) {
   return (
     <Field label={label} hint={hint} id={id} className={className}>
-      {(control) => <Input {...control} {...input} />}
+      {(control) =>
+        input.type === "password" ? (
+          <PasswordInput {...control} {...input} />
+        ) : (
+          <Input {...control} {...input} />
+        )
+      }
     </Field>
   );
 }
