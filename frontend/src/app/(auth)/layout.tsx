@@ -1,22 +1,33 @@
 import { MessageCircle } from "lucide-react";
 
 import { ThemeToggle } from "@/components/app-shell/theme-toggle";
+import { AuthShowcase } from "@/features/auth/auth-showcase";
 
+/**
+ * Sign-in, invitation and password pages: a picture of the product on the left (wide screens
+ * only) and the form on the right.
+ */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="bg-subtle relative flex min-h-screen flex-col items-center px-4">
-      <div className="absolute top-3 right-3 sm:top-4 sm:right-4">
-        <ThemeToggle />
+    <div className="bg-canvas min-h-screen lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <AuthShowcase />
+      <div className="relative flex min-h-screen flex-col px-6 sm:px-10">
+        <header className="flex items-center justify-between py-4 lg:justify-end">
+          <span className="text-fg flex items-center gap-2.5 lg:hidden">
+            <span className="bg-accent text-on-accent flex size-8 items-center justify-center rounded-lg shadow-xs">
+              <MessageCircle aria-hidden="true" className="size-4" />
+            </span>
+            <span className="text-lg font-semibold tracking-tight">CloudCode</span>
+          </span>
+          <ThemeToggle />
+        </header>
+        <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center space-y-7 pb-[12vh]">
+          {children}
+        </main>
+        <footer className="text-fg-subtle py-6 text-center text-xs">
+          CloudCode is invite only. Ask your admin if you need an account.
+        </footer>
       </div>
-      <div className="text-fg mt-[12vh] mb-6 flex items-center gap-2.5">
-        <span className="bg-accent text-on-accent flex size-8 items-center justify-center rounded-lg shadow-xs">
-          <MessageCircle aria-hidden="true" className="size-4" />
-        </span>
-        <span className="text-lg font-semibold tracking-tight">CloudCode</span>
-      </div>
-      <main className="border-line bg-surface w-full max-w-sm space-y-6 rounded-xl border p-6 shadow-sm sm:p-8">
-        {children}
-      </main>
     </div>
   );
 }

@@ -329,3 +329,11 @@
     clip-path: polygon(100% 0%, -105% 0%, 100% 205%);
   }
 }
+
+/* The sign-in picture's cards rise into place one after another. */
+@keyframes auth-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
