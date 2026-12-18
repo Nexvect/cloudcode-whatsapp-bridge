@@ -12,7 +12,7 @@ export const STATUS_LABELS: Record<ContactStatus, string> = {
 export function TagChip({ tag }: { tag: Tag }) {
   return (
     <span
-      className="inline-flex items-center gap-1 rounded bg-gray-100 px-2 py-0.5 text-xs"
+      className="bg-muted inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs"
       title={tag.name}
     >
       {tag.color ? (
@@ -36,7 +36,7 @@ export function ContactsNav({ current }: { current: string }) {
     { href: "/contacts/fields/", label: "Tags and fields" },
   ];
   return (
-    <nav aria-label="Contacts" className="mb-4 flex gap-4 border-b border-gray-200 text-sm">
+    <nav aria-label="Contacts" className="border-line mb-4 flex gap-4 border-b text-sm">
       {links.map((link) => (
         <Link
           key={link.href}
@@ -44,8 +44,8 @@ export function ContactsNav({ current }: { current: string }) {
           aria-current={link.href === current ? "page" : undefined}
           className={`-mb-px border-b-2 px-1 pb-2 ${
             link.href === current
-              ? "border-gray-900 font-medium"
-              : "border-transparent text-gray-600 hover:text-gray-900"
+              ? "border-fg font-medium"
+              : "text-fg-muted hover:text-fg border-transparent"
           }`}
         >
           {link.label}
@@ -57,7 +57,7 @@ export function ContactsNav({ current }: { current: string }) {
 
 export function EmptyState({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500">
+    <p className="border-line-strong text-fg-muted rounded border border-dashed p-6 text-center text-sm">
       {children}
     </p>
   );

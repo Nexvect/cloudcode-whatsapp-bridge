@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { Button, FormError, Notice, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
 import { useMemberMutations, useMembers, type Member } from "@/features/settings/api";
@@ -25,6 +26,7 @@ function Users({ organizationId }: { organizationId: string }) {
   const { can, me } = useAuth();
   const members = useMembers(organizationId);
   const mutations = useMemberMutations(organizationId);
+  const confirm = useConfirm();
   const canManage = can("users.manage");
 
   // One error line for the row actions (e.g. LAST_ADMIN: "an organization needs an admin").
@@ -41,7 +43,7 @@ function Users({ organizationId }: { organizationId: string }) {
         <FormError error={members.error} />
       ) : (
         <table className="mt-4 w-full text-left text-sm">
-          <thead className="border-b text-gray-500">
+          <thead className="text-fg-muted border-b">
             <tr>
               <th className="py-2">Name</th>
               <th>Email</th>
@@ -62,10 +64,14 @@ function Users({ organizationId }: { organizationId: string }) {
                 onReactivate={() =>
                   mutations.update.mutate({ userId: member.user_id, status: "active" })
                 }
-                onDeactivate={() => {
-                  if (window.confirm(`Remove ${member.full_name} from this organization?`)) {
-                    mutations.deactivate.mutate(member.user_id);
-                  }
+                onDeactivate={async () => {
+                  const ok = await confirm({
+                    title: `Remove ${member.full_name} from this organization?`,
+                    description: "They lose access straight away. You can invite them again later.",
+                    confirmLabel: "Remove user",
+                    tone: "danger",
+                  });
+                  if (ok) mutations.deactivate.mutate(member.user_id);
                 }}
               />
             ))}
@@ -107,14 +113,14 @@ function MemberRow({
     <tr className="border-b">
       <td className="py-2">
         {member.full_name}
-        {isSelf ? <span className="ml-1 text-gray-500">(you)</span> : null}
+        {isSelf ? <span className="text-fg-muted ml-1">(you)</span> : null}
       </td>
       <td>{member.email}</td>
       <td>
         {editable ? (
           <select
             aria-label={`Role of ${member.full_name}`}
-            className="rounded border border-gray-300 bg-white px-1 py-0.5"
+            className="border-line-strong bg-surface rounded border px-1 py-0.5"
             value={member.role}
             onChange={(event) => onRole(event.target.value as Role)}
           >
@@ -170,7 +176,7 @@ function InviteForm({ organizationId }: { organizationId: string }) {
 
   return (
     <form
-      className="mb-4 grid max-w-3xl grid-cols-[1fr_1fr_10rem_auto] items-end gap-3 rounded border border-gray-200 p-4"
+      className="border-line mb-4 grid max-w-3xl grid-cols-[1fr_1fr_10rem_auto] items-end gap-3 rounded border p-4"
       onSubmit={onSubmit}
       aria-label="Invite a user"
     >

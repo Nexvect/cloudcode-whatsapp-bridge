@@ -70,7 +70,7 @@ function ReportsPage({ organizationId }: { organizationId: string }) {
             <button
               key={days}
               type="button"
-              className="text-blue-700 underline"
+              className="text-link underline"
               onClick={() => setPeriod(lastDays(days))}
             >
               Last {days} days
@@ -98,8 +98,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="rounded border border-gray-200 p-3">
-      <p className="text-xs text-gray-500">{label}</p>
+    <div className="border-line rounded border p-3">
+      <p className="text-fg-muted text-xs">{label}</p>
       <p className="text-xl font-semibold">{value}</p>
     </div>
   );
@@ -140,16 +140,16 @@ function InboxSection(props: { organizationId: string; period: Period; teamId: s
               value={formatDuration(report.data.resolution.average_seconds)}
             />
           </div>
-          <p className="mb-3 text-xs text-gray-500">
+          <p className="text-fg-muted mb-3 text-xs">
             First response: from a new conversation to the first reply typed by a person in the
             inbox. Automatic and bulk messages do not count. Days are in{" "}
             {report.data.period.timezone}.
           </p>
           {report.data.days.length === 0 ? (
-            <p className="text-sm text-gray-600">No inbox activity in this period.</p>
+            <p className="text-fg-muted text-sm">No inbox activity in this period.</p>
           ) : (
             <table className="w-full text-left text-sm">
-              <thead className="border-b text-gray-500">
+              <thead className="text-fg-muted border-b">
                 <tr>
                   <th className="py-2">Day</th>
                   <th>Opened</th>
@@ -186,11 +186,11 @@ function BulkSection(props: { organizationId: string; period: Period }) {
       ) : report.isError ? (
         <FormError error={report.error} />
       ) : report.data.runs.length === 0 ? (
-        <p className="text-sm text-gray-600">No bulk runs started in this period.</p>
+        <p className="text-fg-muted text-sm">No bulk runs started in this period.</p>
       ) : (
         <>
           <table className="w-full text-left text-sm">
-            <thead className="border-b text-gray-500">
+            <thead className="text-fg-muted border-b">
               <tr>
                 <th className="py-2">Run</th>
                 <th>Status</th>
@@ -203,7 +203,7 @@ function BulkSection(props: { organizationId: string; period: Period }) {
                 <tr key={run.run_id} className="border-b align-top">
                   <td className="py-1.5">
                     <Link
-                      className="text-blue-700 underline"
+                      className="text-link underline"
                       href={`/bulk-messaging/run/?id=${run.run_id}`}
                     >
                       {run.job_name} #{run.number}
@@ -213,13 +213,13 @@ function BulkSection(props: { organizationId: string; period: Period }) {
                   <td>
                     {run.eligible_recipients} of {run.total_recipients}
                   </td>
-                  <td className="text-gray-700">{describeCounts(run.by_delivery)}</td>
+                  <td className="text-fg-secondary">{describeCounts(run.by_delivery)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           {report.data.truncated ? (
-            <p className="mt-2 text-xs text-gray-500">Showing the newest 200 runs.</p>
+            <p className="text-fg-muted mt-2 text-xs">Showing the newest 200 runs.</p>
           ) : null}
         </>
       )}
@@ -236,11 +236,11 @@ function AutomationSection(props: { organizationId: string; period: Period }) {
       ) : report.isError ? (
         <FormError error={report.error} />
       ) : report.data.rules.length === 0 ? (
-        <p className="text-sm text-gray-600">No automation ran in this period.</p>
+        <p className="text-fg-muted text-sm">No automation ran in this period.</p>
       ) : (
         <>
           <table className="mb-4 w-full text-left text-sm">
-            <thead className="border-b text-gray-500">
+            <thead className="text-fg-muted border-b">
               <tr>
                 <th className="py-2">Rule</th>
                 <th>Runs</th>
@@ -253,14 +253,14 @@ function AutomationSection(props: { organizationId: string; period: Period }) {
                 <tr key={rule.rule_id} className="border-b">
                   <td className="py-1.5">{rule.rule_name}</td>
                   <td>{rule.executions}</td>
-                  <td className="text-gray-700">{describeCounts(rule.by_status)}</td>
+                  <td className="text-fg-secondary">{describeCounts(rule.by_status)}</td>
                   <td>{rule.failed_actions}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           {report.data.failures.length > 0 ? (
-            <ul className="list-disc pl-5 text-sm text-gray-700">
+            <ul className="text-fg-secondary list-disc pl-5 text-sm">
               {report.data.failures.map((failure) => (
                 <li key={`${failure.action_type}-${failure.error_code ?? ""}`}>
                   {failure.action_type} failed {failure.count}×

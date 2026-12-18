@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { inboxKeys, requestStreamTicket } from "@/features/inbox/api";
 import { notificationKeys } from "@/features/notifications/api";
 import { config } from "@/lib/config";
+import { shouldDeferRefetch } from "@/lib/query/optimistic";
 
 export type LiveState = "connecting" | "live" | "offline" | "stopped";
 
@@ -88,6 +89,9 @@ export function useInboxLive(organizationId: string): LiveState {
         if (!hint) return;
         // A personal hint: only the bell needs to look again.
         if (hint.type === "notification.created") {
+          // A mark-as-read is in flight: its own refetch comes when it settles, and refetching
+          // now would flash the old unread count back for a moment.
+          if (shouldDeferRefetch(queryClient, notificationKeys.all(organizationId))) return;
           void queryClient.invalidateQueries({ queryKey: notificationKeys.all(organizationId) });
           return;
         }

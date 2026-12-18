@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ConfirmProvider } from "@/components/ui/confirm";
 import type { ContactSummary } from "@/features/contacts/api";
 import { ContactList } from "@/features/contacts/contact-list";
 import { Group } from "@/features/contacts/duplicates";
@@ -32,7 +33,11 @@ const summary = (id: string, name: string): ContactSummary => ({
 
 function wrap(children: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}>{children}</QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={client}>
+      <ConfirmProvider>{children}</ConfirmProvider>
+    </QueryClientProvider>,
+  );
 }
 
 afterEach(() => {
@@ -92,28 +97,37 @@ describe("duplicate Group", () => {
     contacts: [summary("old", "Ali"), summary("new", "Ali K")],
   };
 
-  it("merges the other contact into the kept one after a confirmation", () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+  /** Answer the confirmation dialog that the merge button opens. */
+  async function answer(label: "Merge contacts" | "Cancel") {
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: label }));
+  }
+
+  it("merges the other contact into the kept one after a confirmation", async () => {
     const onMerge = vi.fn();
     wrap(<Group group={group} canMerge busy={false} onMerge={onMerge} />);
     fireEvent.click(screen.getByRole("button", { name: "Merge Ali K into the kept contact" }));
-    expect(onMerge).toHaveBeenCalledWith("old", "new");
+    expect(await screen.findByText("Merge Ali K into the kept contact?")).toBeInTheDocument();
+    expect(onMerge).not.toHaveBeenCalled();
+    await answer("Merge contacts");
+    await waitFor(() => expect(onMerge).toHaveBeenCalledWith("old", "new"));
   });
 
-  it("lets people keep the newer contact instead", () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+  it("lets people keep the newer contact instead", async () => {
     const onMerge = vi.fn();
     wrap(<Group group={group} canMerge busy={false} onMerge={onMerge} />);
     fireEvent.click(screen.getAllByLabelText("Keep")[1]!);
     fireEvent.click(screen.getByRole("button", { name: "Merge Ali into the kept contact" }));
-    expect(onMerge).toHaveBeenCalledWith("new", "old");
+    await answer("Merge contacts");
+    await waitFor(() => expect(onMerge).toHaveBeenCalledWith("new", "old"));
   });
 
-  it("does nothing when the confirmation is declined, and shows no buttons to readers", () => {
-    vi.spyOn(window, "confirm").mockReturnValue(false);
+  it("does nothing when the confirmation is declined, and shows no buttons to readers", async () => {
     const onMerge = vi.fn();
     const { unmount } = wrap(<Group group={group} canMerge busy={false} onMerge={onMerge} />);
     fireEvent.click(screen.getByRole("button", { name: "Merge Ali K into the kept contact" }));
+    await answer("Cancel");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(onMerge).not.toHaveBeenCalled();
     unmount();
     wrap(<Group group={group} canMerge={false} busy={false} onMerge={onMerge} />);

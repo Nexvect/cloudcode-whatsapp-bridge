@@ -66,7 +66,7 @@ export function ConversationView({
 
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_18rem]">
-      <div className="space-y-3 rounded border border-gray-200 bg-white p-4">
+      <div className="border-line bg-surface space-y-3 rounded border p-4">
         <ConversationHeader organizationId={organizationId} conversation={data} actions={actions} />
         {messages.isError && <FormError error={messages.error} />}
         <Timeline items={timeline} />
@@ -110,7 +110,7 @@ function ConversationHeader({
   ].find((mutation) => mutation.isError)?.error;
 
   return (
-    <div className="space-y-2 border-b border-gray-100 pb-3">
+    <div className="border-line-subtle space-y-2 border-b pb-3">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="mr-auto text-lg font-semibold">
           {conversation.customer?.profile_name ||
@@ -200,13 +200,13 @@ function ConversationHeader({
 /* ── Timeline ────────────────────────────────────────────────────────────── */
 
 function Timeline({ items }: { items: TimelineItem[] }) {
-  if (items.length === 0) return <p className="text-sm text-gray-600">No messages yet.</p>;
+  if (items.length === 0) return <p className="text-fg-muted text-sm">No messages yet.</p>;
   return (
     <ol aria-label="Timeline" className="max-h-[60vh] space-y-2 overflow-y-auto">
       {items.map((item) => {
         if (item.kind === "event") {
           return (
-            <li key={`e-${item.event.id}`} className="text-center text-xs text-gray-500">
+            <li key={`e-${item.event.id}`} className="text-fg-muted text-center text-xs">
               {describeEvent(item.event)} · {formatTime(item.at)}
             </li>
           );
@@ -215,9 +215,9 @@ function Timeline({ items }: { items: TimelineItem[] }) {
           return (
             <li
               key={`n-${item.note.id}`}
-              className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm"
+              className="border-warning-line bg-warning-subtle rounded border px-3 py-2 text-sm"
             >
-              <div className="text-xs text-amber-800">
+              <div className="text-warning-fg text-xs">
                 Internal note · {item.note.author_name ?? "Someone"} · {formatTime(item.at)}
               </div>
               <p className="whitespace-pre-wrap">{item.note.body}</p>
@@ -231,11 +231,11 @@ function Timeline({ items }: { items: TimelineItem[] }) {
           <li key={`m-${message.id}`} className={`flex ${outbound ? "justify-end" : ""}`}>
             <div
               className={`max-w-[80%] rounded px-3 py-2 text-sm ${
-                outbound ? "bg-green-50" : "bg-gray-100"
+                outbound ? "bg-success-subtle" : "bg-muted"
               }`}
             >
               <p className="whitespace-pre-wrap">{messageText(message)}</p>
-              <div className="mt-1 text-right text-xs text-gray-500">
+              <div className="text-fg-muted mt-1 text-right text-xs">
                 {formatTime(item.at)}
                 {delivery ? ` · ${delivery}` : ""}
               </div>
@@ -299,7 +299,7 @@ function Composer({
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-2 border-t border-gray-100 pt-3">
+    <form onSubmit={onSubmit} className="border-line-subtle space-y-2 border-t pt-3">
       <label htmlFor="reply" className="block text-sm font-medium">
         Reply
       </label>
@@ -309,7 +309,7 @@ function Composer({
         maxLength={4096}
         value={text}
         onChange={(event) => setText(event.target.value)}
-        className="w-full rounded border border-gray-300 px-3 py-2"
+        className="border-line-strong w-full rounded border px-3 py-2"
         placeholder={file ? "Caption (optional)" : "Write a reply"}
       />
       <div className="flex flex-wrap items-center gap-3">
@@ -324,7 +324,7 @@ function Composer({
           Send
         </Button>
       </div>
-      <p className="text-xs text-gray-500">
+      <p className="text-fg-muted text-xs">
         The 24-hour reply window closes {formatTime(conversation.window_expires_at)}.
       </p>
       <FormError error={actions.upload.error ?? actions.send.error} />
@@ -366,8 +366,8 @@ function TemplateComposer({
   };
 
   return (
-    <form onSubmit={onSubmit} className="space-y-2 border-t border-gray-100 pt-3">
-      <p className="text-sm text-gray-700">
+    <form onSubmit={onSubmit} className="border-line-subtle space-y-2 border-t pt-3">
+      <p className="text-fg-secondary text-sm">
         The 24-hour window is closed. WhatsApp only allows an approved template until the customer
         writes again.
       </p>
@@ -401,7 +401,7 @@ function TemplateComposer({
             maxLength={1024}
             value={values[name] ?? ""}
             onChange={(event) => setValues({ ...values, [name]: event.target.value })}
-            className="mt-1 w-full rounded border border-gray-300 px-3 py-2"
+            className="border-line-strong mt-1 w-full rounded border px-3 py-2"
           />
         </div>
       ))}
@@ -423,7 +423,7 @@ function NoteForm({ actions }: { actions: Actions }) {
     actions.addNote.mutate(body.trim(), { onSuccess: () => setBody("") });
   };
   return (
-    <form onSubmit={onSubmit} className="space-y-2 border-t border-gray-100 pt-3">
+    <form onSubmit={onSubmit} className="border-line-subtle space-y-2 border-t pt-3">
       <label htmlFor="note" className="block text-sm font-medium">
         Internal note (never sent to the customer)
       </label>
@@ -433,7 +433,7 @@ function NoteForm({ actions }: { actions: Actions }) {
         maxLength={10000}
         value={body}
         onChange={(event) => setBody(event.target.value)}
-        className="w-full rounded border border-amber-300 bg-amber-50 px-3 py-2"
+        className="border-warning-line bg-warning-subtle w-full rounded border px-3 py-2"
       />
       <Button type="submit" variant="secondary" busy={actions.addNote.isPending}>
         Add note
@@ -447,19 +447,19 @@ function ContactPanel({ conversation }: { conversation: Conversation }) {
   const { can } = useAuth();
   const customer = conversation.customer;
   return (
-    <aside aria-label="Contact" className="space-y-2 rounded border border-gray-200 bg-white p-4">
+    <aside aria-label="Contact" className="border-line bg-surface space-y-2 rounded border p-4">
       <h3 className="font-semibold">Contact</h3>
       <p className="text-sm">{customer?.profile_name ?? "No WhatsApp name"}</p>
-      <p className="text-sm text-gray-600">{customer?.identifier_value ?? ""}</p>
+      <p className="text-fg-muted text-sm">{customer?.identifier_value ?? ""}</p>
       {can("contacts.read") && (
         <Link
-          className="text-sm text-blue-700 hover:underline"
+          className="text-link text-sm hover:underline"
           href={`/contacts/view/?id=${conversation.contact_id}`}
         >
           Open contact
         </Link>
       )}
-      <dl className="pt-2 text-xs text-gray-600">
+      <dl className="text-fg-muted pt-2 text-xs">
         <dt className="font-medium">Automations</dt>
         <dd>{conversation.automation_paused_at ? "Paused (a person is handling it)" : "On"}</dd>
         <dt className="mt-1 font-medium">Last customer message</dt>

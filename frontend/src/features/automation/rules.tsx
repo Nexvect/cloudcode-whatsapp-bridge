@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { Button, FormError, Notice, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
 import {
@@ -39,6 +40,7 @@ function Rules({ organizationId }: { organizationId: string }) {
   const rules = useRules(organizationId);
   const names = useNames(organizationId);
   const mutations = useRuleMutations(organizationId);
+  const confirm = useConfirm();
   const [notice, setNotice] = useState<string | null>(null);
 
   const ordered = [...(rules.data ?? [])].sort((a, b) => a.priority - b.priority);
@@ -61,8 +63,14 @@ function Rules({ organizationId }: { organizationId: string }) {
       },
     );
   };
-  const remove = (rule: Rule) => {
-    if (!window.confirm(`Delete the rule "${rule.name}"? Its run log stays.`)) return;
+  const remove = async (rule: Rule) => {
+    const ok = await confirm({
+      title: `Delete the rule “${rule.name}”?`,
+      description: "It stops running straight away. Its run log stays.",
+      confirmLabel: "Delete rule",
+      tone: "danger",
+    });
+    if (!ok) return;
     setNotice(null);
     mutations.remove.mutate(rule.id, { onSuccess: () => setNotice(`${rule.name} was deleted.`) });
   };
@@ -73,14 +81,14 @@ function Rules({ organizationId }: { organizationId: string }) {
         {canManage ? (
           <Link
             href="/automations/edit/"
-            className="rounded bg-gray-900 px-3 py-2 text-sm font-medium text-white"
+            className="bg-accent text-on-accent hover:bg-accent-hover inline-flex h-9 items-center rounded-md px-3 text-sm font-medium shadow-xs transition-colors"
           >
             New rule
           </Link>
         ) : null}
       </PageHeader>
       <AutomationNav current="/automations/" />
-      <p className="text-sm text-gray-600">
+      <p className="text-fg-muted text-sm">
         Rules are checked from top to bottom on each customer message. The first live rule that
         matches acts, and the rest are skipped. Rules in dry run only record what they would do.
       </p>
@@ -91,14 +99,14 @@ function Rules({ organizationId }: { organizationId: string }) {
       {rules.isPending ? <Loading /> : null}
       <FormError error={rules.error} />
       {rules.data && ordered.length === 0 ? (
-        <p className="rounded border border-dashed border-gray-300 p-6 text-sm text-gray-600">
+        <p className="border-line-strong text-fg-muted rounded border border-dashed p-6 text-sm">
           No rules yet. {canManage ? "Add one to answer or route conversations automatically." : ""}
         </p>
       ) : null}
 
       <ol className="space-y-3">
         {ordered.map((rule, index) => (
-          <li key={rule.id} className="rounded border border-gray-200 p-4">
+          <li key={rule.id} className="border-line rounded border p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1">
                 <p className="font-medium">
@@ -108,7 +116,7 @@ function Rules({ organizationId }: { organizationId: string }) {
                   </Badge>{" "}
                   {rule.dry_run ? <Badge tone="amber">Dry run</Badge> : null}
                 </p>
-                <p className="text-sm text-gray-600">
+                <p className="text-fg-muted text-sm">
                   {TRIGGER_LABELS[rule.trigger]}
                   {rule.trigger === "no_reply" && rule.no_reply_minutes
                     ? ` (${rule.no_reply_minutes} min)`
@@ -139,7 +147,7 @@ function Rules({ organizationId }: { organizationId: string }) {
                   </Button>
                   <Link
                     href={`/automations/edit/?id=${rule.id}`}
-                    className="rounded border border-gray-300 px-3 py-2 text-sm font-medium"
+                    className="border-line-strong rounded border px-3 py-2 text-sm font-medium"
                   >
                     Edit
                   </Link>
@@ -163,13 +171,13 @@ function RuleSummary({ rule, names }: { rule: Rule; names: Names }) {
   return (
     <div className="text-sm">
       <p>
-        <span className="text-gray-500">When: </span>
+        <span className="text-fg-muted">When: </span>
         {conditions.length === 0
           ? "always"
           : conditions.map((condition) => describeCondition(condition, names)).join("; ")}
       </p>
       <p>
-        <span className="text-gray-500">Then: </span>
+        <span className="text-fg-muted">Then: </span>
         {rule.definition.actions.map((action) => describeAction(action, names)).join("; ")}
       </p>
     </div>
@@ -213,11 +221,11 @@ function TestPanel({
   };
 
   return (
-    <section aria-labelledby="test-heading" className="space-y-3 rounded bg-gray-50 p-4">
+    <section aria-labelledby="test-heading" className="bg-subtle space-y-3 rounded p-4">
       <h2 id="test-heading" className="font-semibold">
         Test the rules
       </h2>
-      <p className="text-sm text-gray-600">
+      <p className="text-fg-muted text-sm">
         Nothing is sent. This shows which rule would act on a message like this one right now.
       </p>
       <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2">
@@ -309,7 +317,7 @@ function TestOutcome({
         <p>Also recorded in dry run: {result.dry_run_rule_ids.map(nameOf).join(", ")}</p>
       ) : null}
       {result.not_checked.length > 0 ? (
-        <p className="text-gray-600">Not checked here: {result.not_checked.join(", ")}</p>
+        <p className="text-fg-muted">Not checked here: {result.not_checked.join(", ")}</p>
       ) : null}
       <details>
         <summary className="cursor-pointer">Why each rule did or did not match</summary>

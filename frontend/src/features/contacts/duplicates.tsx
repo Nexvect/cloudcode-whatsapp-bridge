@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { Button, FormError, Notice } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
 import {
@@ -32,7 +33,7 @@ function DuplicateGroups({ organizationId }: { organizationId: string }) {
     <div className="max-w-5xl space-y-6">
       <PageHeader title="Contacts" />
       <ContactsNav current="/contacts/duplicates/" />
-      <p className="text-sm text-gray-600">
+      <p className="text-fg-muted text-sm">
         These contacts share a phone number or an email address. Merging keeps one contact and moves
         the other&apos;s numbers, WhatsApp chats, tags and empty fields onto it. A merge cannot be
         undone.
@@ -78,12 +79,13 @@ export function Group({
 }) {
   // The oldest contact is kept by default; people can pick another.
   const [keepId, setKeepId] = useState(group.contacts[0]?.id ?? "");
+  const confirm = useConfirm();
   const others = group.contacts.filter((contact) => contact.id !== keepId);
 
   return (
     <section
       aria-label={`Same ${group.reason} ${group.value}`}
-      className="space-y-3 rounded border border-gray-200 p-4"
+      className="border-line space-y-3 rounded border p-4"
     >
       <h2 className="font-medium">
         Same {group.reason === "phone" ? "phone number" : "email"}:{" "}
@@ -107,11 +109,15 @@ export function Group({
               key={other.id}
               variant="secondary"
               busy={busy}
-              onClick={() => {
+              onClick={async () => {
                 const name = other.display_name ?? "this contact";
-                if (window.confirm(`Merge ${name} into the kept contact? This cannot be undone.`)) {
-                  onMerge(keepId, other.id);
-                }
+                const ok = await confirm({
+                  title: `Merge ${name} into the kept contact?`,
+                  description: "This cannot be undone.",
+                  confirmLabel: "Merge contacts",
+                  tone: "danger",
+                });
+                if (ok) onMerge(keepId, other.id);
               }}
             >
               Merge {other.display_name ?? "No name"} into the kept contact
@@ -143,11 +149,11 @@ function ContactRow({
           Keep
         </label>
       ) : null}
-      <Link className="text-blue-700 hover:underline" href={`/contacts/view/?id=${contact.id}`}>
+      <Link className="text-link hover:underline" href={`/contacts/view/?id=${contact.id}`}>
         {contact.display_name ?? "No name"}
       </Link>
-      <span className="text-gray-600">{contact.email ?? ""}</span>
-      <span className="text-gray-500">added {formatDate(contact.created_at)}</span>
+      <span className="text-fg-muted">{contact.email ?? ""}</span>
+      <span className="text-fg-muted">added {formatDate(contact.created_at)}</span>
     </li>
   );
 }

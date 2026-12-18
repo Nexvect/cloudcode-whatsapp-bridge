@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { Button, FormError, Notice, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
 import { Badge } from "@/features/automation/shared";
@@ -31,6 +32,7 @@ function Jobs({ organizationId }: { organizationId: string }) {
   const templates = useTemplateMap(organizationId);
   const senders = useSenders(organizationId);
   const mutations = useJobMutations(organizationId);
+  const confirm = useConfirm();
   const [notice, setNotice] = useState<string | null>(null);
   const [starting, setStarting] = useState<string | null>(null);
 
@@ -49,8 +51,13 @@ function Jobs({ organizationId }: { organizationId: string }) {
       onSuccess: (copy) => setNotice(`${copy.name} was made as a draft.`),
     });
   };
-  const archive = (job: Job) => {
-    if (!window.confirm(`Archive "${job.name}"? Its past runs stay in the run history.`)) return;
+  const archive = async (job: Job) => {
+    const ok = await confirm({
+      title: `Archive “${job.name}”?`,
+      description: "Its past runs stay in the run history.",
+      confirmLabel: "Archive",
+    });
+    if (!ok) return;
     setNotice(null);
     mutations.archive.mutate(job.id, { onSuccess: () => setNotice(`${job.name} was archived.`) });
   };
@@ -60,13 +67,13 @@ function Jobs({ organizationId }: { organizationId: string }) {
       <PageHeader title="Bulk messaging">
         <Link
           href="/bulk-messaging/edit/"
-          className="rounded bg-gray-900 px-3 py-2 text-sm font-medium text-white"
+          className="bg-accent text-on-accent hover:bg-accent-hover inline-flex h-9 items-center rounded-md px-3 text-sm font-medium shadow-xs transition-colors"
         >
           New job
         </Link>
       </PageHeader>
       <BulkNav current="/bulk-messaging/" />
-      <p className="text-sm text-gray-600">
+      <p className="text-fg-muted text-sm">
         A job is a saved template message and audience. Each time you run it, the audience is worked
         out again and each eligible number gets the message once. Contacts who opted out or are on
         the do-not-message list are never sent to.
@@ -77,7 +84,7 @@ function Jobs({ organizationId }: { organizationId: string }) {
       {jobs.isPending ? <Loading /> : null}
       <FormError error={jobs.error} />
       {jobs.data && jobs.data.length === 0 ? (
-        <p className="rounded border border-dashed border-gray-300 p-6 text-sm text-gray-600">
+        <p className="border-line-strong text-fg-muted rounded border border-dashed p-6 text-sm">
           No jobs yet. Make one to send an approved template to a group of contacts.
         </p>
       ) : null}
@@ -88,7 +95,7 @@ function Jobs({ organizationId }: { organizationId: string }) {
           const sender = senders.find((s) => s.id === job.definition.phone_number_id);
           const run = job.last_run;
           return (
-            <li key={job.id} className="rounded border border-gray-200 p-4">
+            <li key={job.id} className="border-line rounded border p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1">
                   <p className="font-medium">
@@ -97,7 +104,7 @@ function Jobs({ organizationId }: { organizationId: string }) {
                       {STATUS_LABELS[job.status]}
                     </Badge>
                   </p>
-                  <p className="text-sm text-gray-600">
+                  <p className="text-fg-muted text-sm">
                     {template ? `${template.name} (${template.language})` : "Template"} from{" "}
                     {sender?.label ?? "a number"}, version {job.latest_version}
                   </p>
@@ -111,10 +118,10 @@ function Jobs({ organizationId }: { organizationId: string }) {
                         #{run.number}
                       </Link>{" "}
                       <Badge tone={runTone(run.status)}>{RUN_STATUS_LABELS[run.status]}</Badge>{" "}
-                      <span className="text-gray-600">{formatTime(run.created_at)}</span>
+                      <span className="text-fg-muted">{formatTime(run.created_at)}</span>
                     </p>
                   ) : (
-                    <p className="text-sm text-gray-600">Never run.</p>
+                    <p className="text-fg-muted text-sm">Never run.</p>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -129,7 +136,7 @@ function Jobs({ organizationId }: { organizationId: string }) {
                   )}
                   <Link
                     href={`/bulk-messaging/edit/?id=${encodeURIComponent(job.id)}`}
-                    className="rounded border border-gray-300 px-3 py-2 text-sm font-medium"
+                    className="border-line-strong rounded border px-3 py-2 text-sm font-medium"
                   >
                     Edit
                   </Link>
@@ -194,7 +201,7 @@ function StartRun({
   };
 
   return (
-    <div className="mt-4 space-y-3 rounded bg-gray-50 p-4 text-sm">
+    <div className="bg-subtle mt-4 space-y-3 rounded p-4 text-sm">
       {!result ? (
         <div className="flex flex-wrap items-center gap-3">
           <p>First, check who would get {templateName} right now.</p>
@@ -213,7 +220,7 @@ function StartRun({
             .
           </p>
           {Object.keys(result.excluded).length ? (
-            <ul className="list-inside list-disc text-gray-700">
+            <ul className="text-fg-secondary list-inside list-disc">
               {Object.entries(result.excluded).map(([reason, count]) => (
                 <li key={reason}>
                   {count} left out: {exclusionLabel(reason)}
@@ -222,12 +229,12 @@ function StartRun({
             </ul>
           ) : null}
           {result.template_problem ? (
-            <p role="alert" className="text-red-800">
+            <p role="alert" className="text-danger-fg">
               This job cannot run now: {result.template_problem.replaceAll("_", " ")}.
             </p>
           ) : null}
           {result.too_many ? (
-            <p role="alert" className="text-red-800">
+            <p role="alert" className="text-danger-fg">
               The audience is larger than {result.max_recipients} contacts, the most one run may
               hold.
             </p>

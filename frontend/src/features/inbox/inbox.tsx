@@ -80,7 +80,9 @@ function Inbox({
               aria-selected={queue === item.id}
               onClick={() => setQueue(item.id)}
               className={`rounded px-3 py-2 text-sm ${
-                queue === item.id ? "bg-gray-900 text-white" : "border border-gray-300 bg-white"
+                queue === item.id
+                  ? "bg-accent text-on-accent"
+                  : "border-line-strong bg-surface border"
               }`}
             >
               {item.label}
@@ -132,11 +134,11 @@ function Inbox({
           ) : conversations.isError ? (
             <FormError error={conversations.error} />
           ) : conversations.data.items.length === 0 ? (
-            <p className="rounded border border-dashed border-gray-300 p-6 text-sm text-gray-600">
+            <p className="border-line-strong text-fg-muted rounded border border-dashed p-6 text-sm">
               Nothing here right now.
             </p>
           ) : (
-            <ul className="divide-y divide-gray-100 rounded border border-gray-200 bg-white">
+            <ul className="divide-line-subtle border-line bg-surface divide-y rounded border">
               {conversations.data.items.map((conversation) => (
                 <ConversationRow
                   key={conversation.id}
@@ -156,7 +158,7 @@ function Inbox({
               conversationId={conversationId}
             />
           ) : (
-            <p className="rounded border border-dashed border-gray-300 p-10 text-center text-sm text-gray-600">
+            <p className="border-line-strong text-fg-muted rounded border border-dashed p-10 text-center text-sm">
               Choose a conversation.
             </p>
           )}
@@ -183,28 +185,28 @@ function ConversationRow({
       <Link
         href={`/inbox/?id=${conversation.id}`}
         aria-current={selected ? "page" : undefined}
-        className={`block px-3 py-2 hover:bg-gray-50 ${selected ? "bg-gray-100" : ""}`}
+        className={`hover:bg-subtle block px-3 py-2 ${selected ? "bg-muted" : ""}`}
       >
         <div className="flex items-center justify-between gap-2">
           <span className={`truncate ${conversation.unread_count > 0 ? "font-semibold" : ""}`}>
             {customerName(conversation)}
           </span>
-          <span className="shrink-0 text-xs text-gray-500">
+          <span className="text-fg-muted shrink-0 text-xs">
             {formatTime(conversation.last_message_at)}
           </span>
         </div>
-        <div className="flex items-center justify-between gap-2 text-sm text-gray-600">
+        <div className="text-fg-muted flex items-center justify-between gap-2 text-sm">
           <span className="truncate">{conversation.last_message_preview ?? ""}</span>
           {conversation.unread_count > 0 && (
             <span
               aria-label={`${conversation.unread_count} unread`}
-              className="shrink-0 rounded-full bg-green-600 px-2 text-xs text-white"
+              className="bg-whatsapp text-on-whatsapp shrink-0 rounded-full px-2 text-xs font-medium"
             >
               {conversation.unread_count}
             </span>
           )}
         </div>
-        <div className="text-xs text-gray-500">
+        <div className="text-fg-muted text-xs">
           {[
             conversation.team_name ?? "No team",
             conversation.assignee_name ?? "Unassigned",
@@ -227,7 +229,7 @@ function LiveBadge({ state }: { state: LiveState }) {
     <span
       role="status"
       className={`rounded px-2 py-1 text-xs ${
-        state === "live" ? "bg-green-50 text-green-800" : "bg-gray-100 text-gray-700"
+        state === "live" ? "bg-success-subtle text-success-fg" : "bg-muted text-fg-secondary"
       }`}
     >
       {text}

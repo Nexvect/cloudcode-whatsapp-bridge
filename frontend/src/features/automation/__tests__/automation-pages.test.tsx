@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ConfirmProvider } from "@/components/ui/confirm";
 import type { Execution, Rule } from "@/features/automation/api";
 import { ExecutionLog } from "@/features/automation/executions";
 import { RuleEditor } from "@/features/automation/rule-editor";
@@ -64,7 +65,11 @@ function stubFetch(routes: (url: string, init?: RequestInit) => Response | undef
 
 function wrap(children: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}>{children}</QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={client}>
+      <ConfirmProvider>{children}</ConfirmProvider>
+    </QueryClientProvider>,
+  );
 }
 
 const bodyOf = (fetchMock: ReturnType<typeof vi.fn>, method: string, path: string) => {

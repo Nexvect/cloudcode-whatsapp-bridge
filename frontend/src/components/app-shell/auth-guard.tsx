@@ -26,8 +26,17 @@ export function AuthGuard({ children }: { children: ReactNode }) {
 
   if (status !== "signed_in") {
     return (
-      <div className="p-8">
-        <Loading label={status === "loading" ? "Loading…" : "Redirecting to sign in…"} />
+      <div className="bg-canvas flex min-h-screen">
+        <div
+          aria-hidden="true"
+          className="border-line bg-sidebar hidden w-60 shrink-0 border-r lg:block"
+        />
+        <div className="flex-1">
+          <div aria-hidden="true" className="border-line h-14 border-b" />
+          <div className="p-8">
+            <Loading label={status === "loading" ? "Loading…" : "Redirecting to sign in…"} />
+          </div>
+        </div>
       </div>
     );
   }

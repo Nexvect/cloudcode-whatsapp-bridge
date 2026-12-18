@@ -72,7 +72,7 @@ function OrganizationForm({ organizationId }: { organizationId: string }) {
             Save changes
           </Button>
         ) : (
-          <p className="text-sm text-gray-500">Only admins can change these settings.</p>
+          <p className="text-fg-muted text-sm">Only admins can change these settings.</p>
         )}
       </form>
     </>

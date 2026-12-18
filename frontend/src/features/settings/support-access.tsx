@@ -52,10 +52,10 @@ function Grants({ organizationId }: { organizationId: string }) {
       ) : grants.isError ? (
         <FormError error={grants.error} />
       ) : grants.data.length === 0 ? (
-        <p className="mt-4 text-sm text-gray-600">Nobody has opened support access.</p>
+        <p className="text-fg-muted mt-4 text-sm">Nobody has opened support access.</p>
       ) : (
         <table className="mt-4 w-full text-left text-sm">
-          <thead className="border-b text-gray-500">
+          <thead className="text-fg-muted border-b">
             <tr>
               <th className="py-2">Opened</th>
               <th>Reason</th>

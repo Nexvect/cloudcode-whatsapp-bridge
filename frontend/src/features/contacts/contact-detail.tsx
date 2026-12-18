@@ -47,7 +47,7 @@ function Detail({ organizationId, contactId }: { organizationId: string; contact
       <PageHeader title={data.display_name ?? "No name"} />
       <ContactsNav current="" />
       {data.status === "merged" && data.merged_into_id ? (
-        <p className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="bg-warning-subtle text-warning-fg rounded px-3 py-2 text-sm">
           This contact was merged on {formatDate(data.merged_at)}.{" "}
           <Link className="underline" href={`/contacts/view/?id=${data.merged_into_id}`}>
             Open the contact it was merged into
@@ -59,7 +59,7 @@ function Detail({ organizationId, contactId }: { organizationId: string; contact
       <Tags organizationId={organizationId} contact={data} canEdit={canEdit} />
       <CustomFields organizationId={organizationId} contact={data} canEdit={canEdit} />
       {data.identities.length > 0 ? (
-        <section className="space-y-2 rounded border border-gray-200 p-4">
+        <section className="border-line space-y-2 rounded border p-4">
           <h2 className="font-medium">WhatsApp</h2>
           <ul className="text-sm">
             {data.identities.map((identity) => (
@@ -99,7 +99,7 @@ function Details({
   };
 
   return (
-    <section aria-label="Details" className="space-y-3 rounded border border-gray-200 p-4">
+    <section aria-label="Details" className="border-line space-y-3 rounded border p-4">
       <h2 className="font-medium">Details</h2>
       <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
         <TextField
@@ -121,7 +121,7 @@ function Details({
           </Button>
         ) : null}
       </form>
-      <p className="text-sm text-gray-600">
+      <p className="text-fg-muted text-sm">
         Status: {STATUS_LABELS[contact.status]} · Added {formatDate(contact.created_at)}
       </p>
       {canEdit ? (
@@ -182,18 +182,18 @@ function Phones({
   };
 
   return (
-    <section aria-label="Phone numbers" className="space-y-3 rounded border border-gray-200 p-4">
+    <section aria-label="Phone numbers" className="border-line space-y-3 rounded border p-4">
       <h2 className="font-medium">Phone numbers</h2>
-      <ul className="divide-y divide-gray-100 text-sm">
+      <ul className="divide-line-subtle divide-y text-sm">
         {contact.phones.map((phone) => (
           <li key={phone.id} className="flex flex-wrap items-center gap-3 py-2">
             <span className="font-mono">{phone.e164}</span>
-            {phone.label ? <span className="text-gray-600">{phone.label}</span> : null}
+            {phone.label ? <span className="text-fg-muted">{phone.label}</span> : null}
             {phone.is_primary ? (
-              <span className="rounded bg-gray-100 px-2 py-0.5 text-xs">Primary</span>
+              <span className="bg-muted rounded px-2 py-0.5 text-xs">Primary</span>
             ) : null}
             {phone.suppressed_at ? (
-              <span className="rounded bg-red-50 px-2 py-0.5 text-xs text-red-800">
+              <span className="bg-danger-subtle text-danger-fg rounded px-2 py-0.5 text-xs">
                 No bulk messages
               </span>
             ) : null}
@@ -250,7 +250,7 @@ function Phones({
                 </Button>
               </>
             ) : (
-              <span className="text-gray-600">{OPT_IN_LABELS[phone.opt_in_status]}</span>
+              <span className="text-fg-muted">{OPT_IN_LABELS[phone.opt_in_status]}</span>
             )}
           </li>
         ))}
@@ -301,7 +301,7 @@ function Tags({
   };
 
   return (
-    <section aria-label="Tags" className="space-y-3 rounded border border-gray-200 p-4">
+    <section aria-label="Tags" className="border-line space-y-3 rounded border p-4">
       <h2 className="font-medium">Tags</h2>
       {canEdit ? (
         <div className="flex flex-wrap gap-3 text-sm">
@@ -317,7 +317,7 @@ function Tags({
             </label>
           ))}
           {tags.data?.length === 0 ? (
-            <span className="text-gray-500">
+            <span className="text-fg-muted">
               No tags yet. <Link href="/contacts/fields/">Create one</Link>
             </span>
           ) : null}
@@ -361,7 +361,7 @@ function CustomFields({
   const inputType = { text: "text", number: "number", date: "date", boolean: "text" } as const;
 
   return (
-    <section aria-label="Custom fields" className="space-y-3 rounded border border-gray-200 p-4">
+    <section aria-label="Custom fields" className="border-line space-y-3 rounded border p-4">
       <h2 className="font-medium">Custom fields</h2>
       <form onSubmit={onSubmit} className="grid grid-cols-2 gap-3">
         {active.map((field) => (

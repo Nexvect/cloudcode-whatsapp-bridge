@@ -1,25 +1,321 @@
 @import "tailwindcss";
+/* Inter, bundled with the app: the CSP (font-src 'self') blocks font CDNs. */
+@import "@fontsource-variable/inter";
+
+/*
+ * Design tokens. Every colour in the app comes from here, so light and dark mode are the same
+ * code with different values. Raw values live in `--cc-*` variables (switched by the `.dark`
+ * class on <html>); the `@theme inline` block below turns them into Tailwind utilities such as
+ * `bg-surface`, `text-fg-muted`, `border-line` or `bg-danger-subtle`.
+ *
+ * Colours are OKLCH: equal steps in lightness look equal to the eye, which keeps the neutral
+ * scale calm. The neutral is a cool "graphite" (hue 260, very low chroma). WhatsApp green is
+ * kept for WhatsApp things only (outbound bubbles, connected states).
+ */
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Surfaces */
+  --cc-canvas: oklch(1 0 0);
+  --cc-surface: oklch(1 0 0);
+  --cc-surface-raised: oklch(1 0 0);
+  --cc-subtle: oklch(0.978 0.002 260);
+  --cc-muted: oklch(0.955 0.004 260);
+  --cc-sidebar: oklch(0.982 0.002 260);
+  --cc-overlay: oklch(0.2 0.01 260 / 0.4);
+
+  /* Lines */
+  --cc-line-subtle: oklch(0.945 0.003 260);
+  --cc-line: oklch(0.915 0.004 260);
+  --cc-line-strong: oklch(0.86 0.006 260);
+
+  /* Text */
+  --cc-fg: oklch(0.21 0.006 260);
+  --cc-fg-secondary: oklch(0.37 0.008 260);
+  --cc-fg-muted: oklch(0.5 0.008 260);
+  --cc-fg-subtle: oklch(0.6 0.008 260);
+  --cc-inverse: oklch(0.21 0.006 260);
+  --cc-on-inverse: oklch(0.99 0 0);
+
+  /* Accent: graphite primary buttons, a quiet blue for links and focus. */
+  --cc-accent: oklch(0.24 0.008 260);
+  --cc-accent-hover: oklch(0.33 0.008 260);
+  --cc-on-accent: oklch(0.99 0 0);
+  --cc-ring: oklch(0.6 0.16 255);
+  --cc-link: oklch(0.48 0.16 258);
+
+  /* Status: solid (dots, icons, strong badges), fg (text on subtle), subtle (backgrounds), line. */
+  --cc-danger: oklch(0.58 0.21 27);
+  --cc-danger-fg: oklch(0.47 0.17 27);
+  --cc-danger-subtle: oklch(0.97 0.015 27);
+  --cc-danger-line: oklch(0.86 0.07 27);
+  --cc-success: oklch(0.6 0.14 152);
+  --cc-success-fg: oklch(0.43 0.1 152);
+  --cc-success-subtle: oklch(0.97 0.02 152);
+  --cc-success-line: oklch(0.86 0.07 152);
+  --cc-warning: oklch(0.76 0.16 75);
+  --cc-warning-fg: oklch(0.46 0.1 62);
+  --cc-warning-subtle: oklch(0.975 0.03 85);
+  --cc-warning-line: oklch(0.87 0.09 80);
+  --cc-info: oklch(0.6 0.15 252);
+  --cc-info-fg: oklch(0.45 0.13 256);
+  --cc-info-subtle: oklch(0.97 0.015 250);
+  --cc-info-line: oklch(0.87 0.05 250);
+  --cc-note: oklch(0.58 0.18 295);
+  --cc-note-fg: oklch(0.43 0.15 295);
+  --cc-note-subtle: oklch(0.97 0.015 295);
+  --cc-note-line: oklch(0.87 0.05 295);
+
+  /* WhatsApp */
+  --cc-whatsapp: oklch(0.6 0.15 152);
+  --cc-whatsapp-subtle: oklch(0.95 0.045 150);
+  --cc-on-whatsapp: oklch(0.99 0 0);
+
+  /* Elevation */
+  --cc-shadow-sm: 0 1px 2px oklch(0.2 0.01 260 / 0.06);
+  --cc-shadow-md:
+    0 4px 12px -2px oklch(0.2 0.01 260 / 0.08), 0 2px 4px -2px oklch(0.2 0.01 260 / 0.06);
+  --cc-shadow-lg:
+    0 16px 40px -8px oklch(0.2 0.01 260 / 0.18), 0 4px 12px -4px oklch(0.2 0.01 260 / 0.08);
+}
+
+.dark {
+  --cc-canvas: oklch(0.17 0.004 260);
+  --cc-surface: oklch(0.195 0.005 260);
+  --cc-surface-raised: oklch(0.225 0.006 260);
+  --cc-subtle: oklch(0.205 0.005 260);
+  --cc-muted: oklch(0.255 0.006 260);
+  --cc-sidebar: oklch(0.15 0.004 260);
+  --cc-overlay: oklch(0.05 0.005 260 / 0.6);
+
+  --cc-line-subtle: oklch(0.245 0.005 260);
+  --cc-line: oklch(0.285 0.006 260);
+  --cc-line-strong: oklch(0.36 0.007 260);
+
+  --cc-fg: oklch(0.95 0.003 260);
+  --cc-fg-secondary: oklch(0.84 0.005 260);
+  --cc-fg-muted: oklch(0.7 0.007 260);
+  --cc-fg-subtle: oklch(0.58 0.008 260);
+  --cc-inverse: oklch(0.95 0.003 260);
+  --cc-on-inverse: oklch(0.18 0.005 260);
+
+  --cc-accent: oklch(0.94 0.003 260);
+  --cc-accent-hover: oklch(0.86 0.004 260);
+  --cc-on-accent: oklch(0.18 0.005 260);
+  --cc-ring: oklch(0.7 0.14 255);
+  --cc-link: oklch(0.77 0.12 255);
+
+  --cc-danger: oklch(0.66 0.19 25);
+  --cc-danger-fg: oklch(0.8 0.11 25);
+  --cc-danger-subtle: oklch(0.26 0.05 25);
+  --cc-danger-line: oklch(0.42 0.09 25);
+  --cc-success: oklch(0.7 0.15 152);
+  --cc-success-fg: oklch(0.83 0.12 152);
+  --cc-success-subtle: oklch(0.25 0.04 152);
+  --cc-success-line: oklch(0.42 0.07 152);
+  --cc-warning: oklch(0.8 0.15 80);
+  --cc-warning-fg: oklch(0.87 0.12 85);
+  --cc-warning-subtle: oklch(0.27 0.04 75);
+  --cc-warning-line: oklch(0.45 0.07 75);
+  --cc-info: oklch(0.68 0.13 252);
+  --cc-info-fg: oklch(0.82 0.09 252);
+  --cc-info-subtle: oklch(0.25 0.04 255);
+  --cc-info-line: oklch(0.42 0.07 255);
+  --cc-note: oklch(0.68 0.15 295);
+  --cc-note-fg: oklch(0.83 0.09 295);
+  --cc-note-subtle: oklch(0.26 0.045 295);
+  --cc-note-line: oklch(0.43 0.08 295);
+
+  --cc-whatsapp: oklch(0.68 0.15 152);
+  --cc-whatsapp-subtle: oklch(0.3 0.06 160);
+  --cc-on-whatsapp: oklch(0.16 0.02 152);
+
+  --cc-shadow-sm: 0 1px 2px oklch(0 0 0 / 0.4);
+  --cc-shadow-md: 0 4px 12px -2px oklch(0 0 0 / 0.45), 0 0 0 1px oklch(1 0 0 / 0.04);
+  --cc-shadow-lg: 0 16px 40px -8px oklch(0 0 0 / 0.6), 0 0 0 1px oklch(1 0 0 / 0.06);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  /* System fonts: no build-time download from a font CDN, and nothing leaks to third parties. */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-canvas: var(--cc-canvas);
+  --color-surface: var(--cc-surface);
+  --color-surface-raised: var(--cc-surface-raised);
+  --color-subtle: var(--cc-subtle);
+  --color-muted: var(--cc-muted);
+  --color-sidebar: var(--cc-sidebar);
+  --color-overlay: var(--cc-overlay);
+
+  --color-line-subtle: var(--cc-line-subtle);
+  --color-line: var(--cc-line);
+  --color-line-strong: var(--cc-line-strong);
+
+  --color-fg: var(--cc-fg);
+  --color-fg-secondary: var(--cc-fg-secondary);
+  --color-fg-muted: var(--cc-fg-muted);
+  --color-fg-subtle: var(--cc-fg-subtle);
+  --color-inverse: var(--cc-inverse);
+  --color-on-inverse: var(--cc-on-inverse);
+
+  --color-accent: var(--cc-accent);
+  --color-accent-hover: var(--cc-accent-hover);
+  --color-on-accent: var(--cc-on-accent);
+  --color-ring: var(--cc-ring);
+  --color-link: var(--cc-link);
+
+  --color-danger: var(--cc-danger);
+  --color-danger-fg: var(--cc-danger-fg);
+  --color-danger-subtle: var(--cc-danger-subtle);
+  --color-danger-line: var(--cc-danger-line);
+  --color-success: var(--cc-success);
+  --color-success-fg: var(--cc-success-fg);
+  --color-success-subtle: var(--cc-success-subtle);
+  --color-success-line: var(--cc-success-line);
+  --color-warning: var(--cc-warning);
+  --color-warning-fg: var(--cc-warning-fg);
+  --color-warning-subtle: var(--cc-warning-subtle);
+  --color-warning-line: var(--cc-warning-line);
+  --color-info: var(--cc-info);
+  --color-info-fg: var(--cc-info-fg);
+  --color-info-subtle: var(--cc-info-subtle);
+  --color-info-line: var(--cc-info-line);
+  --color-note: var(--cc-note);
+  --color-note-fg: var(--cc-note-fg);
+  --color-note-subtle: var(--cc-note-subtle);
+  --color-note-line: var(--cc-note-line);
+
+  --color-whatsapp: var(--cc-whatsapp);
+  --color-whatsapp-subtle: var(--cc-whatsapp-subtle);
+  --color-on-whatsapp: var(--cc-on-whatsapp);
+
+  --shadow-xs: var(--cc-shadow-sm);
+  --shadow-sm: var(--cc-shadow-sm);
+  --shadow-md: var(--cc-shadow-md);
+  --shadow-lg: var(--cc-shadow-lg);
+
+  --font-sans:
+    "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* 13 px: the dense UI size used in navigation, tables and menus. */
+  --text-ui: 0.8125rem;
+  --text-ui--line-height: 1.25rem;
+
+  /* Motion: short, ease-out to enter and ease-in to leave. */
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --animate-fade-in: fade-in 150ms var(--ease-enter);
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
-/* Visible keyboard focus everywhere (accessibility, spec section 20.1). */
-:focus-visible {
-  outline: 2px solid #2563eb;
-  outline-offset: 2px;
+@keyframes shimmer {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@layer base {
+  /* Tailwind v4 draws plain `border` / `divide-y` in currentColor; use the line token instead. */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-line);
+  }
+
+  html {
+    color-scheme: light;
+    /* Keep the focused element visible below the sticky top bar (WCAG 2.4.11). */
+    scroll-padding-top: 4.5rem;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    /* Inter: open digits and a straight-tailed l, easier to read in IDs and phone numbers. */
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.011em;
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--color-ring) 28%, transparent);
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--color-accent);
+  }
+
+  /* Visible keyboard focus everywhere (accessibility, spec section 20.1). */
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Reduced motion: keep state changes, drop the movement. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Theme switch: a diagonal sweep. The new theme is revealed by a straight edge that travels from
+ * the top-right corner to the bottom-left corner of the screen in 1.1 s.
+ *
+ * It uses the View Transitions API: the browser snapshots the page in the old theme, we switch
+ * the theme, and the new page is clipped by a triangle anchored at the top-right corner. The
+ * triangle's two free corners slide along the top and right edges until its long side has passed
+ * the bottom-left corner:
+ *
+ *   start            middle               end
+ *   ┌──────────●     ┌─────●──────┐       ●────────────┐
+ *   │          │     │    ╱  new  │      ╱│    new     │
+ *   │   old    │     │ old  ╱     ●     ╱ │            │
+ *   │          │     │        ╱   │    ╱  │            │
+ *   └──────────┘     └────────────┘   ╱   └────────────┘
+ *
+ * The rules only apply while `data-theme-sweep` is on <html>, so no other view transition is
+ * affected. Browsers without the API, and people who prefer reduced motion, get an instant switch
+ * (see lib/theme/theme.ts).
+ */
+:root[data-theme-sweep]::view-transition-old(root),
+:root[data-theme-sweep]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root[data-theme-sweep]::view-transition-new(root) {
+  animation: theme-sweep 1.1s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+@keyframes theme-sweep {
+  from {
+    clip-path: polygon(100% 0%, 100% 0%, 100% 0%);
+  }
+  to {
+    clip-path: polygon(100% 0%, -105% 0%, 100% 205%);
+  }
 }

@@ -12,16 +12,14 @@ const LINKS = [
 
 export function BulkNav({ current }: { current: string }) {
   return (
-    <nav aria-label="Bulk messaging" className="flex gap-4 border-b border-gray-200 text-sm">
+    <nav aria-label="Bulk messaging" className="border-line flex gap-4 border-b text-sm">
       {LINKS.map((link) => (
         <Link
           key={link.href}
           href={link.href}
           aria-current={link.href === current ? "page" : undefined}
           className={`-mb-px border-b-2 px-1 pb-2 ${
-            link.href === current
-              ? "border-gray-900 font-medium"
-              : "border-transparent text-gray-600"
+            link.href === current ? "border-fg font-medium" : "text-fg-muted border-transparent"
           }`}
         >
           {link.label}
@@ -78,9 +76,9 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
       aria-valuenow={value}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="h-2 w-full overflow-hidden rounded bg-gray-100"
+      className="bg-muted h-2 w-full overflow-hidden rounded"
     >
-      <div className="h-full bg-gray-900" style={{ width: `${value}%` }} />
+      <div className="bg-accent h-full" style={{ width: `${value}%` }} />
     </div>
   );
 }

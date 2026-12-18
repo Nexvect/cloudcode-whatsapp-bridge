@@ -47,8 +47,8 @@ export function PlatformOperations() {
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded border border-gray-200 p-3">
-      <div className="text-xs text-gray-500 uppercase">{title}</div>
+    <div className="border-line rounded border p-3">
+      <div className="text-fg-muted text-xs uppercase">{title}</div>
       <div className="mt-1 text-sm">{children}</div>
     </div>
   );
@@ -63,7 +63,7 @@ function OverviewCards() {
     <section className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-3">
       <Card title="Sending">
         {data.platform_sending_paused ? (
-          <span className="font-medium text-red-700">Paused for the whole platform</span>
+          <span className="text-danger-fg font-medium">Paused for the whole platform</span>
         ) : (
           "On"
         )}
@@ -71,7 +71,7 @@ function OverviewCards() {
       </Card>
       <Card title="Background events">
         {data.outbox.pending} pending (oldest {formatDuration(data.outbox.oldest_pending_seconds)}),{" "}
-        <span className={data.outbox.dead ? "font-medium text-red-700" : ""}>
+        <span className={data.outbox.dead ? "text-danger-fg font-medium" : ""}>
           {data.outbox.dead} dead
         </span>
       </Card>
@@ -97,7 +97,7 @@ function Organizations({ canPause, canManage }: { canPause: boolean; canManage: 
         <FormError error={health.error} />
       ) : (
         <table className="w-full text-left text-sm">
-          <thead className="border-b text-gray-500">
+          <thead className="text-fg-muted border-b">
             <tr>
               <th className="py-2">Name</th>
               <th>Status</th>
@@ -143,7 +143,7 @@ function OrganizationRow({
         <td className="py-2">
           {organization.name}
           {organization.sending_paused ? (
-            <span className="ml-2 text-xs text-red-700">sending paused</span>
+            <span className="text-danger-fg ml-2 text-xs">sending paused</span>
           ) : null}
         </td>
         <td>{organization.status}</td>
@@ -163,7 +163,7 @@ function OrganizationRow({
       </tr>
       {expanded ? (
         <tr className="border-b">
-          <td colSpan={5} className="bg-gray-50 p-3">
+          <td colSpan={5} className="bg-subtle p-3">
             {canManage ? <OrganizationStatusControl organization={organization} /> : null}
             <Numbers organizationId={organization.id} canPause={canPause} />
           </td>
@@ -226,7 +226,7 @@ function OrganizationStatusControl({ organization }: { organization: Organizatio
       >
         Change status
       </Button>
-      {chosen ? <p className="w-full text-gray-600">{chosen.hint}</p> : null}
+      {chosen ? <p className="text-fg-muted w-full">{chosen.hint}</p> : null}
       <FormError error={setOrganizationStatus.error} />
     </form>
   );
@@ -238,7 +238,7 @@ function Numbers({ organizationId, canPause }: { organizationId: string; canPaus
   const [reason, setReason] = useState("");
   if (numbers.isPending) return <Loading />;
   if (numbers.isError) return <FormError error={numbers.error} />;
-  if (numbers.data.length === 0) return <p className="text-sm text-gray-600">No numbers.</p>;
+  if (numbers.data.length === 0) return <p className="text-fg-muted text-sm">No numbers.</p>;
   return (
     <>
       {canPause ? (
@@ -253,8 +253,8 @@ function Numbers({ organizationId, canPause }: { organizationId: string; canPaus
         {numbers.data.map((number) => (
           <li key={number.id} className="flex items-center gap-3">
             <span className="font-mono">{number.display_phone_number}</span>
-            <span className="text-gray-600">quality {number.quality_rating ?? "unknown"}</span>
-            {number.sending_paused ? <span className="text-red-700">paused</span> : null}
+            <span className="text-fg-muted">quality {number.quality_rating ?? "unknown"}</span>
+            {number.sending_paused ? <span className="text-danger-fg">paused</span> : null}
             {canPause ? (
               number.sending_paused ? (
                 <Button
@@ -291,7 +291,7 @@ function DeadEvents({ canManage }: { canManage: boolean }) {
   return (
     <section className="mb-8">
       <h2 className="mb-2 font-medium">Dead background events</h2>
-      <p className="mb-2 text-sm text-gray-600">
+      <p className="text-fg-muted mb-2 text-sm">
         Events that failed every retry. Replaying runs them again from scratch; handlers skip work
         they already did.
       </p>
@@ -300,10 +300,10 @@ function DeadEvents({ canManage }: { canManage: boolean }) {
       ) : events.isError ? (
         <FormError error={events.error} />
       ) : events.data.items.length === 0 ? (
-        <p className="text-sm text-gray-600">None.</p>
+        <p className="text-fg-muted text-sm">None.</p>
       ) : (
         <table className="w-full text-left text-sm">
-          <thead className="border-b text-gray-500">
+          <thead className="text-fg-muted border-b">
             <tr>
               <th className="py-2">Created</th>
               <th>Event</th>
@@ -320,7 +320,7 @@ function DeadEvents({ canManage }: { canManage: boolean }) {
                 </td>
                 <td className="font-mono text-xs">{event.event_type}</td>
                 <td>{event.attempts}</td>
-                <td className="break-all text-gray-700">{event.last_error ?? "—"}</td>
+                <td className="text-fg-secondary break-all">{event.last_error ?? "—"}</td>
                 <td className="text-right">
                   {canManage ? (
                     <Button
@@ -353,10 +353,10 @@ function Webhooks({ canManage }: { canManage: boolean }) {
       ) : webhooks.isError ? (
         <FormError error={webhooks.error} />
       ) : webhooks.data.items.length === 0 ? (
-        <p className="text-sm text-gray-600">None.</p>
+        <p className="text-fg-muted text-sm">None.</p>
       ) : (
         <table className="w-full text-left text-sm">
-          <thead className="border-b text-gray-500">
+          <thead className="text-fg-muted border-b">
             <tr>
               <th className="py-2">Received</th>
               <th>Field</th>
@@ -465,7 +465,7 @@ function SupportAccess() {
           {grants.data.map((grant) => (
             <li key={grant.id} className="flex items-center gap-3">
               <span>{names.get(grant.organization_id) ?? grant.organization_id}</span>
-              <span className="text-gray-600">{grant.reason}</span>
+              <span className="text-fg-muted">{grant.reason}</span>
               {grant.active ? (
                 <>
                   <span>until {new Date(grant.expires_at).toLocaleTimeString()}</span>
@@ -478,7 +478,7 @@ function SupportAccess() {
                   </Button>
                 </>
               ) : (
-                <span className="text-gray-500">ended</span>
+                <span className="text-fg-muted">ended</span>
               )}
             </li>
           ))}

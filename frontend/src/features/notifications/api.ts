@@ -1,6 +1,7 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, type InfiniteData } from "@tanstack/react-query";
 
 import { apiFetch, type Schemas } from "@/lib/api/client";
+import { useOptimisticMutation } from "@/lib/query/optimistic";
 
 export type Notification = Schemas["NotificationRead"];
 export type NotificationPreference = Schemas["NotificationPreferenceRead"];
@@ -49,24 +50,67 @@ export function useNotifications(organizationId: string, unreadOnly: boolean) {
   });
 }
 
-export function useNotificationMutations(organizationId: string) {
-  const queryClient = useQueryClient();
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: notificationKeys.all(organizationId) });
+type ListData = InfiniteData<Page<Notification>, string | null>;
+
+/** Mark notifications read in every cached list (both the "all" and the "unread only" view). */
+function markInLists(data: unknown, isTarget: (item: Notification) => boolean): unknown {
+  const lists = data as ListData;
+  if (!lists?.pages) return data;
+  const now = new Date().toISOString();
   return {
-    markRead: useMutation({
+    ...lists,
+    pages: lists.pages.map((page) => ({
+      ...page,
+      items: page.items.map((item) =>
+        isTarget(item) && !item.read_at ? { ...item, read_at: now } : item,
+      ),
+    })),
+  };
+}
+
+function lowerUnread(data: unknown, by: number | "all"): unknown {
+  const count = data as Schemas["UnreadCountRead"] | undefined;
+  if (!count) return data;
+  return { unread: by === "all" ? 0 : Math.max(0, count.unread - by) };
+}
+
+/**
+ * Mark read / mark all read, optimistically: the bell count and the lists change at once and
+ * roll back (with an error toast) if the server refuses. Call `markRead` only for unread items.
+ */
+export function useNotificationMutations(organizationId: string) {
+  const mutationKey = notificationKeys.all(organizationId);
+  const listsKey = [organizationId, "notifications", "list"] as const;
+  return {
+    markRead: useOptimisticMutation({
+      mutationKey,
+      errorTitle: "Could not mark the notification as read",
       mutationFn: (notificationId: string) =>
         apiFetch<Notification>(`${base(organizationId)}/${notificationId}/read`, {
           method: "POST",
         }),
-      onSuccess: refresh,
+      changes: (notificationId) => [
+        { queryKey: listsKey, update: (data) => markInLists(data, (n) => n.id === notificationId) },
+        {
+          queryKey: notificationKeys.unread(organizationId),
+          update: (data) => lowerUnread(data, 1),
+        },
+      ],
     }),
-    markAllRead: useMutation({
+    markAllRead: useOptimisticMutation({
+      mutationKey,
+      errorTitle: "Could not mark all as read",
       mutationFn: () =>
         apiFetch<Schemas["MarkedReadRead"]>(`${base(organizationId)}/read-all`, {
           method: "POST",
         }),
-      onSuccess: refresh,
+      changes: () => [
+        { queryKey: listsKey, update: (data) => markInLists(data, () => true) },
+        {
+          queryKey: notificationKeys.unread(organizationId),
+          update: (data) => lowerUnread(data, "all"),
+        },
+      ],
     }),
   };
 }
@@ -78,15 +122,22 @@ export function usePreferences(organizationId: string) {
   });
 }
 
+/**
+ * Save the preferences optimistically: a switch flips at once and flips back with an error toast
+ * if saving fails. Saves run one after another, each with the full list.
+ */
 export function useSavePreferences(organizationId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
+  return useOptimisticMutation({
+    mutationKey: notificationKeys.preferences(organizationId),
+    scope: `notification-preferences:${organizationId}`,
+    errorTitle: "Could not save your notification settings",
     mutationFn: (preferences: NotificationPreference[]) =>
       apiFetch<NotificationPreference[]>(`${base(organizationId)}/preferences`, {
         method: "PUT",
         json: { preferences },
       }),
-    onSuccess: (saved) =>
-      queryClient.setQueryData(notificationKeys.preferences(organizationId), saved),
+    changes: (preferences) => [
+      { queryKey: notificationKeys.preferences(organizationId), update: () => preferences },
+    ],
   });
 }

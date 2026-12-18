@@ -284,7 +284,7 @@ function ListSection({
   return (
     <section className="space-y-3">
       <h2 className="font-semibold">{title}</h2>
-      <p className="text-sm text-gray-600">{hint}</p>
+      <p className="text-fg-muted text-sm">{hint}</p>
       <div className="space-y-3">{children}</div>
       <div className="flex items-end gap-2">
         <SelectField
@@ -320,7 +320,7 @@ function Item({
   children: ReactNode;
 }) {
   return (
-    <fieldset className="space-y-3 rounded border border-gray-200 p-3">
+    <fieldset className="border-line space-y-3 rounded border p-3">
       <div className="flex items-center justify-between">
         <legend className="font-medium">{title}</legend>
         <Button variant="secondary" aria-label={`Remove: ${title}`} onClick={onRemove}>
@@ -351,7 +351,7 @@ function TextArea({
         maxLength={maxLength}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-1 w-full rounded border border-gray-300 px-3 py-2 font-normal"
+        className="border-line-strong mt-1 w-full rounded border px-3 py-2 font-normal"
         rows={3}
       />
     </label>
@@ -445,7 +445,7 @@ function ConditionFields({
                 ),
               });
             return (
-              <div key={index} className="space-y-2 rounded bg-gray-50 p-2">
+              <div key={index} className="bg-subtle space-y-2 rounded p-2">
                 <MultiPick
                   legend={`Opening hours ${index + 1}: days`}
                   options={WEEKDAYS.map((day) => ({ id: day, label: day }))}
@@ -607,7 +607,7 @@ function ActionFields({
                     .filter(Boolean),
                 })
               }
-              className="mt-1 w-full rounded border border-gray-300 px-3 py-2 font-normal"
+              className="border-line-strong mt-1 w-full rounded border px-3 py-2 font-normal"
               rows={3}
             />
           </label>
