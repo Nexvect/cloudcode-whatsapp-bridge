@@ -158,7 +158,10 @@ export function LoginForm() {
           Sign in
         </Button>
       </form>
-      <Link href="/forgot-password/" className="text-link block text-sm underline">
+      <Link
+        href="/forgot-password/"
+        className="text-fg-muted hover:text-fg decoration-line-strong block text-center text-sm underline underline-offset-4"
+      >
         Forgot your password?
       </Link>
     </>

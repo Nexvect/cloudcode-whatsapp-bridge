@@ -81,7 +81,7 @@ function rise(delay: string) {
 
 function Scene() {
   return (
-    <div className="relative w-full max-w-[30rem] pt-6 pb-10">
+    <div className="relative w-full max-w-[30rem] pt-6 pb-20">
       {/* Inbox list, peeking out behind the conversation. */}
       <Card
         className={cn(
@@ -165,7 +165,7 @@ function Scene() {
       {/* A bulk send going out. */}
       <Card
         className={cn(
-          "absolute bottom-0 -left-2 w-60 rotate-[1.5deg] p-3.5",
+          "absolute -bottom-3 -left-6 w-60 rotate-[1.5deg] p-3.5",
           rise("[animation-delay:440ms]"),
         )}
       >
