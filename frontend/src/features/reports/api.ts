@@ -78,18 +78,7 @@ export function percentChange(current: number, previous: number | undefined): nu
   return Math.round(((current - previous) / previous) * 100);
 }
 
-/**
- * Rows to CSV. Every cell is quoted so commas and quotes stay safe, and text that starts like a
- * formula (= + - @) gets a leading apostrophe so a spreadsheet shows it rather than runs it.
- */
-export function toCsv(rows: Array<Array<string | number>>): string {
-  const cell = (value: string | number) => {
-    const text =
-      typeof value === "string" && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
-    return `"${text.replace(/"/g, '""')}"`;
-  };
-  return rows.map((row) => row.map(cell).join(",")).join("\r\n");
-}
+export { toCsv } from "@/lib/csv";
 
 /** 95 → "1m 35s", 7_300 → "2h 1m", null → "—". */
 export function formatDuration(seconds: number | null | undefined): string {

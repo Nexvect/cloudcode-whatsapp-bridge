@@ -65,7 +65,7 @@ async function uploadFile() {
   });
   fireEvent.change(screen.getByLabelText("CSV file"), { target: { files: [file] } });
   fireEvent.click(screen.getByRole("button", { name: "Upload" }));
-  await screen.findByText("2. Choose where each column goes");
+  await screen.findByText("Choose where each column goes");
   return file;
 }
 
@@ -108,8 +108,10 @@ describe("ImportWizard", () => {
     // The backend's suggestion is pre-selected.
     expect(screen.getByLabelText("Mobile")).toHaveValue("phone");
 
-    // Start stays off until a preview was seen.
-    expect(screen.getByRole("button", { name: "Start import" })).toBeDisabled();
+    // Start only exists on the review step, after a preview.
+    expect(screen.queryByRole("button", { name: "Start import" })).not.toBeInTheDocument();
+    const steps = screen.getByRole("navigation", { name: "Import steps" });
+    expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent("Match columns");
     fireEvent.change(screen.getByLabelText("Default country"), { target: { value: "pk" } });
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
     expect(await screen.findByText(/no country code/)).toBeInTheDocument();
@@ -119,8 +121,57 @@ describe("ImportWizard", () => {
       options: { update_existing: true, default_country: "PK", tag_ids: [] },
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Start import" }));
+    expect(screen.getByText(/1 new, 0 updated, 0 skipped, 1 failing/)).toBeInTheDocument();
+    expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent("Review");
+
+    // Back keeps what was chosen.
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByLabelText("Default country")).toHaveValue("pk");
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Start import" }));
     expect(await screen.findByText("Import finished.")).toBeInTheDocument();
+    const start = calls.find((call) => call.url.endsWith("/start"))!;
+    expect(JSON.parse(start.init.body as string)).toEqual({
+      columns: { "Full name": "display_name", Mobile: "phone" },
+      options: { update_existing: true, default_country: "PK", tag_ids: [] },
+    });
+  });
+
+  it("downloads the rows that failed as a CSV error report", async () => {
+    stubApi(({ url }) => {
+      if (url.includes("/contact-imports/imp1/errors")) {
+        return json(200, {
+          items: [{ row_number: 3, column: "Mobile", error_code: "PHONE_NEEDS_COUNTRY" }],
+          next_cursor: null,
+        });
+      }
+      if (url.endsWith("/contact-imports/imp1")) {
+        return json(200, { ...uploaded, state: "completed", processed_rows: 2, failed_count: 1 });
+      }
+      if (url.includes("/contact-imports")) {
+        return json(200, {
+          items: [{ ...uploaded, state: "completed", processed_rows: 2, failed_count: 1 }],
+          next_cursor: null,
+        });
+      }
+      return undefined;
+    });
+    const createObjectURL = vi.fn((blob: Blob) => {
+      void blob;
+      return "blob:errors";
+    });
+    URL.createObjectURL = createObjectURL;
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    renderWizard();
+    fireEvent.click(await screen.findByRole("button", { name: "Details for people.csv" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Download error report" }));
+    expect(click).toHaveBeenCalled();
+    const text = await createObjectURL.mock.calls[0]![0].text();
+    expect(text.split("\r\n")[0]).toBe('"Row","Column","Problem"');
+    expect(text).toContain('"3","Mobile"');
+    click.mockRestore();
   });
 
   it("explains a mapping without a phone column before sending it", async () => {
@@ -150,7 +201,7 @@ describe("ImportWizard", () => {
     fireEvent.change(screen.getByLabelText("CSV file"), { target: { files: [file] } });
     fireEvent.click(screen.getByRole("button", { name: "Upload" }));
     fireEvent.click(await screen.findByRole("button", { name: "Upload it again anyway" }));
-    await screen.findByText("2. Choose where each column goes");
+    await screen.findByText("Choose where each column goes");
     await waitFor(() =>
       expect(calls.some((call) => call.url.includes("allow_duplicate=true"))).toBe(true),
     );

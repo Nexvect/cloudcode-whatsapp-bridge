@@ -24,7 +24,6 @@ import {
   lastDays,
   percentChange,
   previousPeriod,
-  toCsv,
   useAutomationReport,
   useBulkReport,
   useInboxReport,
@@ -32,6 +31,7 @@ import {
   type Period,
 } from "@/features/reports/api";
 import { useTeams } from "@/features/settings/api";
+import { downloadCsv } from "@/lib/csv";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useAuth } from "@/lib/auth/auth-provider";
 
@@ -188,16 +188,6 @@ function StatSkeletons({ count }: { count: number }) {
       ))}
     </div>
   );
-}
-
-function downloadCsv(filename: string, rows: Array<Array<string | number>>) {
-  const blob = new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
 }
 
 export function inboxCsvRows(report: InboxReport): Array<Array<string | number>> {
