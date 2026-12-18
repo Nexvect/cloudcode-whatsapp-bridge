@@ -7,7 +7,7 @@
  * normal API then decides what this person may see. Hints are best effort: queries also poll
  * slowly (`FALLBACK_POLL_MS`), so a missed hint only delays an update.
  */
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { inboxKeys, requestStreamTicket } from "@/features/inbox/api";
@@ -23,7 +23,7 @@ export function reconnectDelay(attempt: number, random: () => number = Math.rand
   return Math.round(base * (0.8 + 0.4 * random()));
 }
 
-type Hint = { id: string; type: string; entity_id: string; ts: string };
+export type Hint = { id: string; type: string; entity_id: string; ts: string };
 
 export function parseHint(data: string): Hint | null {
   try {
@@ -36,6 +36,33 @@ export function parseHint(data: string): Hint | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * What a hint refreshes. A personal hint only touches the bell. While a conversation change of
+ * yours is in flight (status, assignee, team, read, automations), the lists and conversation are
+ * left alone: refetching now would flash the old value back, and the change refetches them
+ * itself when it settles. Messages and notes are not touched by those changes, so they refresh.
+ */
+export function handleHint(queryClient: QueryClient, organizationId: string, hint: Hint) {
+  if (hint.type === "notification.created") {
+    // A mark-as-read is in flight: its own refetch comes when it settles, and refetching
+    // now would flash the old unread count back for a moment.
+    if (shouldDeferRefetch(queryClient, notificationKeys.all(organizationId))) return;
+    void queryClient.invalidateQueries({ queryKey: notificationKeys.all(organizationId) });
+    return;
+  }
+  if (shouldDeferRefetch(queryClient, inboxKeys.changes(organizationId))) {
+    void queryClient.invalidateQueries({
+      queryKey: inboxKeys.all(organizationId),
+      predicate: (query) => {
+        const last = query.queryKey[query.queryKey.length - 1];
+        return last === "messages" || last === "notes";
+      },
+    });
+    return;
+  }
+  void queryClient.invalidateQueries({ queryKey: inboxKeys.all(organizationId) });
 }
 
 export function useInboxLive(organizationId: string): LiveState {
@@ -86,16 +113,7 @@ export function useInboxLive(organizationId: string): LiveState {
       });
       stream.addEventListener("hint", (event) => {
         const hint = parseHint((event as MessageEvent<string>).data);
-        if (!hint) return;
-        // A personal hint: only the bell needs to look again.
-        if (hint.type === "notification.created") {
-          // A mark-as-read is in flight: its own refetch comes when it settles, and refetching
-          // now would flash the old unread count back for a moment.
-          if (shouldDeferRefetch(queryClient, notificationKeys.all(organizationId))) return;
-          void queryClient.invalidateQueries({ queryKey: notificationKeys.all(organizationId) });
-          return;
-        }
-        void refresh();
+        if (hint) handleHint(queryClient, organizationId, hint);
       });
       stream.addEventListener("end", (event) => {
         stream.close();

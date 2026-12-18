@@ -86,9 +86,10 @@ and docs.
 | 8 | Bulk messaging | ✅ on `main` (PR #7) |
 | 9 | Reports, notifications, platform console, support access, metrics | ✅ on `main` (PR #8) |
 | 10 | Hardening: route access inventory, key rotation, load command, image scans, organization status, runbooks | ✅ on `main` (PR #9); staging and owner items open (`docs/launch-checklist.md`) |
-| UI 1 | UI revamp Phase 1: design tokens, light and dark themes, component kit, new app shell, ⌘K palette, toasts, optimistic helper, confirm dialogs | 🟡 draft PR, stacked on the UI roadmap PR; see `docs/ui-revamp/roadmap.md` |
+| UI 1 | UI revamp Phase 1: design tokens, light and dark themes, component kit, new app shell, ⌘K palette, toasts, optimistic helper, confirm dialogs | ✅ merged; see `docs/ui-revamp/roadmap.md` |
+| UI 2 | UI revamp Phase 2: full-height inbox, virtualised list and timeline, cursor paging, Reply/Note composer, template combobox, optimistic send with retry, keyboard shortcuts | ✅ see `docs/ui-revamp/roadmap.md`, "What Phase 2 delivered" |
 
-At the time of writing, Phase 10 passes 529 backend tests and 96 frontend tests; UI revamp Phase 1 brings the frontend to 113. Phase 9 passed 509 backend tests and 94 frontend tests. Phase 8 passed 480 backend tests and 85 frontend tests. Phase 7 passed 447 backend tests and 72 frontend tests. Phase 6 passed 389 backend tests and 59 frontend tests (Phase 5: 358
+At the time of writing, Phase 10 passes 529 backend tests and 96 frontend tests; UI revamp Phase 1 brings the frontend to 113, Phase 2 to 137. Phase 9 passed 509 backend tests and 94 frontend tests. Phase 8 passed 480 backend tests and 85 frontend tests. Phase 7 passed 447 backend tests and 72 frontend tests. Phase 6 passed 389 backend tests and 59 frontend tests (Phase 5: 358
 backend, 44 frontend) (Phase 4b: 292
 backend tests; Phase 4 alone: 229). Phase 3 passed:
 - backend: ruff, mypy, lint-imports, `alembic check`, 184 pytest tests;
@@ -401,6 +402,20 @@ How to use the new pieces:
   "never optimistic" list in the roadmap;
 - errors that are not tied to a form go to `notifyError(error, "Could not …")` (a toast);
 - a raw palette class anywhere in `src/` fails `pnpm test`.
+
+## 5j. UI revamp Phase 2 (inbox, frontend only)
+
+Details: [ui-revamp/roadmap.md](ui-revamp/roadmap.md), "What Phase 2 delivered". Code:
+`frontend/src/features/inbox/`. No backend change.
+
+- Lists and messages are infinite queries; patch the cache with `patchConversationPages` and
+  `insertMessage` rather than writing a page shape by hand.
+- Every pattern B inbox change uses `inboxKeys.changes(org)` as its mutation key; that is how
+  `handleHint` knows to hold back list refreshes.
+- Pages can add ⌘K entries with `usePageCommands([...])`.
+- TanStack Virtual reads the scroll root's size, which jsdom reports as 0. `vitest.setup.ts`
+  gives elements with `data-virtual-root` a fake size; put that attribute on any new
+  virtualised scroll root.
 
 ## 6. What the owner must supply for real Meta (later)
 

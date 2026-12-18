@@ -1,47 +1,86 @@
 "use client";
 
+import {
+  ArrowLeft,
+  Bot,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  ExternalLink,
+  NotebookPen,
+  PanelRight,
+  RotateCcw,
+  Search,
+  UserCheck,
+  UserMinus,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { Button, FormError, SelectField } from "@/components/ui/form";
-import { Loading } from "@/components/ui/page";
+import type { Command } from "@/components/app-shell/command-palette";
+import { usePageCommands } from "@/components/app-shell/page-commands";
+import { Avatar } from "@/components/ui/avatar";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { cn } from "@/components/ui/cn";
+import { Sheet } from "@/components/ui/dialog";
+import { FormError } from "@/components/ui/form";
+import { Menu, MenuLabel, MenuRadioGroup, MenuRadioItem } from "@/components/ui/menu";
+import { Popover } from "@/components/ui/popover";
+import { SkeletonRows } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { toast } from "@/components/ui/toaster";
+import { Tooltip } from "@/components/ui/tooltip";
 import {
   useConversation,
   useConversationActions,
   useHistory,
-  useMessages,
-  useNotes,
-  useReplyTemplates,
   type Conversation,
+  type ConversationActions,
   type ConversationStatus,
-  type OutgoingContent,
 } from "@/features/inbox/api";
-import {
-  buildTimeline,
-  deliveryLabel,
-  describeEvent,
-  formatTime,
-  messageText,
-  templateBodyParameters,
-  type TimelineItem,
-} from "@/features/inbox/timeline";
+import { Composer, type ComposerHandle } from "@/features/inbox/composer";
+import { MessageTimeline } from "@/features/inbox/message-timeline";
+import { useInboxShortcuts } from "@/features/inbox/shortcuts";
+import { describeEvent, formatTime } from "@/features/inbox/timeline";
 import { useTeamMembers, useTeams } from "@/features/settings/api";
 import { useAuth } from "@/lib/auth/auth-provider";
 
-type Actions = ReturnType<typeof useConversationActions>;
+export function customerName(conversation: Conversation): string {
+  const customer = conversation.customer;
+  return customer?.profile_name || customer?.identifier_value || "Unknown customer";
+}
+
+export const STATUS_LABELS: Record<ConversationStatus, string> = {
+  open: "Open",
+  pending: "Pending",
+  resolved: "Resolved",
+};
+
+/** Above this width the details panel sits beside the conversation; below, it is a sheet. */
+const WIDE_QUERY = "(min-width: 80rem)";
 
 export function ConversationView({
   organizationId,
   conversationId,
+  onResolved,
+  detailsOpen,
+  onToggleDetails,
 }: {
   organizationId: string;
   conversationId: string;
+  /** Called after you resolve this conversation, to move on to the next one. */
+  onResolved?: () => void;
+  detailsOpen: boolean;
+  onToggleDetails: () => void;
 }) {
+  const { me } = useAuth();
+  const myId = me?.user.id ?? "";
   const conversation = useConversation(organizationId, conversationId);
-  const messages = useMessages(organizationId, conversationId);
-  const notes = useNotes(organizationId, conversationId);
-  const history = useHistory(organizationId, conversationId);
-  const actions = useConversationActions(organizationId, conversationId);
+  const actions = useConversationActions(organizationId, conversationId, myId);
+  const composer = useRef<ComposerHandle>(null);
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   // Opening a conversation with unread messages marks it read (shared by the whole team).
   const unread = conversation.data?.unread_count ?? 0;
@@ -54,43 +93,184 @@ export function ConversationView({
     }
   }, [unread, conversationId, markRead]);
 
-  if (conversation.isPending) return <Loading />;
-  if (conversation.isError) return <FormError error={conversation.error} />;
   const data = conversation.data;
+  const status = data?.status;
+  const setStatus = actions.setStatus.mutate;
 
-  const timeline = buildTimeline(
-    messages.data?.items ?? [],
-    notes.data?.items ?? [],
-    history.data?.items ?? [],
+  const changeStatus = useCallback(
+    (next: ConversationStatus) => {
+      if (!status || status === next) return;
+      const previous = status;
+      setStatus(next);
+      if (next === "resolved") {
+        toast("Conversation resolved", {
+          action: { label: "Undo", onClick: () => setStatus(previous) },
+        });
+        onResolved?.();
+      }
+    },
+    [status, setStatus, onResolved],
   );
 
-  return (
-    <div className="grid gap-4 xl:grid-cols-[1fr_18rem]">
-      <div className="border-line bg-surface space-y-3 rounded border p-4">
-        <ConversationHeader organizationId={organizationId} conversation={data} actions={actions} />
-        {messages.isError && <FormError error={messages.error} />}
-        <Timeline items={timeline} />
-        <Composer organizationId={organizationId} conversation={data} actions={actions} />
-        <NoteForm actions={actions} />
+  function toggleDetails() {
+    const wide = typeof window.matchMedia === "function" && window.matchMedia(WIDE_QUERY).matches;
+    if (wide) onToggleDetails();
+    else setSheetOpen((open) => !open);
+  }
+
+  useInboxShortcuts({
+    reply: () => composer.current?.focus("reply"),
+    note: () => composer.current?.focus("note"),
+    assign: () => setAssignOpen(true),
+    resolve: () => changeStatus("resolved"),
+    reopen: () => changeStatus("open"),
+    toggleDetails,
+  });
+
+  const commands = useMemo<Command[]>(
+    () => [
+      {
+        id: "inbox:reply",
+        label: "Reply",
+        section: "Conversation",
+        icon: NotebookPen,
+        keywords: "write message answer",
+        run: () => composer.current?.focus("reply"),
+      },
+      {
+        id: "inbox:note",
+        label: "Add an internal note",
+        section: "Conversation",
+        icon: NotebookPen,
+        keywords: "comment private",
+        run: () => composer.current?.focus("note"),
+      },
+      status === "resolved"
+        ? {
+            id: "inbox:reopen",
+            label: "Reopen conversation",
+            section: "Conversation",
+            icon: RotateCcw,
+            keywords: "open status",
+            run: () => changeStatus("open"),
+          }
+        : {
+            id: "inbox:resolve",
+            label: "Resolve conversation",
+            section: "Conversation",
+            icon: CheckCircle2,
+            keywords: "close done status",
+            run: () => changeStatus("resolved"),
+          },
+      {
+        id: "inbox:pending",
+        label: "Mark conversation pending",
+        section: "Conversation",
+        icon: Clock,
+        keywords: "status waiting",
+        run: () => changeStatus("pending"),
+      },
+      {
+        id: "inbox:assign",
+        label: "Assign conversation",
+        section: "Conversation",
+        icon: UserCheck,
+        keywords: "assignee owner take",
+        run: () => setAssignOpen(true),
+      },
+    ],
+    [status, changeStatus],
+  );
+  usePageCommands(commands);
+
+  if (conversation.isPending) {
+    return (
+      <div className="flex-1 p-4">
+        <SkeletonRows rows={5} />
       </div>
-      <ContactPanel conversation={data} />
+    );
+  }
+  if (conversation.isError || !data) {
+    return (
+      <div className="p-4">
+        <FormError error={conversation.error} />
+      </div>
+    );
+  }
+
+  const name = customerName(data);
+
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1">
+      <section
+        aria-label={`Conversation with ${name}`}
+        className="flex min-h-0 min-w-0 flex-1 flex-col"
+      >
+        <ConversationHeader
+          organizationId={organizationId}
+          conversation={data}
+          actions={actions}
+          myId={myId}
+          onStatus={changeStatus}
+          assignOpen={assignOpen}
+          setAssignOpen={setAssignOpen}
+          detailsOpen={detailsOpen}
+          onToggleDetails={toggleDetails}
+        />
+        <MessageTimeline
+          organizationId={organizationId}
+          conversationId={conversationId}
+          customerName={name}
+          actions={actions}
+        />
+        <Composer
+          ref={composer}
+          organizationId={organizationId}
+          conversation={data}
+          actions={actions}
+        />
+      </section>
+      {detailsOpen ? (
+        <aside
+          aria-label="Details"
+          className="border-line bg-surface hidden w-80 shrink-0 overflow-y-auto border-l xl:block"
+        >
+          <DetailsPanel organizationId={organizationId} conversation={data} />
+        </aside>
+      ) : null}
+      <Sheet open={sheetOpen} onOpenChange={setSheetOpen} title="Details" side="right">
+        <div className="overflow-y-auto">
+          <DetailsPanel organizationId={organizationId} conversation={data} />
+        </div>
+      </Sheet>
     </div>
   );
 }
 
-/* ── Header: status, assignment, team, automations ──────────────────────── */
+/* ── Header: who, status, assignee, team, automations ─────────────────────────────────── */
 
 function ConversationHeader({
   organizationId,
   conversation,
   actions,
+  myId,
+  onStatus,
+  assignOpen,
+  setAssignOpen,
+  detailsOpen,
+  onToggleDetails,
 }: {
   organizationId: string;
   conversation: Conversation;
-  actions: Actions;
+  actions: ConversationActions;
+  myId: string;
+  onStatus: (status: ConversationStatus) => void;
+  assignOpen: boolean;
+  setAssignOpen: (open: boolean) => void;
+  detailsOpen: boolean;
+  onToggleDetails: () => void;
 }) {
   const { can, me } = useAuth();
-  const myId = me?.user.id ?? "";
   const isAdmin = can("inbox.supervise");
   const teamMembers = useTeamMembers(organizationId, conversation.team_id ?? "");
   const teams = useTeams(organizationId);
@@ -98,373 +278,319 @@ function ConversationHeader({
     teamMembers.data?.some((member) => member.user_id === myId && member.role === "manager") ??
     false;
   const canAssignOthers = isAdmin || managesTeam;
-  const canMoveTeam = isAdmin || managesTeam;
   const mine = conversation.assignee_user_id === myId;
-  const busy = Object.values(actions).some((mutation) => mutation.isPending);
-  const error = [
-    actions.setStatus,
-    actions.assign,
-    actions.moveTeam,
-    actions.takeOver,
-    actions.resumeAutomation,
-  ].find((mutation) => mutation.isError)?.error;
+  const name = customerName(conversation);
+  const paused = conversation.automation_paused_at !== null;
+
+  function assign(userId: string | null, assigneeName: string | null) {
+    const previous = {
+      userId: conversation.assignee_user_id,
+      name: conversation.assignee_name,
+    };
+    if (previous.userId === userId) return;
+    actions.assign.mutate({ userId, name: assigneeName });
+    toast(userId ? `Assigned to ${userId === myId ? "you" : assigneeName}` : "Unassigned", {
+      action: { label: "Undo", onClick: () => actions.assign.mutate(previous) },
+    });
+  }
+
+  const activeTeams = teams.data?.filter((team) => team.status === "active") ?? [];
 
   return (
-    <div className="border-line-subtle space-y-2 border-b pb-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-lg font-semibold">
-          {conversation.customer?.profile_name ||
-            conversation.customer?.identifier_value ||
-            "Unknown customer"}
-        </h2>
-        {(["open", "pending", "resolved"] as ConversationStatus[]).map((status) => (
-          <Button
-            key={status}
-            variant={conversation.status === status ? "primary" : "secondary"}
-            disabled={busy || conversation.status === status}
-            onClick={() => actions.setStatus.mutate(status)}
+    <header className="border-line bg-surface flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-3 py-2.5 sm:px-4">
+      <Link
+        href="/inbox/"
+        aria-label="Back to conversations"
+        className={buttonClasses({ variant: "ghost", size: "icon-sm", className: "md:hidden" })}
+      >
+        <ArrowLeft aria-hidden="true" />
+      </Link>
+      <Avatar name={name} />
+      <div className="mr-auto min-w-0">
+        <h2 className="truncate text-sm font-semibold">{name}</h2>
+        {conversation.customer?.profile_name ? (
+          <p className="text-fg-muted truncate text-xs tabular-nums">
+            {conversation.customer.identifier_value}
+          </p>
+        ) : null}
+      </div>
+
+      <div role="group" aria-label="Status" className="bg-muted inline-flex rounded-lg p-0.5">
+        {(["open", "pending", "resolved"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={conversation.status === value}
+            onClick={() => onStatus(value)}
+            className={cn(
+              "h-7 rounded-md px-2.5 text-xs font-medium transition-colors",
+              conversation.status === value
+                ? "bg-surface text-fg shadow-xs"
+                : "text-fg-muted hover:text-fg",
+            )}
           >
-            {status === "open" ? "Open" : status === "pending" ? "Pending" : "Resolve"}
-          </Button>
+            {STATUS_LABELS[value]}
+          </button>
         ))}
       </div>
 
-      <div className="flex flex-wrap items-end gap-3 text-sm">
-        <span>
-          Team: <strong>{conversation.team_name ?? "None (admins only)"}</strong>
-        </span>
-        <span>
-          Assignee: <strong>{conversation.assignee_name ?? "Unassigned"}</strong>
-        </span>
-        {!canAssignOthers && conversation.assignee_user_id === null && (
-          <Button variant="secondary" disabled={busy} onClick={() => actions.assign.mutate(myId)}>
-            Take it
-          </Button>
-        )}
-        {!canAssignOthers && mine && (
-          <Button variant="secondary" disabled={busy} onClick={() => actions.assign.mutate(null)}>
-            Give back
-          </Button>
-        )}
-        {canAssignOthers && conversation.team_id !== null && (
-          <SelectField
-            label="Assign to"
-            value={conversation.assignee_user_id ?? ""}
-            disabled={busy}
-            onChange={(event) => actions.assign.mutate(event.target.value || null)}
-          >
-            <option value="">Nobody</option>
-            {teamMembers.data?.map((member) => (
-              <option key={member.user_id} value={member.user_id}>
-                {member.full_name}
-              </option>
-            ))}
-          </SelectField>
-        )}
-        {canMoveTeam && (
-          <SelectField
-            label="Move to team"
+      {canAssignOthers && conversation.team_id !== null ? (
+        <AssigneePicker
+          open={assignOpen}
+          onOpenChange={setAssignOpen}
+          conversation={conversation}
+          members={teamMembers.data ?? []}
+          myId={myId}
+          onAssign={assign}
+        />
+      ) : null}
+      {!canAssignOthers && conversation.assignee_user_id === null ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => assign(myId, me?.user.full_name ?? "You")}
+        >
+          <UserCheck aria-hidden="true" />
+          Take it
+        </Button>
+      ) : null}
+      {!canAssignOthers && mine ? (
+        <Button size="sm" variant="secondary" onClick={() => assign(null, null)}>
+          <UserMinus aria-hidden="true" />
+          Give back
+        </Button>
+      ) : null}
+
+      {canAssignOthers ? (
+        <Menu
+          trigger={
+            <Button size="sm" variant="secondary" aria-label="Move to team">
+              <Users aria-hidden="true" />
+              <span className="max-w-28 truncate">{conversation.team_name ?? "No team"}</span>
+              <ChevronDown aria-hidden="true" className="text-fg-muted" />
+            </Button>
+          }
+        >
+          <MenuLabel>Move to team</MenuLabel>
+          <MenuRadioGroup
             value={conversation.team_id ?? ""}
-            disabled={busy}
-            onChange={(event) => event.target.value && actions.moveTeam.mutate(event.target.value)}
+            onValueChange={(teamId) => {
+              const team = activeTeams.find((item) => item.id === teamId);
+              if (team && team.id !== conversation.team_id) {
+                actions.moveTeam.mutate({ teamId: team.id, name: team.name });
+              }
+            }}
           >
-            {conversation.team_id === null && <option value="">Choose a team</option>}
-            {teams.data
-              ?.filter((team) => team.status === "active")
-              .map((team) => (
-                <option key={team.id} value={team.id}>
-                  {team.name}
-                </option>
-              ))}
-          </SelectField>
-        )}
-        {conversation.automation_paused_at ? (
-          <Button
-            variant="secondary"
-            disabled={busy}
-            onClick={() => actions.resumeAutomation.mutate()}
-          >
-            Let automations answer again
-          </Button>
-        ) : (
-          <Button variant="secondary" disabled={busy} onClick={() => actions.takeOver.mutate()}>
-            Take over from automations
-          </Button>
-        )}
-      </div>
-      <FormError error={error} />
-    </div>
+            {activeTeams.map((team) => (
+              <MenuRadioItem key={team.id} value={team.id}>
+                {team.name}
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </Menu>
+      ) : null}
+
+      <Tooltip content={paused ? "A person is handling it" : "Automations may answer"}>
+        <label className="text-fg-secondary flex items-center gap-1.5 text-xs font-medium">
+          <Bot aria-hidden="true" className="text-fg-muted size-4" />
+          <Switch
+            aria-label="Automations"
+            checked={!paused}
+            onCheckedChange={(on) =>
+              on ? actions.resumeAutomation.mutate() : actions.takeOver.mutate()
+            }
+          />
+        </label>
+      </Tooltip>
+
+      <Tooltip content="Details ( ] )">
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label={detailsOpen ? "Hide details" : "Show details"}
+          aria-pressed={detailsOpen}
+          onClick={onToggleDetails}
+        >
+          <PanelRight aria-hidden="true" />
+        </Button>
+      </Tooltip>
+    </header>
   );
 }
 
-/* ── Timeline ────────────────────────────────────────────────────────────── */
+function AssigneePicker({
+  open,
+  onOpenChange,
+  conversation,
+  members,
+  myId,
+  onAssign,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  conversation: Conversation;
+  members: { user_id: string; full_name: string }[];
+  myId: string;
+  onAssign: (userId: string | null, name: string | null) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  const words = query.trim().toLowerCase();
+  const matches = members.filter((member) => member.full_name.toLowerCase().includes(words));
+  const me = members.find((member) => member.user_id === myId);
 
-function Timeline({ items }: { items: TimelineItem[] }) {
-  if (items.length === 0) return <p className="text-fg-muted text-sm">No messages yet.</p>;
+  function pick(userId: string | null, name: string | null) {
+    onAssign(userId, name);
+    onOpenChange(false);
+    setQuery("");
+  }
+
+  const option =
+    "text-fg-secondary hover:bg-muted hover:text-fg flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm";
+
   return (
-    <ol aria-label="Timeline" className="max-h-[60vh] space-y-2 overflow-y-auto">
-      {items.map((item) => {
-        if (item.kind === "event") {
-          return (
-            <li key={`e-${item.event.id}`} className="text-fg-muted text-center text-xs">
-              {describeEvent(item.event)} · {formatTime(item.at)}
-            </li>
-          );
-        }
-        if (item.kind === "note") {
-          return (
-            <li
-              key={`n-${item.note.id}`}
-              className="border-warning-line bg-warning-subtle rounded border px-3 py-2 text-sm"
-            >
-              <div className="text-warning-fg text-xs">
-                Internal note · {item.note.author_name ?? "Someone"} · {formatTime(item.at)}
-              </div>
-              <p className="whitespace-pre-wrap">{item.note.body}</p>
-            </li>
-          );
-        }
-        const message = item.message;
-        const outbound = message.direction === "outbound";
-        const delivery = deliveryLabel(message);
-        return (
-          <li key={`m-${message.id}`} className={`flex ${outbound ? "justify-end" : ""}`}>
-            <div
-              className={`max-w-[80%] rounded px-3 py-2 text-sm ${
-                outbound ? "bg-success-subtle" : "bg-muted"
-              }`}
-            >
-              <p className="whitespace-pre-wrap">{messageText(message)}</p>
-              <div className="text-fg-muted mt-1 text-right text-xs">
-                {formatTime(item.at)}
-                {delivery ? ` · ${delivery}` : ""}
-              </div>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+    <Popover
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Assign conversation"
+      className="w-64 p-1.5"
+      trigger={
+        <Button
+          size="sm"
+          variant="secondary"
+          aria-label={`Assignee: ${conversation.assignee_name ?? "nobody"}`}
+        >
+          {conversation.assignee_name ? (
+            <Avatar name={conversation.assignee_name} size="sm" />
+          ) : (
+            <UserCheck aria-hidden="true" />
+          )}
+          <span className="max-w-28 truncate">{conversation.assignee_name ?? "Unassigned"}</span>
+          <ChevronDown aria-hidden="true" className="text-fg-muted" />
+        </Button>
+      }
+    >
+      <div className="border-line-subtle mb-1 flex items-center gap-2 border-b px-2 pb-1.5">
+        <Search aria-hidden="true" className="text-fg-subtle size-4" />
+        <input
+          ref={searchRef}
+          autoFocus
+          aria-label="Search people"
+          placeholder="Search people"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          className="h-8 flex-1 bg-transparent text-sm outline-none"
+        />
+      </div>
+      <div className="max-h-64 overflow-y-auto">
+        {me && conversation.assignee_user_id !== myId ? (
+          <button type="button" className={option} onClick={() => pick(me.user_id, me.full_name)}>
+            <UserCheck aria-hidden="true" className="text-fg-muted size-4" />
+            Assign to me
+          </button>
+        ) : null}
+        {matches.map((member) => (
+          <button
+            key={member.user_id}
+            type="button"
+            aria-current={member.user_id === conversation.assignee_user_id || undefined}
+            className={cn(
+              option,
+              member.user_id === conversation.assignee_user_id && "bg-muted text-fg",
+            )}
+            onClick={() => pick(member.user_id, member.full_name)}
+          >
+            <Avatar name={member.full_name} size="sm" />
+            <span className="truncate">{member.full_name}</span>
+          </button>
+        ))}
+        {matches.length === 0 ? (
+          <p className="text-fg-muted px-2 py-3 text-center text-sm">
+            Nobody in this team matches.
+          </p>
+        ) : null}
+        {conversation.assignee_user_id ? (
+          <button type="button" className={option} onClick={() => pick(null, null)}>
+            <UserMinus aria-hidden="true" className="text-fg-muted size-4" />
+            Unassign
+          </button>
+        ) : null}
+      </div>
+    </Popover>
   );
 }
 
-/* ── Composer ────────────────────────────────────────────────────────────── */
+/* ── Details panel ───────────────────────────────────────────────────────────────────── */
 
-function newKey() {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random()}`;
-}
-
-function Composer({
+function DetailsPanel({
   organizationId,
   conversation,
-  actions,
 }: {
   organizationId: string;
   conversation: Conversation;
-  actions: Actions;
 }) {
-  const [text, setText] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [key, setKey] = useState(newKey);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const sending = actions.send.isPending || actions.upload.isPending;
-
-  const send = async (content: OutgoingContent) => {
-    await actions.send.mutateAsync({ content, key });
-    setKey(newKey());
-  };
-
-  const onSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    try {
-      if (file) {
-        const media = await actions.upload.mutateAsync(file);
-        await send({ type: "media", media_id: media.id, caption: text.trim() || undefined });
-      } else if (text.trim()) {
-        await send({ type: "text", text: text.trim() });
-      } else {
-        return;
-      }
-      setText("");
-      setFile(null);
-      if (fileInput.current) fileInput.current.value = "";
-    } catch {
-      // shown below from the mutation state
-    }
-  };
-
-  if (!conversation.window_open) {
-    return <TemplateComposer organizationId={organizationId} onSend={send} busy={sending} />;
-  }
-
-  return (
-    <form onSubmit={onSubmit} className="border-line-subtle space-y-2 border-t pt-3">
-      <label htmlFor="reply" className="block text-sm font-medium">
-        Reply
-      </label>
-      <textarea
-        id="reply"
-        rows={3}
-        maxLength={4096}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        className="border-line-strong w-full rounded border px-3 py-2"
-        placeholder={file ? "Caption (optional)" : "Write a reply"}
-      />
-      <div className="flex flex-wrap items-center gap-3">
-        <input
-          ref={fileInput}
-          type="file"
-          aria-label="Attach a file"
-          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-          className="text-sm"
-        />
-        <Button type="submit" busy={sending} className="ml-auto">
-          Send
-        </Button>
-      </div>
-      <p className="text-fg-muted text-xs">
-        The 24-hour reply window closes {formatTime(conversation.window_expires_at)}.
-      </p>
-      <FormError error={actions.upload.error ?? actions.send.error} />
-    </form>
-  );
-}
-
-function TemplateComposer({
-  organizationId,
-  onSend,
-  busy,
-}: {
-  organizationId: string;
-  onSend: (content: OutgoingContent) => Promise<void>;
-  busy: boolean;
-}) {
-  const templates = useReplyTemplates(organizationId);
-  const [templateId, setTemplateId] = useState("");
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [error, setError] = useState<unknown>(null);
-  const template = templates.data?.find((item) => item.id === templateId);
-  const parameters = template ? templateBodyParameters(template) : [];
-
-  const onSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!template) return;
-    setError(null);
-    try {
-      await onSend({
-        type: "template",
-        template_id: template.id,
-        body_parameters: parameters.map((name) => values[name] ?? ""),
-      });
-      setTemplateId("");
-      setValues({});
-    } catch (caught) {
-      setError(caught);
-    }
-  };
-
-  return (
-    <form onSubmit={onSubmit} className="border-line-subtle space-y-2 border-t pt-3">
-      <p className="text-fg-secondary text-sm">
-        The 24-hour window is closed. WhatsApp only allows an approved template until the customer
-        writes again.
-      </p>
-      {templates.isError ? (
-        <FormError error={templates.error} />
-      ) : (
-        <SelectField
-          label="Template"
-          value={templateId}
-          onChange={(event) => {
-            setTemplateId(event.target.value);
-            setValues({});
-          }}
-        >
-          <option value="">Choose a template</option>
-          {templates.data?.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name} ({item.language})
-            </option>
-          ))}
-        </SelectField>
-      )}
-      {parameters.map((name) => (
-        <div key={name}>
-          <label htmlFor={`param-${name}`} className="block text-sm font-medium">
-            {`Value for {{${name}}}`}
-          </label>
-          <input
-            id={`param-${name}`}
-            required
-            maxLength={1024}
-            value={values[name] ?? ""}
-            onChange={(event) => setValues({ ...values, [name]: event.target.value })}
-            className="border-line-strong mt-1 w-full rounded border px-3 py-2"
-          />
-        </div>
-      ))}
-      <Button type="submit" busy={busy} disabled={!template}>
-        Send template
-      </Button>
-      <FormError error={error} />
-    </form>
-  );
-}
-
-/* ── Notes and contact ───────────────────────────────────────────────────── */
-
-function NoteForm({ actions }: { actions: Actions }) {
-  const [body, setBody] = useState("");
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    if (!body.trim()) return;
-    actions.addNote.mutate(body.trim(), { onSuccess: () => setBody("") });
-  };
-  return (
-    <form onSubmit={onSubmit} className="border-line-subtle space-y-2 border-t pt-3">
-      <label htmlFor="note" className="block text-sm font-medium">
-        Internal note (never sent to the customer)
-      </label>
-      <textarea
-        id="note"
-        rows={2}
-        maxLength={10000}
-        value={body}
-        onChange={(event) => setBody(event.target.value)}
-        className="border-warning-line bg-warning-subtle w-full rounded border px-3 py-2"
-      />
-      <Button type="submit" variant="secondary" busy={actions.addNote.isPending}>
-        Add note
-      </Button>
-      <FormError error={actions.addNote.error} />
-    </form>
-  );
-}
-
-function ContactPanel({ conversation }: { conversation: Conversation }) {
   const { can } = useAuth();
+  const history = useHistory(organizationId, conversation.id);
   const customer = conversation.customer;
+  const name = customerName(conversation);
+  const rows: [string, string][] = [
+    ["Status", STATUS_LABELS[conversation.status]],
+    ["Team", conversation.team_name ?? "None (admins only)"],
+    ["Assignee", conversation.assignee_name ?? "Unassigned"],
+    ["Automations", conversation.automation_paused_at ? "Paused, a person is handling it" : "On"],
+    ["Last customer message", formatTime(conversation.last_inbound_at) || "None"],
+    [
+      "Reply window",
+      conversation.window_open
+        ? `Open until ${formatTime(conversation.window_expires_at)}`
+        : "Closed (templates only)",
+    ],
+  ];
   return (
-    <aside aria-label="Contact" className="border-line bg-surface space-y-2 rounded border p-4">
-      <h3 className="font-semibold">Contact</h3>
-      <p className="text-sm">{customer?.profile_name ?? "No WhatsApp name"}</p>
-      <p className="text-fg-muted text-sm">{customer?.identifier_value ?? ""}</p>
-      {can("contacts.read") && (
-        <Link
-          className="text-link text-sm hover:underline"
-          href={`/contacts/view/?id=${conversation.contact_id}`}
-        >
-          Open contact
-        </Link>
-      )}
-      <dl className="text-fg-muted pt-2 text-xs">
-        <dt className="font-medium">Automations</dt>
-        <dd>{conversation.automation_paused_at ? "Paused (a person is handling it)" : "On"}</dd>
-        <dt className="mt-1 font-medium">Last customer message</dt>
-        <dd>{formatTime(conversation.last_inbound_at) || "None"}</dd>
+    <div className="space-y-6 p-4">
+      <div className="flex flex-col items-center gap-2 text-center">
+        <Avatar name={name} size="lg" />
+        <div>
+          <p className="font-semibold">{customer?.profile_name ?? "No WhatsApp name"}</p>
+          <p className="text-fg-muted text-sm tabular-nums">{customer?.identifier_value ?? ""}</p>
+        </div>
+        {can("contacts.read") ? (
+          <Link
+            className="text-link inline-flex items-center gap-1 text-sm hover:underline"
+            href={`/contacts/view/?id=${conversation.contact_id}`}
+          >
+            Open contact
+            <ExternalLink aria-hidden="true" className="size-3.5" />
+          </Link>
+        ) : null}
+      </div>
+      <dl className="divide-line-subtle divide-y text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-3 py-2">
+            <dt className="text-fg-muted">{label}</dt>
+            <dd className="text-right">{value}</dd>
+          </div>
+        ))}
       </dl>
-    </aside>
+      <div>
+        <h3 className="text-fg-muted mb-2 text-xs font-semibold tracking-wide uppercase">
+          History
+        </h3>
+        {history.isPending ? (
+          <SkeletonRows rows={3} />
+        ) : (history.data?.items.length ?? 0) === 0 ? (
+          <p className="text-fg-muted text-sm">Nothing yet.</p>
+        ) : (
+          <ol className="space-y-2">
+            {history.data?.items.map((event) => (
+              <li key={event.id} className="text-sm">
+                <p>{describeEvent(event)}</p>
+                <p className="text-fg-muted text-xs">{formatTime(event.created_at)}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </div>
   );
 }
