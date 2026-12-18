@@ -61,7 +61,7 @@ function Events({ organizationId }: { organizationId: string }) {
         Who changed what, newest first. Entries cannot be edited or deleted.
       </p>
       {events.isPending ? (
-        <Loading />
+        <Loading shape="table" columns={4} />
       ) : events.isError ? (
         <QueryError query={events} what="the audit log" />
       ) : (

@@ -24,7 +24,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Sheet } from "@/components/ui/dialog";
-import { FormError } from "@/components/ui/form";
+import { QueryError } from "@/components/ui/query-error";
 import { Menu, MenuLabel, MenuRadioGroup, MenuRadioItem } from "@/components/ui/menu";
 import { Popover } from "@/components/ui/popover";
 import { SkeletonRows } from "@/components/ui/skeleton";
@@ -193,7 +193,7 @@ export function ConversationView({
   if (conversation.isError || !data) {
     return (
       <div className="p-4">
-        <FormError error={conversation.error} />
+        <QueryError query={conversation} what="this conversation" />
       </div>
     );
   }
@@ -578,6 +578,8 @@ function DetailsPanel({
         </h3>
         {history.isPending ? (
           <SkeletonRows rows={3} />
+        ) : history.isError ? (
+          <QueryError query={history} what="the history" />
         ) : (history.data?.items.length ?? 0) === 0 ? (
           <p className="text-fg-muted text-sm">Nothing yet.</p>
         ) : (

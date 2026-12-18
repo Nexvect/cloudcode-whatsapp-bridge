@@ -211,6 +211,16 @@
   }
 }
 
+/* Delayed loading placeholders: hidden, then shown (see Loading in components/ui/page.tsx). */
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes shimmer {
   50% {
     opacity: 0.55;

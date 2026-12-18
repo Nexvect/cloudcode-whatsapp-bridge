@@ -94,7 +94,7 @@ function Teams({ organizationId }: { organizationId: string }) {
       </PageHeader>
       <FormError error={mutations.update.error ?? mutations.archive.error} />
       {teams.isPending ? (
-        <Loading />
+        <Loading shape="list" />
       ) : teams.isError ? (
         <QueryError query={teams} what="teams" />
       ) : teams.data.length === 0 ? (
@@ -243,7 +243,7 @@ function TeamMembersPanel({ organizationId, teamId }: { organizationId: string; 
   return (
     <div className="space-y-3">
       {members.isPending ? (
-        <Loading />
+        <Loading shape="list" rows={3} />
       ) : members.isError ? (
         <QueryError query={members} what="members" />
       ) : members.data.length === 0 ? (

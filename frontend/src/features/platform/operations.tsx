@@ -57,7 +57,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 
 function OverviewCards() {
   const overview = useOverview();
-  if (overview.isPending) return <Loading />;
+  if (overview.isPending) return <Loading shape="cards" />;
   if (overview.isError) return <QueryError query={overview} what="the overview" />;
   const data = overview.data;
   return (
@@ -93,7 +93,7 @@ function Organizations({ canPause, canManage }: { canPause: boolean; canManage: 
     <section className="mb-8">
       <h2 className="mb-2 font-medium">Organizations</h2>
       {health.isPending ? (
-        <Loading />
+        <Loading shape="table" columns={5} />
       ) : health.isError ? (
         <QueryError query={health} what="system health" />
       ) : (
@@ -237,7 +237,7 @@ function Numbers({ organizationId, canPause }: { organizationId: string; canPaus
   const numbers = useOrganizationNumbers(organizationId, true);
   const { pauseNumber, resumeNumber } = useOperationsMutations();
   const [reason, setReason] = useState("");
-  if (numbers.isPending) return <Loading />;
+  if (numbers.isPending) return <Loading shape="list" rows={2} />;
   if (numbers.isError) return <QueryError query={numbers} what="WhatsApp numbers" />;
   if (numbers.data.length === 0) return <p className="text-fg-muted text-sm">No numbers.</p>;
   return (
@@ -297,9 +297,9 @@ function DeadEvents({ canManage }: { canManage: boolean }) {
         they already did.
       </p>
       {events.isPending ? (
-        <Loading />
+        <Loading shape="table" columns={4} rows={4} />
       ) : events.isError ? (
-        <QueryError query={events} what="the audit log" />
+        <QueryError query={events} what="failed events" />
       ) : events.data.items.length === 0 ? (
         <p className="text-fg-muted text-sm">None.</p>
       ) : (
@@ -350,7 +350,7 @@ function Webhooks({ canManage }: { canManage: boolean }) {
     <section className="mb-8">
       <h2 className="mb-2 font-medium">Webhooks that need a look</h2>
       {webhooks.isPending ? (
-        <Loading />
+        <Loading shape="table" columns={4} rows={4} />
       ) : webhooks.isError ? (
         <QueryError query={webhooks} what="webhook events" />
       ) : webhooks.data.items.length === 0 ? (
@@ -458,7 +458,7 @@ function SupportAccess() {
       </form>
       <FormError error={open.error ?? end.error} />
       {grants.isPending ? (
-        <Loading />
+        <Loading shape="list" rows={3} />
       ) : grants.isError ? (
         <QueryError query={grants} what="support access" />
       ) : (

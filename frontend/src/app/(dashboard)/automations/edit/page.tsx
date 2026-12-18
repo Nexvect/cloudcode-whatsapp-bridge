@@ -15,7 +15,7 @@ function RuleFromQuery() {
 
 export default function AutomationEditPage() {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<Loading shape="form" rows={4} />}>
       <RuleFromQuery />
     </Suspense>
   );

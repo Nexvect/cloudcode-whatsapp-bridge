@@ -79,7 +79,7 @@ export function ResetPasswordForm() {
     }
   }
 
-  if (token === null) return <Loading />;
+  if (token === null) return <Loading shape="form" rows={2} />;
   return (
     <>
       <h1 className="text-2xl font-semibold">Choose a new password</h1>

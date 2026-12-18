@@ -84,7 +84,7 @@ function Search() {
       </form>
       <FormError error={downloadError} />
       {events.isPending ? (
-        <Loading />
+        <Loading shape="table" columns={5} />
       ) : events.isError ? (
         <QueryError query={events} what="the audit log" />
       ) : events.data.items.length === 0 ? (

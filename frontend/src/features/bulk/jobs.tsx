@@ -82,7 +82,7 @@ function Jobs({ organizationId }: { organizationId: string }) {
 
       <FormError error={error} />
       {notice ? <Notice>{notice}</Notice> : null}
-      {jobs.isPending ? <Loading /> : null}
+      {jobs.isPending ? <Loading shape="list" /> : null}
       {jobs.isError ? <QueryError query={jobs} what="bulk jobs" /> : null}
       {jobs.data && jobs.data.length === 0 ? (
         <p className="border-line-strong text-fg-muted rounded border border-dashed p-6 text-sm">

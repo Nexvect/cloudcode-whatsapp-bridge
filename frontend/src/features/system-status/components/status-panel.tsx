@@ -49,7 +49,7 @@ export function StatusPanel() {
         <Dot ok={healthy} />
         <h2 id="status-heading" className="text-fg flex-1 text-base font-semibold">
           {isError
-            ? "Cannot reach the API"
+            ? "Can't reach the server"
             : healthy
               ? "All systems operational"
               : "Some systems are down"}
@@ -61,7 +61,7 @@ export function StatusPanel() {
       </header>
       {isError ? (
         <p role="alert" className="text-fg-muted px-6 py-4 text-sm">
-          The server did not answer. Is the backend running?
+          We couldn&apos;t reach the server. Check your connection, then select Check again.
         </p>
       ) : checks.length > 0 ? (
         <ul className="divide-line-subtle divide-y">

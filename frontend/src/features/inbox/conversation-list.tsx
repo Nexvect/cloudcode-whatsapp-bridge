@@ -9,7 +9,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FormError } from "@/components/ui/form";
+import { QueryError } from "@/components/ui/query-error";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import type { Conversation, useConversations } from "@/features/inbox/api";
 import { customerName, STATUS_LABELS } from "@/features/inbox/conversation-view";
@@ -69,7 +69,7 @@ export function ConversationList({
   if (query.isError) {
     return (
       <div className="p-4">
-        <FormError error={query.error} />
+        <QueryError query={query} what="conversations" />
       </div>
     );
   }

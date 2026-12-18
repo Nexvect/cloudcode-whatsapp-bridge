@@ -37,7 +37,7 @@ export function ContactDetail({ contactId }: { contactId: string | null }) {
 function Detail({ organizationId, contactId }: { organizationId: string; contactId: string }) {
   const { can } = useAuth();
   const contact = useContact(organizationId, contactId);
-  if (contact.isPending) return <Loading />;
+  if (contact.isPending) return <Loading shape="detail" />;
   if (contact.isError) return <QueryError query={contact} what="this contact" />;
   const data = contact.data;
   // A merged contact stays readable for history but can no longer be changed.

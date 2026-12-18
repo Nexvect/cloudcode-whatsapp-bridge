@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { useConfirm } from "@/components/ui/confirm";
 import { Button, FormError, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import {
   useContactMutations,
   useCustomFields,
@@ -51,8 +52,10 @@ function TagList({ organizationId, canManage }: { organizationId: string; canMan
     <section aria-label="Tags" className="border-line space-y-3 rounded border p-4">
       <h2 className="font-medium">Tags</h2>
       {tags.isPending ? (
-        <Loading />
-      ) : tags.data?.length === 0 ? (
+        <Loading shape="list" />
+      ) : tags.isError ? (
+        <QueryError query={tags} what="tags" />
+      ) : tags.data.length === 0 ? (
         <EmptyState>No tags yet.</EmptyState>
       ) : (
         <ul className="space-y-1 text-sm">
@@ -93,7 +96,7 @@ function TagList({ organizationId, canManage }: { organizationId: string; canMan
           </Button>
         </form>
       ) : null}
-      <FormError error={createTag.error ?? deleteTag.error ?? tags.error} />
+      <FormError error={createTag.error ?? deleteTag.error} />
     </section>
   );
 }
@@ -128,7 +131,11 @@ function FieldList({ organizationId, canManage }: { organizationId: string; canM
   return (
     <section aria-label="Custom fields" className="border-line space-y-3 rounded border p-4">
       <h2 className="font-medium">Custom fields</h2>
-      {fields.data?.length === 0 ? (
+      {fields.isPending ? (
+        <Loading shape="list" rows={3} />
+      ) : fields.isError ? (
+        <QueryError query={fields} what="custom fields" />
+      ) : fields.data.length === 0 ? (
         <EmptyState>No custom fields yet.</EmptyState>
       ) : (
         <ul className="space-y-1 text-sm">
@@ -185,7 +192,7 @@ function FieldList({ organizationId, canManage }: { organizationId: string; canM
           </Button>
         </form>
       ) : null}
-      <FormError error={createField.error ?? archiveField.error ?? fields.error} />
+      <FormError error={createField.error ?? archiveField.error} />
     </section>
   );
 }

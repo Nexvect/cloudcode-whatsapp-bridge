@@ -13,7 +13,7 @@ function InboxFromQuery() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<Loading shape="list" rows={6} />}>
       <InboxFromQuery />
     </Suspense>
   );

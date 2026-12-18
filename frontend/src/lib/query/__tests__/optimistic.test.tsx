@@ -91,6 +91,22 @@ describe("useOptimisticMutation", () => {
     });
   });
 
+  it("the error toast's Retry runs the same change again", async () => {
+    const { client, wrapper } = setup();
+    const error = new ApiError(503, "TEMPORARILY_UNAVAILABLE", "Busy", null);
+    const send = vi.fn().mockRejectedValueOnce(error).mockResolvedValueOnce(undefined);
+    const { result } = renderHook(() => useMarkRead(send), { wrapper });
+
+    act(() => result.current.mutate("b"));
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    const options = vi.mocked(notifyError).mock.calls[0]?.[1] as { retry: () => void };
+    act(() => options.retry());
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.lastCall?.[0]).toBe("b");
+    expect(client.getQueryData<Item[]>(KEY)?.find((item) => item.id === "b")?.read).toBe(true);
+  });
+
   it("explains a 409 conflict as a change made by someone else", async () => {
     const { wrapper } = setup();
     const error = new ApiError(409, "conflict", "Version mismatch", null);

@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { SkeletonRows } from "@/components/ui/skeleton";
-import { FormError } from "@/components/ui/form";
+import { QueryError } from "@/components/ui/query-error";
 import {
   BubbleFrame,
   DaySeparator,
@@ -270,7 +270,7 @@ export function MessageTimeline({
       >
         {messages.isError ? (
           <div className="p-4">
-            <FormError error={messages.error} />
+            <QueryError query={messages} what="messages" />
           </div>
         ) : null}
         {hasNextPage ? (

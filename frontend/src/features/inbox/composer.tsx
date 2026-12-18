@@ -15,7 +15,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
-import { FormError } from "@/components/ui/form";
+import { QueryError } from "@/components/ui/query-error";
 import { Switch } from "@/components/ui/switch";
 import { notifyError } from "@/components/ui/toaster";
 import {
@@ -416,7 +416,7 @@ function TemplateComposer({
         writes again.
       </p>
       {templates.isError ? (
-        <FormError error={templates.error} />
+        <QueryError query={templates} what="templates" />
       ) : (
         <div className="relative">
           <input

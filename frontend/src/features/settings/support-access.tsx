@@ -49,7 +49,7 @@ function Grants({ organizationId }: { organizationId: string }) {
       </Notice>
       <FormError error={end.error} />
       {grants.isPending ? (
-        <Loading />
+        <Loading shape="list" rows={3} />
       ) : grants.isError ? (
         <QueryError query={grants} what="support access" />
       ) : grants.data.length === 0 ? (
