@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { SETTINGS_SECTIONS } from "@/components/app-shell/navigation";
+import { cn } from "@/components/ui/cn";
 import { useAuth } from "@/lib/auth/auth-provider";
 
 export default function SettingsLayout({ children }: LayoutProps<"/settings">) {
@@ -12,19 +13,22 @@ export default function SettingsLayout({ children }: LayoutProps<"/settings">) {
   const sections = SETTINGS_SECTIONS.filter((s) => !s.permission || can(s.permission));
 
   return (
-    <div className="flex gap-8">
-      <nav aria-label="Settings" className="w-44 shrink-0">
-        <ul className="space-y-1">
+    <div className="flex flex-col gap-6 md:flex-row md:gap-10">
+      <nav aria-label="Settings" className="shrink-0 md:w-48">
+        <ul className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-col md:overflow-visible md:px-0 md:pb-0">
           {sections.map((section) => {
             const active = pathname.startsWith(section.href.replace(/\/$/, ""));
             return (
-              <li key={section.href}>
+              <li key={section.href} className="shrink-0">
                 <Link
                   href={section.href}
                   aria-current={active ? "page" : undefined}
-                  className={`block rounded px-2 py-1.5 text-sm ${
-                    active ? "bg-gray-100 font-medium" : "text-gray-700 hover:bg-gray-50"
-                  }`}
+                  className={cn(
+                    "block rounded-md px-2.5 py-1.5 text-ui whitespace-nowrap transition-colors",
+                    active
+                      ? "bg-muted font-medium text-fg"
+                      : "text-fg-muted hover:bg-subtle hover:text-fg",
+                  )}
                 >
                   {section.label}
                 </Link>

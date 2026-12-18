@@ -1,17 +1,32 @@
 import { AuthGuard } from "@/components/app-shell/auth-guard";
+import { CommandPalette } from "@/components/app-shell/command-palette";
+import { RouteTitle } from "@/components/app-shell/route-title";
+import { ShellProvider } from "@/components/app-shell/shell-context";
 import { Sidebar } from "@/components/app-shell/sidebar";
 import { TopBar } from "@/components/app-shell/top-bar";
 
 export default function DashboardLayout({ children }: LayoutProps<"/">) {
   return (
     <AuthGuard>
-      <div className="flex min-h-screen">
-        <Sidebar />
-        <div className="flex flex-1 flex-col">
-          <TopBar />
-          <main className="flex-1 p-8">{children}</main>
+      <ShellProvider>
+        <a
+          href="#main"
+          className="sr-only z-50 rounded-md bg-surface-raised px-3 py-2 text-sm font-medium text-fg shadow-md focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        >
+          Skip to content
+        </a>
+        <RouteTitle />
+        <div className="flex min-h-screen bg-canvas">
+          <Sidebar />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <TopBar />
+            <main id="main" tabIndex={-1} className="flex-1 px-4 py-6 outline-none sm:px-8 sm:py-8">
+              {children}
+            </main>
+          </div>
         </div>
-      </div>
+        <CommandPalette />
+      </ShellProvider>
     </AuthGuard>
   );
 }

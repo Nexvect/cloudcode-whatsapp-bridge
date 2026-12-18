@@ -40,7 +40,7 @@ describe("role-aware navigation", () => {
     const labels = visibleNavItems(me([agent]), agent).map((item) => item.label);
     expect(labels).toContain("Inbox");
     expect(labels).toContain("Settings");
-    expect(labels).not.toContain("Bulk Messaging");
+    expect(labels).not.toContain("Bulk messaging");
     expect(labels).not.toContain("Organizations");
     expect(hasPermission(agent, "users.manage")).toBe(false);
   });

@@ -14,10 +14,14 @@
     "gen:api": "openapi-typescript openapi.json -o src/lib/api/schema.gen.ts"
   },
   "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "@fontsource-variable/inter": "5.3.2",
     "@tanstack/react-query": "^5.108.7",
+    "lucide-react": "1.94.0",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "sonner": "2.0.8"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
