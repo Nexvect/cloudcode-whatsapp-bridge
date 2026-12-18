@@ -35,12 +35,23 @@ export function Badge({
 }
 
 /** A small count bubble, e.g. unread items. */
-export function CountBadge({ count, label }: { count: number; label?: string }) {
+export function CountBadge({
+  count,
+  label,
+  className,
+}: {
+  count: number;
+  label?: string;
+  className?: string;
+}) {
   if (count <= 0) return null;
   return (
     <span
       aria-label={label}
-      className="bg-danger inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] leading-none font-semibold text-white tabular-nums"
+      className={cn(
+        "bg-danger inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] leading-none font-semibold text-white tabular-nums",
+        className,
+      )}
     >
       {count > 99 ? "99+" : count}
     </span>

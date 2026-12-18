@@ -1,7 +1,17 @@
 "use client";
 
 /** The bell in the top bar, and the notifications page with the person's own preferences. */
-import { Bell, BellOff, CheckCheck } from "lucide-react";
+import {
+  Bell,
+  BellOff,
+  CheckCheck,
+  ChevronRight,
+  CirclePause,
+  Unplug,
+  UserPlus,
+  Workflow,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -23,6 +33,7 @@ import {
   useSavePreferences,
   useUnreadCount,
   type Notification,
+  type NotificationKind,
 } from "@/features/notifications/api";
 import { dayKey, dayLabel } from "@/features/inbox/timeline";
 import { useAuth } from "@/lib/auth/auth-provider";
@@ -46,37 +57,79 @@ export function relativeTime(iso: string, now: Date = new Date()): string {
   return then.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
+/** What the bell shows for each kind, so a glance tells them apart. */
+const KIND_ICONS: Record<NotificationKind, LucideIcon> = {
+  "conversation.assigned": UserPlus,
+  "automation.notify": Workflow,
+  "bulk.run_auto_paused": CirclePause,
+  "connection.needs_attention": Unplug,
+};
+
+/** Rows this new get the arrival animation when they appear in the open panel. */
+const FRESH_MS = 60_000;
+
 export function NotificationBell() {
   const { organizationId } = useAuth();
   const unread = useUnreadCount(organizationId);
   const [open, setOpen] = useState(false);
+  const count = unread.data?.unread;
+
+  // When the count goes up, ring the bell once. `seen` is the count we last showed; it starts
+  // unknown, so the first load (or a reload) never rings. Updating state while rendering is
+  // React's way of reacting to a changed value without an effect.
+  const [seen, setSeen] = useState<number | undefined>(undefined);
+  const [rings, setRings] = useState(0);
+  if (count !== undefined && count !== seen) {
+    if (seen !== undefined && count > seen) setRings((n) => n + 1);
+    setSeen(count);
+  }
+
   if (!organizationId) return null;
-  const count = unread.data?.unread ?? 0;
+  const shown = count ?? 0;
   return (
-    <Popover
-      open={open}
-      onOpenChange={setOpen}
-      title="Notifications"
-      className="w-[min(24rem,calc(100vw-1rem))] p-0"
-      trigger={
-        <button
-          type="button"
-          className={buttonClasses({ variant: "ghost", size: "icon", className: "relative" })}
-          aria-label={count ? `Notifications, ${count} unread` : "Notifications"}
-        >
-          <Bell aria-hidden="true" />
-          {count ? (
-            <span className="absolute top-1 right-1">
-              <CountBadge count={count} />
-            </span>
-          ) : null}
-        </button>
-      }
-    >
-      {open ? (
-        <BellPanel organizationId={organizationId} unread={count} close={() => setOpen(false)} />
-      ) : null}
-    </Popover>
+    <>
+      <Popover
+        open={open}
+        onOpenChange={setOpen}
+        title="Notifications"
+        className="w-[min(24rem,calc(100vw-1rem))] p-0"
+        trigger={
+          <button
+            type="button"
+            className={buttonClasses({ variant: "ghost", size: "icon", className: "relative" })}
+            aria-label={shown ? `Notifications, ${shown} unread` : "Notifications"}
+          >
+            <Bell
+              key={rings}
+              aria-hidden="true"
+              className={cn(
+                "origin-top",
+                rings > 0 && "motion-safe:animate-[bell-ring_700ms_ease-in-out]",
+              )}
+            />
+            {shown ? (
+              // Sits on the button's corner, clear of the bell, with a ring in the page colour so
+              // it reads as a separate mark rather than a blob over the icon.
+              <span className="pointer-events-none absolute -top-1 left-[1.375rem]">
+                <CountBadge
+                  key={shown}
+                  count={shown}
+                  className="ring-canvas ring-2 motion-safe:animate-[badge-pop_250ms_var(--ease-enter)]"
+                />
+              </span>
+            ) : null}
+          </button>
+        }
+      >
+        {open ? (
+          <BellPanel organizationId={organizationId} unread={shown} close={() => setOpen(false)} />
+        ) : null}
+      </Popover>
+      {/* Read out by screen readers when a new notification arrives. */}
+      <span role="status" className="sr-only">
+        {rings > 0 && shown ? `${shown} unread notifications` : ""}
+      </span>
+    </>
   );
 }
 
@@ -89,16 +142,23 @@ function BellPanel({
   unread: number;
   close: () => void;
 }) {
-  const list = useNotifications(organizationId, false);
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  // Rows from just before the panel opened, or that arrive while it is open, animate in.
+  const [freshSince] = useState(() => Date.now() - FRESH_MS);
+  const list = useNotifications(organizationId, unreadOnly);
   const { markRead, markAllRead } = useNotificationMutations(organizationId);
   const items = (list.data?.pages[0]?.items ?? []).slice(0, BELL_ITEMS);
   return (
     <div>
-      <div className="border-line-subtle flex items-center justify-between border-b px-4 py-3">
-        <p className="text-sm font-semibold">Notifications</p>
+      <div className="border-line-subtle flex items-center gap-2 border-b px-4 py-3">
+        <p className="text-fg text-sm font-semibold">Notifications</p>
+        {unread ? (
+          <span className="text-fg-muted text-sm tabular-nums">{unread} unread</span>
+        ) : null}
         <Button
           variant="ghost"
           size="sm"
+          className="ml-auto"
           disabled={unread === 0}
           onClick={() => markAllRead.mutate()}
         >
@@ -106,21 +166,45 @@ function BellPanel({
           Mark all read
         </Button>
       </div>
-      <div className="max-h-96 overflow-y-auto p-1">
+      <div className="flex gap-1 px-3 pt-2" role="group" aria-label="Show">
+        {[
+          { label: "All", value: false },
+          { label: "Unread", value: true },
+        ].map((option) => (
+          <button
+            key={option.label}
+            type="button"
+            aria-pressed={unreadOnly === option.value}
+            onClick={() => setUnreadOnly(option.value)}
+            className={cn(
+              "h-7 rounded-md px-2.5 text-xs font-medium transition-colors",
+              unreadOnly === option.value
+                ? "bg-muted text-fg"
+                : "text-fg-muted hover:text-fg hover:bg-subtle",
+            )}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <div className="max-h-[26rem] overflow-y-auto p-1.5">
         {list.isPending ? (
           <SkeletonRows rows={3} className="p-3" />
         ) : list.isError ? (
           <div className="p-3">
-            {list.isError ? <QueryError query={list} what="notifications" /> : null}
+            <QueryError query={list} what="notifications" />
           </div>
         ) : items.length === 0 ? (
-          <p className="text-fg-muted px-3 py-8 text-center text-sm">You are all caught up.</p>
+          <p className="text-fg-muted px-3 py-10 text-center text-sm">
+            {unreadOnly ? "Nothing unread." : "You are all caught up."}
+          </p>
         ) : (
-          <ul>
+          <ul className="space-y-0.5">
             {items.map((item) => (
               <BellItem
                 key={item.id}
                 item={item}
+                fresh={new Date(item.created_at).getTime() > freshSince}
                 onOpen={() => {
                   if (isUnread(item)) markRead.mutate(item.id);
                   close();
@@ -143,43 +227,57 @@ function BellPanel({
   );
 }
 
-function BellItem({ item, onOpen }: { item: Notification; onOpen: () => void }) {
+function BellItem({
+  item,
+  fresh,
+  onOpen,
+}: {
+  item: Notification;
+  fresh: boolean;
+  onOpen: () => void;
+}) {
   const unread = isUnread(item);
-  const content = (
-    <>
-      <span
-        aria-hidden="true"
-        className={cn("mt-1.5 size-2 shrink-0 rounded-full", unread ? "bg-info" : "bg-transparent")}
-      />
-      <span className="min-w-0 flex-1">
-        <span
-          className={cn(
-            "block truncate text-sm",
-            unread ? "text-fg font-medium" : "text-fg-secondary",
-          )}
-        >
-          {item.title}
-        </span>
-        {item.body ? (
-          <span className="text-fg-muted block truncate text-xs">{item.body}</span>
-        ) : null}
-        <span className="text-fg-subtle mt-0.5 block text-xs">{relativeTime(item.created_at)}</span>
-      </span>
-      {unread ? <span className="sr-only">(unread)</span> : null}
-    </>
-  );
-  const classes = "flex w-full gap-2.5 rounded-md px-3 py-2 text-left hover:bg-muted";
+  const Icon = KIND_ICONS[item.kind] ?? Bell;
   return (
-    <li>
-      {item.link ? (
-        <Link href={item.link} className={classes} onClick={onOpen}>
-          {content}
-        </Link>
-      ) : (
-        <button type="button" className={classes} onClick={onOpen}>
-          {content}
-        </button>
-      )}
+    <li className={cn(fresh && "motion-safe:animate-[notice-in_300ms_var(--ease-enter)]")}>
+      {/* Every row opens something: its own page when it has one, otherwise the full list. */}
+      <Link
+        href={item.link ?? "/notifications/"}
+        onClick={onOpen}
+        className="group hover:bg-muted flex w-full items-start gap-3 rounded-md px-3 py-2.5 text-left"
+      >
+        <Icon
+          aria-hidden="true"
+          className={cn("mt-0.5 size-4 shrink-0", unread ? "text-fg" : "text-fg-subtle")}
+        />
+        <span className="min-w-0 flex-1">
+          <span
+            className={cn(
+              "block text-sm leading-snug",
+              unread ? "text-fg font-medium" : "text-fg-secondary",
+            )}
+          >
+            {item.title}
+          </span>
+          {item.body ? (
+            <span className="text-fg-muted mt-0.5 line-clamp-2 block text-xs leading-snug">
+              {item.body}
+            </span>
+          ) : null}
+          <span className="text-fg-subtle mt-1 block text-xs">{relativeTime(item.created_at)}</span>
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-2 self-stretch">
+          <span
+            aria-hidden="true"
+            className={cn("mt-1.5 size-2 rounded-full", unread ? "bg-info" : "bg-transparent")}
+          />
+          <ChevronRight
+            aria-hidden="true"
+            className="text-fg-subtle size-4 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+          />
+        </span>
+        {unread ? <span className="sr-only">(unread)</span> : null}
+      </Link>
     </li>
   );
 }
