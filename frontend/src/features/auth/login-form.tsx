@@ -19,6 +19,7 @@ import { useAuth } from "@/lib/auth/auth-provider";
 import { email, required, sixDigitCode } from "@/lib/forms/rules";
 import { useFormValidation } from "@/lib/forms/use-form-validation";
 import { AuthHeading } from "@/features/auth/auth-heading";
+import { SignInPoints } from "@/features/auth/auth-points";
 
 /** Only allow same-site paths, so `?next=https://evil.example` cannot redirect users away. */
 export function safeNextPath(next: string | null): string {
@@ -143,7 +144,9 @@ export function LoginForm() {
 
   return (
     <>
-      <AuthHeading title="Welcome back">Sign in to your team inbox.</AuthHeading>
+      <AuthHeading title="Welcome back">
+        Sign in to pick up your team&apos;s WhatsApp conversations where you left off.
+      </AuthHeading>
       <form className="space-y-4" {...signIn.formProps} onSubmit={onPassword}>
         <ErrorSummary problems={signIn.problems} focusKey={signIn.focusKey} />
         <TextField label="Email" type="email" autoComplete="email" {...signIn.field("email")} />
@@ -164,6 +167,7 @@ export function LoginForm() {
       >
         Forgot your password?
       </Link>
+      <SignInPoints />
     </>
   );
 }
