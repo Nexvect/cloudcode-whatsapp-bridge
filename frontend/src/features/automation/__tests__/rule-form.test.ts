@@ -4,6 +4,7 @@ import {
   conditionTypesFor,
   describeAction,
   describeCondition,
+  describeRule,
   moveRule,
   newAction,
   newCondition,
@@ -67,5 +68,23 @@ describe("rule form helpers", () => {
       user_ids: [],
       team_ids: [],
     });
+  });
+});
+
+describe("describeRule", () => {
+  it("says the rule as one sentence", () => {
+    expect(
+      describeRule({
+        trigger: "message_received",
+        noReplyMinutes: null,
+        conditions: 0,
+        actions: 1,
+      }),
+    ).toBe("When a customer sends a message, do 1 thing.");
+    expect(
+      describeRule({ trigger: "no_reply", noReplyMinutes: 30, conditions: 2, actions: 0 }),
+    ).toBe(
+      "When a customer waits without a reply for 30 minutes and all 2 conditions hold, do nothing yet.",
+    );
   });
 });

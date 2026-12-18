@@ -13,8 +13,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { LoginForm } from "@/features/auth/login-form";
+import { RuleEditor } from "@/features/automation/rule-editor";
 import { AutomationRules } from "@/features/automation/rules";
+import { JobEditor } from "@/features/bulk/job-editor";
 import { ContactList } from "@/features/contacts/contact-list";
+import { ImportWizard } from "@/features/contacts/import-wizard";
 import { Home } from "@/features/home/home";
 import { NotificationsPage } from "@/features/notifications/notifications";
 import { Reports } from "@/features/reports/reports";
@@ -165,6 +168,9 @@ const SCREENS: Array<[string, () => ReactElement, string]> = [
   ["reports", () => <Reports />, "Messages per day"],
   ["users", () => <UsersSettings />, "Sara Ali"],
   ["teams", () => <TeamsSettings />, "Sales team"],
+  ["rule editor", () => <RuleEditor ruleId={null} />, "What starts the rule"],
+  ["bulk job editor", () => <JobEditor jobId={null} />, "Next: Message"],
+  ["contact import", () => <ImportWizard />, "Upload a CSV file"],
 ];
 
 describe.each(["light", "dark"])("accessibility, %s theme", (theme) => {

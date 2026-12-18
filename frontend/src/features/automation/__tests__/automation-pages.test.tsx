@@ -246,6 +246,47 @@ describe("RuleEditor", () => {
     });
   });
 
+  it("builds When, If and Then from menus and keeps the action order", async () => {
+    const fetchMock = stubFetch((url, init) =>
+      url.endsWith("/automation/rules") && init?.method === "POST"
+        ? json(201, rule("r9", "Welcome", 1))
+        : undefined,
+    );
+    wrap(<RuleEditor ruleId={null} />);
+
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Welcome" } });
+    expect(screen.getByText("When a customer sends a message, do 1 thing.")).toBeInTheDocument();
+    expect(screen.getByText(/acts on every message/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add condition" }));
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "First message from this customer" }),
+    );
+    expect(
+      await screen.findByText(
+        "When a customer sends a message and its condition holds, do 1 thing.",
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Reply"), { target: { value: "Welcome!" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add action" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Add an internal note" }));
+    fireEvent.change(await screen.findByLabelText("Note"), { target: { value: "New lead" } });
+    fireEvent.click(screen.getByRole("button", { name: "Move up: Add an internal note" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/automations/"));
+    expect(bodyOf(fetchMock, "POST", "/automation/rules")).toMatchObject({
+      definition: {
+        conditions: [{ type: "first_message", value: true }],
+        actions: [
+          { type: "add_note", text: "New lead" },
+          { type: "reply_text", text: "Welcome!" },
+        ],
+      },
+    });
+  });
+
   it("edits an existing rule with its version and without the trigger", async () => {
     const fetchMock = stubFetch((url, init) => {
       if (url.endsWith("/rules/r1") && !init?.method)
