@@ -152,6 +152,22 @@ export function fillBody(body: string, values: readonly string[]): string {
   });
 }
 
+/**
+ * What each variable shows in the editor's live preview: fixed text as typed, anything taken
+ * from the contact as a bracketed stand-in ("[Contact name]", "[city]"), since it differs per
+ * person. An unfinished variable keeps its placeholder.
+ */
+export function previewValues(
+  variables: readonly VariableForm[],
+  fieldLabel: (key: string) => string | undefined = () => undefined,
+): string[] {
+  return variables.map((variable, index) => {
+    if (variable.source === "text") return variable.value || `{{${index + 1}}}`;
+    if (variable.source === "contact_name") return "[Contact name]";
+    return variable.key ? `[${fieldLabel(variable.key) ?? variable.key}]` : `{{${index + 1}}}`;
+  });
+}
+
 export const VARIABLE_SOURCES: Record<VariableSource, string> = {
   contact_name: "Contact name",
   custom_field: "Contact field",

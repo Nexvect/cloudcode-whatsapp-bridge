@@ -22,6 +22,7 @@ import {
   emptyVariable,
   exclusionLabel,
   fillBody,
+  previewValues,
   formFromJob,
   formProblems,
   templateBody,
@@ -32,7 +33,7 @@ import {
   type VariableForm,
   type VariableSource,
 } from "@/features/bulk/job-form";
-import { formatTime, useSenders } from "@/features/bulk/shared";
+import { formatTime, MessagePreview, useSenders } from "@/features/bulk/shared";
 import { useCustomFields, useTags } from "@/features/contacts/api";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useTemplates } from "@/features/whatsapp/api";
@@ -189,9 +190,15 @@ function EditorForm({ organizationId, job }: { organizationId: string; job: Job 
           ))}
         </SelectField>
         {body ? (
-          <p className="bg-subtle text-fg-secondary rounded p-3 text-sm whitespace-pre-wrap">
-            {body}
-          </p>
+          <MessagePreview
+            text={fillBody(
+              body,
+              previewValues(
+                form.variables,
+                (key) => fieldOptions.find((field) => field.key === key)?.label,
+              ),
+            )}
+          />
         ) : null}
 
         {form.variables.map((variable, index) => (
