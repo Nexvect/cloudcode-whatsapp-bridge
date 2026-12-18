@@ -23,16 +23,17 @@ import {
 import { PageHeader } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
 import {
+  type ContactFilters,
+  contactQuery,
+  type ContactStatus,
+  type ContactSummary,
+  type ExportJob,
   useBulkTag,
   useContactMutations,
   useContacts,
   useExportMutations,
   useExports,
   useTags,
-  type ContactFilters,
-  type ContactStatus,
-  type ContactSummary,
-  type ExportJob,
 } from "@/features/contacts/api";
 import { SkeletonTableRows, Table, TD, TH, THead, TR } from "@/components/ui/table";
 import { ContactsNav, formatDate, STATUS_LABELS, TagChip } from "@/features/contacts/shared";
@@ -40,6 +41,7 @@ import { RequirePermission } from "@/features/settings/require-permission";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { email, maxLength, phone, phoneDigits } from "@/lib/forms/rules";
 import { useFormValidation } from "@/lib/forms/use-form-validation";
+import { usePrefetch } from "@/lib/query/prefetch";
 
 export function ContactList() {
   return (
@@ -61,6 +63,7 @@ function Contacts({ organizationId }: { organizationId: string }) {
   const contacts = useContacts(organizationId, filters, after);
   const tags = useTags(organizationId);
   const bulkTag = useBulkTag(organizationId);
+  const prefetch = usePrefetch();
   const narrowed = Boolean(filters.q || filters.tagId);
   // Selection is per page: moving page or changing filters clears it.
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -264,6 +267,7 @@ function Contacts({ organizationId }: { organizationId: string }) {
                       <Link
                         href={`/contacts/view/?id=${contact.id}`}
                         className="text-fg font-medium hover:underline"
+                        {...prefetch(contactQuery(organizationId, contact.id))}
                       >
                         {contact.display_name ?? "No name"}
                       </Link>

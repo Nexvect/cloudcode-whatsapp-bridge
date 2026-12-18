@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -10,13 +11,17 @@ import { useConfirm } from "@/components/ui/confirm";
 import { Button, ErrorSummary, FormError, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
+import { notifySuccess } from "@/components/ui/toaster";
 import {
+  contactKeys,
   useContact,
+  useContactQuickActions,
   useContactMutations,
   useCustomFields,
   useTags,
   type Contact,
   type Phone,
+  type Tag,
 } from "@/features/contacts/api";
 import { ContactsNav, formatDate, STATUS_LABELS, TagChip } from "@/features/contacts/shared";
 import { RequirePermission } from "@/features/settings/require-permission";
@@ -96,7 +101,7 @@ function Details({
   contact: Contact;
   canEdit: boolean;
 }) {
-  const { update } = useContactMutations(organizationId);
+  const { updateDetails: update } = useContactQuickActions(organizationId);
   const [name, setName] = useState(contact.display_name ?? "");
   const [emailAddress, setEmailAddress] = useState(contact.email ?? "");
   const dirty =
@@ -109,7 +114,17 @@ function Details({
     },
     serverError: update.error,
   });
-  const archiving = update.isPending && update.variables?.status !== undefined;
+  const archived = contact.status === "archived";
+  const setArchived = (archive: boolean, withUndo: boolean) =>
+    update.mutate(
+      { contactId: contact.id, status: archive ? "archived" : "active" },
+      {
+        onSuccess: () =>
+          notifySuccess(archive ? "Contact archived" : "Contact restored", {
+            undo: withUndo ? () => setArchived(!archive, false) : undefined,
+          }),
+      },
+    );
 
   const onSubmit = v.handleSubmit(() =>
     update.mutate({
@@ -131,18 +146,8 @@ function Details({
       description={`Added ${formatDate(contact.created_at)}.`}
       actions={
         canEdit ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            busy={archiving}
-            onClick={() =>
-              update.mutate({
-                contactId: contact.id,
-                status: contact.status === "archived" ? "active" : "archived",
-              })
-            }
-          >
-            {contact.status === "archived" ? "Restore" : "Archive"}
+          <Button variant="secondary" size="sm" onClick={() => setArchived(!archived, true)}>
+            {archived ? "Restore" : "Archive"}
           </Button>
         ) : null
       }
@@ -169,9 +174,7 @@ function Details({
         <FormError error={v.otherError} />
         {canEdit ? (
           <div className="flex gap-2">
-            <Button type="submit" busy={update.isPending && !archiving}>
-              Save details
-            </Button>
+            <Button type="submit">Save details</Button>
             {dirty ? (
               <Button variant="ghost" onClick={discard}>
                 Discard changes
@@ -199,7 +202,8 @@ function Phones({
   contact: Contact;
   canEdit: boolean;
 }) {
-  const { addPhone, updatePhone, removePhone } = useContactMutations(organizationId);
+  const { addPhone, removePhone } = useContactMutations(organizationId);
+  const { updatePhone } = useContactQuickActions(organizationId);
   const confirm = useConfirm();
   const [number, setNumber] = useState("");
   const [label, setLabel] = useState("");
@@ -233,6 +237,20 @@ function Phones({
       },
     ),
   );
+
+  const setBulkAllowed = (item: Phone, allowed: boolean, withUndo: boolean) =>
+    updatePhone.mutate(
+      { contactId: contact.id, phoneId: item.id, suppressed: !allowed },
+      {
+        onSuccess: () =>
+          notifySuccess(
+            allowed
+              ? `Bulk messages allowed to ${item.e164}`
+              : `Bulk messages stopped to ${item.e164}`,
+            { undo: withUndo ? () => setBulkAllowed(item, !allowed, false) : undefined },
+          ),
+      },
+    );
 
   const remove = async (item: Phone) => {
     const ok = await confirm({
@@ -297,13 +315,7 @@ function Phones({
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() =>
-                        updatePhone.mutate({
-                          contactId: contact.id,
-                          phoneId: item.id,
-                          suppressed: !item.suppressed_at,
-                        })
-                      }
+                      onClick={() => setBulkAllowed(item, Boolean(item.suppressed_at), true)}
                     >
                       {item.suppressed_at ? "Allow bulk messages" : "Stop bulk messages"}
                     </Button>
@@ -323,7 +335,7 @@ function Phones({
             ))}
           </ul>
         )}
-        <FormError error={updatePhone.error ?? removePhone.error} />
+        <FormError error={removePhone.error} />
         {canEdit ? (
           <form
             {...v.formProps}
@@ -375,14 +387,28 @@ function Tags({
   canEdit: boolean;
 }) {
   const tags = useTags(organizationId);
-  const { setTags } = useContactMutations(organizationId);
+  const queryClient = useQueryClient();
+  const { setTags } = useContactQuickActions(organizationId);
   const current = new Set(contact.tags.map((tag) => tag.id));
 
-  const toggle = (tagId: string) => {
-    const next = new Set(current);
-    if (next.has(tagId)) next.delete(tagId);
-    else next.add(tagId);
-    setTags.mutate({ contactId: contact.id, tagIds: [...next] });
+  // Read the newest tags from the cache, so quick clicks and Undo build on each other.
+  const latestTags = () =>
+    queryClient.getQueryData<Contact>(contactKeys.one(organizationId, contact.id))?.tags ??
+    contact.tags;
+
+  const change = (tag: Tag, add: boolean, withUndo: boolean) => {
+    const others = latestTags().filter((existing) => existing.id !== tag.id);
+    setTags.mutate(
+      { contactId: contact.id, tags: add ? [...others, tag] : others },
+      {
+        onSuccess: () => {
+          if (!add && withUndo)
+            notifySuccess(`Removed the tag ${tag.name}`, {
+              undo: () => change(tag, true, false),
+            });
+        },
+      },
+    );
   };
 
   return (
@@ -395,8 +421,7 @@ function Tags({
               key={tag.id}
               label={tag.name}
               checked={current.has(tag.id)}
-              disabled={setTags.isPending}
-              onChange={() => toggle(tag.id)}
+              onChange={() => change(tag, !current.has(tag.id), true)}
             />
           ))}
           {tags.data?.length === 0 ? (
@@ -417,7 +442,6 @@ function Tags({
       ) : (
         <p className="text-fg-muted text-sm">No tags.</p>
       )}
-      <FormError error={setTags.error} />
     </SectionCard>
   );
 }

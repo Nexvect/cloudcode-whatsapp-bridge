@@ -45,6 +45,8 @@ import { useInboxShortcuts } from "@/features/inbox/shortcuts";
 import { describeEvent, formatTime } from "@/features/inbox/timeline";
 import { useTeamMembers, useTeams } from "@/features/settings/api";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { contactQuery } from "@/features/contacts/api";
+import { usePrefetch } from "@/lib/query/prefetch";
 
 export function customerName(conversation: Conversation): string {
   const customer = conversation.customer;
@@ -531,6 +533,7 @@ function DetailsPanel({
 }) {
   const { can } = useAuth();
   const history = useHistory(organizationId, conversation.id);
+  const prefetch = usePrefetch();
   const customer = conversation.customer;
   const name = customerName(conversation);
   const rows: [string, string][] = [
@@ -558,6 +561,7 @@ function DetailsPanel({
           <Link
             className="text-link inline-flex items-center gap-1 text-sm hover:underline"
             href={`/contacts/view/?id=${conversation.contact_id}`}
+            {...prefetch(contactQuery(organizationId, conversation.contact_id))}
           >
             Open contact
             <ExternalLink aria-hidden="true" className="size-3.5" />

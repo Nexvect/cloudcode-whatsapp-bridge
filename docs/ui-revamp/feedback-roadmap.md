@@ -1,7 +1,8 @@
 # Loading, feedback and forms roadmap: 3 phases
 
-Status: Phase 1 is merged. Phase 2 is built (forms use `useFormValidation`, `ErrorSummary` and
-`useUnsavedChanges` in `src/lib/forms/`). Phase 3 is next. Follows the UI revamp in [roadmap.md](roadmap.md), which is
+Status: Phases 1 and 2 are merged. Phase 3 is built (optimistic contact, field and team actions
+with Undo toasts, confirms on risky "End"/"Stop" actions, and hover/focus prefetch through
+`usePrefetch` in `src/lib/query/prefetch.ts`). Follows the UI revamp in [roadmap.md](roadmap.md), which is
 merged. This plan is about how the app *behaves*: what people see while things load, what they
 see when something goes wrong, and how forms guide them. The backend does not change unless a
 step says "needs an API".
@@ -155,6 +156,10 @@ Goal: common, easy-to-undo actions feel instant; risky ones stay deliberate.
    - Teams: rename.
    - Automation rules: rule edits where `version` allows a clean conflict rollback.
    - Bulk jobs: draft edits (not starting or cancelling runs).
+
+   Built note: rule edits and bulk draft edits stayed non-optimistic. Both editors leave the page
+   after Save, so an error that arrived after leaving would lose what was typed. They keep an
+   honest pending Save and show errors in place.
 2. **Undo toasts** – for archive, tag removal and similar reversible actions: "Contact
    archived · Undo".
 3. **Confirm and busy on risky actions** – removing a phone number gets a confirm and a busy

@@ -43,6 +43,7 @@ import { RequirePermission } from "@/features/settings/require-permission";
 import { ApiError } from "@/lib/api/client";
 import { required } from "@/lib/forms/rules";
 import { useFormValidation } from "@/lib/forms/use-form-validation";
+import { useConfirm } from "@/components/ui/confirm";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
@@ -460,6 +461,7 @@ function Progress({
 }) {
   const job = useImportJob(organizationId, importId);
   const { cancel } = useImportMutations(organizationId);
+  const confirm = useConfirm();
   if (job.isPending) return <Loading shape="detail" />;
   if (job.isError) return <QueryError query={job} what="this import" />;
   const data = job.data;
@@ -501,7 +503,21 @@ function Progress({
       {data.state === "completed" ? <Notice>Import finished.</Notice> : null}
       <div className="flex gap-2">
         {running ? (
-          <Button variant="danger" busy={cancel.isPending} onClick={() => cancel.mutate(importId)}>
+          <Button
+            variant="danger"
+            busy={cancel.isPending}
+            onClick={async () => {
+              const ok = await confirm({
+                title: "Stop this import?",
+                description:
+                  "It stops after the rows it's working on. Rows already done stay, and the rest aren't imported.",
+                confirmLabel: "Stop import",
+                cancelLabel: "Keep importing",
+                tone: "danger",
+              });
+              if (ok) cancel.mutate(importId);
+            }}
+          >
             Stop import
           </Button>
         ) : null}

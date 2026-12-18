@@ -12,6 +12,7 @@ import { QueryError } from "@/components/ui/query-error";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { apiFetch, type Schemas } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { useConfirm } from "@/components/ui/confirm";
 
 type Grant = Schemas["SupportGrantRead"];
 
@@ -26,6 +27,7 @@ export function SupportAccessSettings() {
 }
 
 function Grants({ organizationId }: { organizationId: string }) {
+  const confirm = useConfirm();
   const { can } = useAuth();
   const queryClient = useQueryClient();
   const key = ["support-access", organizationId] as const;
@@ -81,7 +83,16 @@ function Grants({ organizationId }: { organizationId: string }) {
                     <Button
                       variant="danger"
                       busy={end.isPending && end.variables === grant.id}
-                      onClick={() => end.mutate(grant.id)}
+                      onClick={async () => {
+                        const ok = await confirm({
+                          title: "End support access now?",
+                          description:
+                            "Support loses access to this organization straight away. They'll need a new grant to look again.",
+                          confirmLabel: "End access",
+                          tone: "danger",
+                        });
+                        if (ok) end.mutate(grant.id);
+                      }}
                     >
                       End access
                     </Button>

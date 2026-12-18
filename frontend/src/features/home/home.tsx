@@ -18,12 +18,13 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/components/ui/cn";
 import { PageHeader } from "@/components/ui/page";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useRuns, type RunSummary } from "@/features/bulk/api";
+import { runQuery, type RunSummary, useRuns } from "@/features/bulk/api";
 import { RUN_STATUS_LABELS } from "@/features/bulk/job-form";
 import { useConversations, type InboxFilters } from "@/features/inbox/api";
 import { useMembers } from "@/features/settings/api";
 import { useConnections } from "@/features/whatsapp/api";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { usePrefetch } from "@/lib/query/prefetch";
 
 /** Bulk runs that are still moving, so the home page can show them. */
 export const ACTIVE_RUN_STATUSES: ReadonlySet<RunSummary["status"]> = new Set([
@@ -366,6 +367,7 @@ function CountTile({
 
 function ActiveSends({ organizationId }: { organizationId: string }) {
   const runs = useRuns(organizationId, "", null);
+  const prefetch = usePrefetch();
   const active = (runs.data?.items ?? []).filter((run) => ACTIVE_RUN_STATUSES.has(run.status));
   if (active.length === 0) return null;
   return (
@@ -378,6 +380,7 @@ function ActiveSends({ organizationId }: { organizationId: string }) {
           <li key={run.id}>
             <Link
               href={`/bulk-messaging/run/?id=${encodeURIComponent(run.id)}`}
+              {...prefetch(runQuery(organizationId, run.id))}
               className="hover:bg-subtle flex items-center gap-3 px-4 py-3 text-sm transition-colors"
             >
               <span className="text-fg min-w-0 flex-1 truncate font-medium">
