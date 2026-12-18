@@ -84,9 +84,58 @@ describe("ContactList", () => {
       ),
     );
     wrap(<ContactList />);
-    expect(await screen.findByText("No contacts match.")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Add a contact" })).not.toBeInTheDocument();
+    expect(await screen.findByText("No contacts yet.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add contact" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Exports" })).not.toBeInTheDocument();
+  });
+});
+
+describe("ContactList, add and empty states", () => {
+  it("adds a contact from a dialog", async () => {
+    const fetchMock = vi.fn((url: string, init?: RequestInit) =>
+      Promise.resolve(
+        init?.method === "POST" && url.endsWith("/contacts")
+          ? json(201, { ...summary("c9", "Sara"), phones: [], custom_fields: {} })
+          : url.includes("/contacts?")
+            ? json(200, { items: [summary("c1", "Ali Khan")], next_cursor: null })
+            : json(200, url.includes("/contact-exports") ? { items: [] } : []),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    wrap(<ContactList />);
+    await screen.findByRole("link", { name: "Ali Khan" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Add contact" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add a contact" });
+    fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "Sara" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add contact" }));
+    expect(
+      await within(dialog).findByRole("link", { name: "Open the contact" }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers to clear the search when nothing matches, and retries a failed load", async () => {
+    let fail = true;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url.includes("/contacts?")
+            ? fail
+              ? json(500, { error: { code: "boom", message: "Server error" } })
+              : json(200, { items: [], next_cursor: null })
+            : json(200, url.includes("/contact-exports") ? { items: [] } : []),
+        ),
+      ),
+    );
+    wrap(<ContactList />);
+    expect(await screen.findByText("Could not load contacts.")).toBeInTheDocument();
+    fail = false;
+    fireEvent.change(screen.getByLabelText("Search"), { target: { value: "zz" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(await screen.findByText("No contacts match.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search and tag" }));
+    expect(await screen.findByText("No contacts yet.")).toBeInTheDocument();
   });
 });
 
