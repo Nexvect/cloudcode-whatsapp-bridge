@@ -85,7 +85,7 @@ and docs.
 | 7 | Automation rules | ✅ on `main` (PR #6) |
 | 8 | Bulk messaging | ✅ on `main` (PR #7) |
 | 9 | Reports, notifications, platform console, support access, metrics | ✅ on `main` (PR #8) |
-| 10 | Hardening: route access inventory, key rotation, load command, image scans, organization status, runbooks | ✅ branch `claude/phase10`; staging and owner items open (`docs/launch-checklist.md`) |
+| 10 | Hardening: route access inventory, key rotation, load command, image scans, organization status, runbooks | ✅ on `main` (PR #9); staging and owner items open (`docs/launch-checklist.md`) |
 
 At the time of writing, Phase 10 passes 529 backend tests and 96 frontend tests. Phase 9 passed 509 backend tests and 94 frontend tests. Phase 8 passed 480 backend tests and 85 frontend tests. Phase 7 passed 447 backend tests and 72 frontend tests. Phase 6 passed 389 backend tests and 59 frontend tests (Phase 5: 358
 backend, 44 frontend) (Phase 4b: 292
