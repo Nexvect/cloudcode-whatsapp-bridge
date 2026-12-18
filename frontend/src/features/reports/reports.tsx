@@ -4,18 +4,31 @@
  * Reports: inbox activity and response times, bulk run outcomes and automation activity for a
  * period of days in the organization's time zone (at most 92 days).
  */
+import { Download } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
+import { BarChart } from "@/components/ui/bar-chart";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/components/ui/cn";
+import { EmptyState } from "@/components/ui/empty-state";
 import { SelectField, TextField } from "@/components/ui/form";
-import { Loading, PageHeader } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TD, TH, THead, TR } from "@/components/ui/table";
 import {
   formatDuration,
   lastDays,
+  percentChange,
+  previousPeriod,
+  toCsv,
   useAutomationReport,
   useBulkReport,
   useInboxReport,
+  type InboxReport,
   type Period,
 } from "@/features/reports/api";
 import { useTeams } from "@/features/settings/api";
@@ -66,17 +79,23 @@ function ReportsPage({ organizationId }: { organizationId: string }) {
             </option>
           ))}
         </SelectField>
-        <div className="flex gap-2 text-sm">
-          {[7, 30, 90].map((days) => (
-            <button
-              key={days}
-              type="button"
-              className="text-link underline"
-              onClick={() => setPeriod(lastDays(days))}
-            >
-              Last {days} days
-            </button>
-          ))}
+        <div role="group" aria-label="Quick periods" className="flex gap-1">
+          {[7, 30, 90].map((days) => {
+            const quick = lastDays(days);
+            const active = quick.firstDay === period.firstDay && quick.lastDay === period.lastDay;
+            return (
+              <Button
+                key={days}
+                type="button"
+                size="sm"
+                variant={active ? "secondary" : "ghost"}
+                aria-pressed={active}
+                onClick={() => setPeriod(quick)}
+              >
+                Last {days} days
+              </Button>
+            );
+          })}
         </div>
       </form>
       <InboxSection organizationId={organizationId} period={period} teamId={teamId} />
@@ -88,37 +107,158 @@ function ReportsPage({ organizationId }: { organizationId: string }) {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  actions,
+  children,
+}: {
+  title: string;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <section className="mb-8" aria-label={title}>
-      <h2 className="mb-3 text-lg font-semibold">{title}</h2>
+    <section className="mb-10" aria-label={title}>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-fg text-base font-semibold">{title}</h2>
+        {actions}
+      </div>
       {children}
     </section>
   );
 }
 
-function Stat({ label, value }: { label: string; value: ReactNode }) {
+/**
+ * A KPI tile. `change` is the percent against the previous period of the same length;
+ * `lowerIsBetter` flips its colour for times, where going down is good.
+ */
+function Stat({
+  label,
+  value,
+  change,
+  lowerIsBetter = false,
+}: {
+  label: string;
+  value: ReactNode;
+  change?: number | null;
+  lowerIsBetter?: boolean;
+}) {
+  const good =
+    change === null || change === undefined ? null : lowerIsBetter ? change < 0 : change > 0;
   return (
-    <div className="border-line rounded border p-3">
+    <Card className="p-4">
       <p className="text-fg-muted text-xs">{label}</p>
-      <p className="text-xl font-semibold">{value}</p>
+      <p className="text-fg mt-1 text-2xl font-semibold tabular-nums">{value}</p>
+      {change === null || change === undefined ? null : (
+        <p
+          className={cn(
+            "mt-1 text-xs tabular-nums",
+            change === 0 ? "text-fg-muted" : good ? "text-success-fg" : "text-danger-fg",
+          )}
+        >
+          {change > 0 ? "+" : ""}
+          {change}% vs previous period
+        </p>
+      )}
+    </Card>
+  );
+}
+
+function LoadingReport() {
+  return (
+    <>
+      <p role="status" className="sr-only">
+        Loading this report…
+      </p>
+      <Skeleton className="h-24 w-full" />
+    </>
+  );
+}
+
+function StatSkeletons({ count }: { count: number }) {
+  return (
+    <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <p role="status" className="sr-only">
+        Loading this report…
+      </p>
+      {Array.from({ length: count }, (_, index) => (
+        <Card key={index} className="p-4">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="mt-2 h-7 w-16" />
+        </Card>
+      ))}
     </div>
   );
 }
 
+function downloadCsv(filename: string, rows: Array<Array<string | number>>) {
+  const blob = new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+export function inboxCsvRows(report: InboxReport): Array<Array<string | number>> {
+  return [
+    ["Day", "Opened", "Resolved", "Messages in", "Messages out"],
+    ...report.days.map((day) => [
+      day.day,
+      day.opened,
+      day.resolved,
+      day.inbound_messages,
+      day.outbound_messages,
+    ]),
+  ];
+}
+
 function InboxSection(props: { organizationId: string; period: Period; teamId: string }) {
   const report = useInboxReport(props.organizationId, props.period, props.teamId);
+  const previous = useInboxReport(
+    props.organizationId,
+    previousPeriod(props.period),
+    props.teamId,
+  ).data;
+  const data = report.data;
   return (
-    <Section title="Inbox">
+    <Section
+      title="Inbox"
+      actions={
+        data && data.days.length > 0 ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() =>
+              downloadCsv(
+                `inbox-${props.period.firstDay}-to-${props.period.lastDay}.csv`,
+                inboxCsvRows(data),
+              )
+            }
+          >
+            <Download aria-hidden="true" />
+            Export CSV
+          </Button>
+        ) : null
+      }
+    >
       {report.isPending ? (
-        <Loading />
+        <StatSkeletons count={8} />
       ) : report.isError ? (
         <QueryError query={report} what="this report" />
       ) : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Stat label="Conversations opened" value={report.data.opened} />
-            <Stat label="Resolved" value={report.data.resolved} />
+            <Stat
+              label="Conversations opened"
+              value={report.data.opened}
+              change={percentChange(report.data.opened, previous?.opened)}
+            />
+            <Stat
+              label="Resolved"
+              value={report.data.resolved}
+              change={percentChange(report.data.resolved, previous?.resolved)}
+            />
             <Stat label="Reopened" value={report.data.reopened} />
             <Stat
               label="Messages in / out"
@@ -127,6 +267,11 @@ function InboxSection(props: { organizationId: string; period: Period; teamId: s
             <Stat
               label="Median first response"
               value={formatDuration(report.data.first_response.median_seconds)}
+              lowerIsBetter
+              change={percentChange(
+                report.data.first_response.median_seconds ?? 0,
+                previous?.first_response.median_seconds ?? undefined,
+              )}
             />
             <Stat
               label="Average first response"
@@ -135,42 +280,81 @@ function InboxSection(props: { organizationId: string; period: Period; teamId: s
             <Stat
               label="Median time to resolve"
               value={formatDuration(report.data.resolution.median_seconds)}
+              lowerIsBetter
+              change={percentChange(
+                report.data.resolution.median_seconds ?? 0,
+                previous?.resolution.median_seconds ?? undefined,
+              )}
             />
             <Stat
               label="Average time to resolve"
               value={formatDuration(report.data.resolution.average_seconds)}
             />
           </div>
-          <p className="text-fg-muted mb-3 text-xs">
+          <p className="text-fg-muted mb-4 text-xs">
             First response: from a new conversation to the first reply typed by a person in the
             inbox. Automatic and bulk messages do not count. Days are in{" "}
-            {report.data.period.timezone}.
+            {report.data.period.timezone}. Changes compare with the same number of days just before.
           </p>
           {report.data.days.length === 0 ? (
-            <p className="text-fg-muted text-sm">No inbox activity in this period.</p>
+            <EmptyState title="No inbox activity in this period." />
           ) : (
-            <table className="w-full text-left text-sm">
-              <thead className="text-fg-muted border-b">
-                <tr>
-                  <th className="py-2">Day</th>
-                  <th>Opened</th>
-                  <th>Resolved</th>
-                  <th>Messages in</th>
-                  <th>Messages out</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.data.days.map((day) => (
-                  <tr key={day.day} className="border-b">
-                    <td className="py-1.5">{day.day}</td>
-                    <td>{day.opened}</td>
-                    <td>{day.resolved}</td>
-                    <td>{day.inbound_messages}</td>
-                    <td>{day.outbound_messages}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <>
+              <Card className="mb-4 grid gap-6 p-4 md:grid-cols-2">
+                <BarChart
+                  title="Messages per day"
+                  series={[
+                    { key: "in", label: "In", colorClass: "bg-info" },
+                    { key: "out", label: "Out", colorClass: "bg-whatsapp" },
+                  ]}
+                  data={report.data.days.map((day) => ({
+                    label: day.day,
+                    values: { in: day.inbound_messages, out: day.outbound_messages },
+                  }))}
+                />
+                <BarChart
+                  title="Conversations per day"
+                  series={[
+                    { key: "opened", label: "Opened", colorClass: "bg-note" },
+                    { key: "resolved", label: "Resolved", colorClass: "bg-success" },
+                  ]}
+                  data={report.data.days.map((day) => ({
+                    label: day.day,
+                    values: { opened: day.opened, resolved: day.resolved },
+                  }))}
+                />
+              </Card>
+              <details className="group">
+                <summary className="text-fg-secondary hover:text-fg cursor-pointer text-sm">
+                  Show the numbers per day
+                </summary>
+                <div className="mt-3">
+                  <Table>
+                    <caption className="sr-only">Inbox activity per day</caption>
+                    <THead>
+                      <tr>
+                        <TH>Day</TH>
+                        <TH className="text-right">Opened</TH>
+                        <TH className="text-right">Resolved</TH>
+                        <TH className="text-right">Messages in</TH>
+                        <TH className="text-right">Messages out</TH>
+                      </tr>
+                    </THead>
+                    <tbody>
+                      {report.data.days.map((day) => (
+                        <TR key={day.day}>
+                          <TD className="tabular-nums">{day.day}</TD>
+                          <TD className="text-right tabular-nums">{day.opened}</TD>
+                          <TD className="text-right tabular-nums">{day.resolved}</TD>
+                          <TD className="text-right tabular-nums">{day.inbound_messages}</TD>
+                          <TD className="text-right tabular-nums">{day.outbound_messages}</TD>
+                        </TR>
+                      ))}
+                    </tbody>
+                  </Table>
+                </div>
+              </details>
+            </>
           )}
         </>
       )}
@@ -183,42 +367,45 @@ function BulkSection(props: { organizationId: string; period: Period }) {
   return (
     <Section title="Bulk messaging">
       {report.isPending ? (
-        <Loading />
+        <LoadingReport />
       ) : report.isError ? (
         <QueryError query={report} what="this report" />
       ) : report.data.runs.length === 0 ? (
-        <p className="text-fg-muted text-sm">No bulk runs started in this period.</p>
+        <EmptyState title="No bulk runs started in this period." />
       ) : (
         <>
-          <table className="w-full text-left text-sm">
-            <thead className="text-fg-muted border-b">
+          <Table>
+            <caption className="sr-only">Bulk runs started in this period</caption>
+            <THead>
               <tr>
-                <th className="py-2">Run</th>
-                <th>Status</th>
-                <th>Recipients</th>
-                <th>Delivery</th>
+                <TH>Run</TH>
+                <TH>Status</TH>
+                <TH className="text-right">Recipients</TH>
+                <TH>Delivery</TH>
               </tr>
-            </thead>
+            </THead>
             <tbody>
               {report.data.runs.map((run) => (
-                <tr key={run.run_id} className="border-b align-top">
-                  <td className="py-1.5">
+                <TR key={run.run_id}>
+                  <TD>
                     <Link
                       className="text-link underline"
                       href={`/bulk-messaging/run/?id=${run.run_id}`}
                     >
                       {run.job_name} #{run.number}
                     </Link>
-                  </td>
-                  <td>{run.status}</td>
-                  <td>
+                  </TD>
+                  <TD>
+                    <Badge>{run.status.replace(/_/g, " ")}</Badge>
+                  </TD>
+                  <TD className="text-right tabular-nums">
                     {run.eligible_recipients} of {run.total_recipients}
-                  </td>
-                  <td className="text-fg-secondary">{describeCounts(run.by_delivery)}</td>
-                </tr>
+                  </TD>
+                  <TD className="text-fg-secondary">{describeCounts(run.by_delivery)}</TD>
+                </TR>
               ))}
             </tbody>
-          </table>
+          </Table>
           {report.data.truncated ? (
             <p className="text-fg-muted mt-2 text-xs">Showing the newest 200 runs.</p>
           ) : null}
@@ -233,35 +420,43 @@ function AutomationSection(props: { organizationId: string; period: Period }) {
   return (
     <Section title="Automations">
       {report.isPending ? (
-        <Loading />
+        <LoadingReport />
       ) : report.isError ? (
         <QueryError query={report} what="this report" />
       ) : report.data.rules.length === 0 ? (
-        <p className="text-fg-muted text-sm">No automation ran in this period.</p>
+        <EmptyState title="No automation ran in this period." />
       ) : (
         <>
-          <table className="mb-4 w-full text-left text-sm">
-            <thead className="text-fg-muted border-b">
+          <Table>
+            <caption className="sr-only">Automation rules that ran in this period</caption>
+            <THead>
               <tr>
-                <th className="py-2">Rule</th>
-                <th>Runs</th>
-                <th>Outcome</th>
-                <th>Failed actions</th>
+                <TH>Rule</TH>
+                <TH className="text-right">Runs</TH>
+                <TH>Outcome</TH>
+                <TH className="text-right">Failed actions</TH>
               </tr>
-            </thead>
+            </THead>
             <tbody>
               {report.data.rules.map((rule) => (
-                <tr key={rule.rule_id} className="border-b">
-                  <td className="py-1.5">{rule.rule_name}</td>
-                  <td>{rule.executions}</td>
-                  <td className="text-fg-secondary">{describeCounts(rule.by_status)}</td>
-                  <td>{rule.failed_actions}</td>
-                </tr>
+                <TR key={rule.rule_id}>
+                  <TD>{rule.rule_name}</TD>
+                  <TD className="text-right tabular-nums">{rule.executions}</TD>
+                  <TD className="text-fg-secondary">{describeCounts(rule.by_status)}</TD>
+                  <TD
+                    className={cn(
+                      "text-right tabular-nums",
+                      rule.failed_actions > 0 && "text-danger-fg font-medium",
+                    )}
+                  >
+                    {rule.failed_actions}
+                  </TD>
+                </TR>
               ))}
             </tbody>
-          </table>
+          </Table>
           {report.data.failures.length > 0 ? (
-            <ul className="text-fg-secondary list-disc pl-5 text-sm">
+            <ul className="text-fg-secondary mt-4 list-disc pl-5 text-sm">
               {report.data.failures.map((failure) => (
                 <li key={`${failure.action_type}-${failure.error_code ?? ""}`}>
                   {failure.action_type} failed {failure.count}×

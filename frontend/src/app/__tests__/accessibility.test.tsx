@@ -17,6 +17,7 @@ import { AutomationRules } from "@/features/automation/rules";
 import { ContactList } from "@/features/contacts/contact-list";
 import { Home } from "@/features/home/home";
 import { NotificationsPage } from "@/features/notifications/notifications";
+import { Reports } from "@/features/reports/reports";
 import { StatusPanel } from "@/features/system-status/components/status-panel";
 
 vi.mock("@/lib/auth/auth-provider", () => ({
@@ -44,6 +45,23 @@ const page = (items: unknown[]) => ({ items, next_cursor: null });
 
 /** Plausible answers for every list the screens ask for. */
 function answer(url: string): unknown {
+  if (url.includes("/reports/inbox"))
+    return {
+      period: { first_day: "2026-12-17", last_day: "2026-12-18", timezone: "Asia/Karachi" },
+      opened: 3,
+      resolved: 2,
+      reopened: 0,
+      inbound_messages: 9,
+      outbound_messages: 7,
+      first_response: { median_seconds: 60, average_seconds: 90, count: 2 },
+      resolution: { median_seconds: 600, average_seconds: 900, count: 2 },
+      days: [
+        { day: "2026-12-17", opened: 1, resolved: 1, inbound_messages: 4, outbound_messages: 3 },
+        { day: "2026-12-18", opened: 2, resolved: 1, inbound_messages: 5, outbound_messages: 4 },
+      ],
+    };
+  if (url.includes("/reports/bulk")) return { runs: [], truncated: false };
+  if (url.includes("/reports/automation")) return { rules: [], failures: [] };
   if (url.includes("/health/ready")) return { status: "ok", checks: { database: "ok" } };
   if (url.includes("/automation/rules"))
     return [
@@ -128,6 +146,7 @@ const SCREENS: Array<[string, () => ReactElement, string]> = [
   ["automations", () => <AutomationRules />, "Pricing"],
   ["notifications", () => <NotificationsPage />, "Ali Khan was assigned to you"],
   ["system status", () => <StatusPanel />, "All systems operational"],
+  ["reports", () => <Reports />, "Messages per day"],
 ];
 
 describe.each(["light", "dark"])("accessibility, %s theme", (theme) => {

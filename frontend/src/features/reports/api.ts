@@ -60,6 +60,37 @@ export function lastDays(days: number, today: Date = new Date()): Period {
   return { firstDay: isoDay(first), lastDay: isoDay(today) };
 }
 
+/** The same number of days just before `period`, to compare against. */
+export function previousPeriod(period: Period): Period {
+  const first = new Date(`${period.firstDay}T00:00:00`);
+  const last = new Date(`${period.lastDay}T00:00:00`);
+  const days = Math.round((last.getTime() - first.getTime()) / 86_400_000) + 1;
+  const previousLast = new Date(first);
+  previousLast.setDate(previousLast.getDate() - 1);
+  const previousFirst = new Date(previousLast);
+  previousFirst.setDate(previousFirst.getDate() - (days - 1));
+  return { firstDay: isoDay(previousFirst), lastDay: isoDay(previousLast) };
+}
+
+/** Change against the previous period as a whole percent, or null when there is nothing to compare. */
+export function percentChange(current: number, previous: number | undefined): number | null {
+  if (previous === undefined || previous === 0) return null;
+  return Math.round(((current - previous) / previous) * 100);
+}
+
+/**
+ * Rows to CSV. Every cell is quoted so commas and quotes stay safe, and text that starts like a
+ * formula (= + - @) gets a leading apostrophe so a spreadsheet shows it rather than runs it.
+ */
+export function toCsv(rows: Array<Array<string | number>>): string {
+  const cell = (value: string | number) => {
+    const text =
+      typeof value === "string" && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
+    return `"${text.replace(/"/g, '""')}"`;
+  };
+  return rows.map((row) => row.map(cell).join(",")).join("\r\n");
+}
+
 /** 95 → "1m 35s", 7_300 → "2h 1m", null → "—". */
 export function formatDuration(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined) return "—";
