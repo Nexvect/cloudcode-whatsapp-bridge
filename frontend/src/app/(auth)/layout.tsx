@@ -24,7 +24,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center space-y-7 pb-[12vh]">
           {children}
         </main>
-        <footer className="text-fg-subtle py-6 text-center text-xs lg:text-left">
+        <footer className="text-fg-subtle py-6 text-center text-xs">
           CloudCode is invite only. Ask your admin if you need an account.
         </footer>
       </div>
