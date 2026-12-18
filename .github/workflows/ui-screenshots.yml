@@ -1,0 +1,52 @@
+name: ui-screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["screenshots/**"]
+    paths-ignore: ["ui-screenshots/**"]
+
+permissions:
+  contents: write
+
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --prefix /tmp/pw playwright@1.63.0
+          /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+      - name: Take screenshots
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: node scripts/ui-screenshots.mjs ui-screenshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: frontend/ui-screenshots
+          if-no-files-found: error
+      - name: Commit the shots to this branch
+        working-directory: .
+        run: |
+          rm -rf ui-screenshots && cp -r frontend/ui-screenshots ui-screenshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ui-screenshots
+          git commit -m "UI screenshots [skip ci]"
+          git push origin HEAD:${{ github.ref_name }}
