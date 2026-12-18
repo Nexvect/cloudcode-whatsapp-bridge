@@ -100,3 +100,40 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   }
   return body as T;
 }
+
+/**
+ * Download a file (for example a CSV export) with the user's session, and hand it to the
+ * browser as a download. A plain link would not carry the access token.
+ */
+export async function apiDownload(path: string, filename: string): Promise<void> {
+  const send = (token: string | null) =>
+    fetch(`${config.apiBaseUrl}${path}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: "include",
+    });
+  let response = await send(getAccessToken());
+  if (response.status === 401) {
+    const fresh = await refreshAccessToken();
+    if (fresh === null) endSession();
+    else response = await send(fresh);
+  }
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => null);
+    if (isApiErrorBody(body)) {
+      const { code, message, request_id, details } = body.error;
+      throw new ApiError(response.status, code, message, request_id, details);
+    }
+    throw new ApiError(
+      response.status,
+      "UNEXPECTED_RESPONSE",
+      "The server returned an unexpected response.",
+      response.headers.get("X-Request-ID"),
+    );
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}

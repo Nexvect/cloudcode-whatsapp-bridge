@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
+
 import { Button, FormError } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
 import { useAuditEvents, type AuditEvent } from "@/features/settings/api";
 import { RequirePermission } from "@/features/settings/require-permission";
+import { apiDownload } from "@/lib/api/client";
 
 export function AuditLog() {
   return (
@@ -27,9 +30,32 @@ export function describeSummary(summary: AuditEvent["summary"]): string {
 
 function Events({ organizationId }: { organizationId: string }) {
   const events = useAuditEvents(organizationId);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<unknown>(null);
+
+  async function download() {
+    setDownloading(true);
+    setDownloadError(null);
+    try {
+      await apiDownload(
+        `/api/v1/organizations/${organizationId}/audit-events/export`,
+        "audit-events.csv",
+      );
+    } catch (error) {
+      setDownloadError(error);
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   return (
     <>
-      <PageHeader title="Audit log" />
+      <PageHeader title="Audit log">
+        <Button variant="secondary" busy={downloading} onClick={() => void download()}>
+          Export CSV
+        </Button>
+      </PageHeader>
+      <FormError error={downloadError} />
       <p className="mb-4 text-sm text-gray-600">
         Who changed what, newest first. Entries cannot be edited or deleted.
       </p>

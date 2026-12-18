@@ -8,5 +8,10 @@ Public API for other modules: the event names it publishes.
 """
 
 from app.modules.automation.events import NOTIFICATION_REQUESTED
+from app.modules.automation.reports import AutomationReport, automation_report
 
-__all__ = ["NOTIFICATION_REQUESTED"]
+__all__ = [
+    "NOTIFICATION_REQUESTED",
+    "AutomationReport",
+    "automation_report",
+]

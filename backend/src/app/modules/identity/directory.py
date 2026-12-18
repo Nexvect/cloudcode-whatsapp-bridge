@@ -21,6 +21,7 @@ from app.modules.identity.models import (
     User,
     UserStatus,
 )
+from app.modules.identity.permissions import Permission, permissions_for
 from app.modules.identity.repository import AuthSessionRepository
 
 
@@ -70,6 +71,41 @@ def active_member_role(
     if row is None or row[1] is not UserStatus.ACTIVE:
         return None
     return row[0]
+
+
+def active_members(
+    session: Session, organization_id: UUID, *, user_ids: Iterable[UUID] | None = None
+) -> dict[UUID, OrganizationRole]:
+    """Active members with active accounts, and their roles. Needs the tenant bound (RLS).
+
+    ``user_ids`` narrows the answer to those people (the rest are not members, or inactive).
+    """
+    query = (
+        select(OrganizationMembership.user_id, OrganizationMembership.role)
+        .join(User, User.id == OrganizationMembership.user_id)
+        .where(
+            OrganizationMembership.organization_id == organization_id,
+            OrganizationMembership.status == MembershipStatus.ACTIVE,
+            User.status == UserStatus.ACTIVE,
+        )
+    )
+    if user_ids is not None:
+        wanted = list(set(user_ids))
+        if not wanted:
+            return {}
+        query = query.where(OrganizationMembership.user_id.in_(wanted))
+    return {row[0]: row[1] for row in session.execute(query)}
+
+
+def members_with_permission(
+    session: Session, organization_id: UUID, permission: Permission
+) -> set[UUID]:
+    """Active members whose role grants ``permission``. Needs the tenant bound (RLS)."""
+    return {
+        user_id
+        for user_id, role in active_members(session, organization_id).items()
+        if permission in permissions_for(role)
+    }
 
 
 def session_family_active(session: Session, family_id: UUID) -> bool:

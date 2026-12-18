@@ -17,7 +17,7 @@ from collections.abc import Callable
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, Path
+from fastapi import Depends, Path, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -31,9 +31,18 @@ from app.modules.identity.access import OrgAccess, Principal
 from app.modules.identity.auth_service import AuthService
 from app.modules.identity.membership_service import MembershipService
 from app.modules.identity.models import MembershipStatus
-from app.modules.identity.permissions import Permission, PlatformPermission, permissions_for
+from app.modules.identity.permissions import (
+    SUPPORT_READ_PERMISSIONS,
+    Permission,
+    PlatformPermission,
+    permissions_for,
+)
 from app.modules.identity.repository import MembershipRepository
+from app.modules.identity.support_access import active_grant
 from app.modules.organizations import OrganizationService, OrganizationStatus
+
+# Methods that only read. Support access never covers anything else.
+_SAFE_METHODS = frozenset({"GET", "HEAD"})
 
 # auto_error=False: we raise our own error so the response has the standard error shape.
 _bearer = HTTPBearer(auto_error=False, description="Access token from /api/v1/auth/login")
@@ -87,6 +96,7 @@ def _resolve_org_access(
     organization_id: UUID,
     permission: Permission,
     platform_permission: PlatformPermission | None,
+    method: str = "GET",
 ) -> OrgAccess:
     organization = OrganizationService(session, settings).find_organization(organization_id)
     if organization is None:
@@ -118,6 +128,20 @@ def _resolve_org_access(
             permissions=frozenset({permission}),
             via_platform=True,
         )
+    if (
+        method in _SAFE_METHODS
+        and permission in SUPPORT_READ_PERMISSIONS
+        and PlatformPermission.SUPPORT_ACCESS in principal.platform_permissions
+        and active_grant(session, organization_id, principal.user_id) is not None
+    ):
+        # An open support access grant: read-only, for this request only, audited as platform.
+        return OrgAccess(
+            principal=principal,
+            organization_id=organization_id,
+            role=None,
+            permissions=SUPPORT_READ_PERMISSIONS,
+            via_platform=True,
+        )
     if is_member:
         raise PermissionDeniedError
     # Not a member: answer "not found", so outsiders cannot even confirm the org exists.
@@ -132,9 +156,16 @@ def require_org_access(
         principal: CurrentPrincipal,
         session: DbSession,
         settings: AppSettings,
+        request: Request,
     ) -> OrgAccess:
         return _resolve_org_access(
-            session, settings, principal, organization_id, permission, platform_permission
+            session,
+            settings,
+            principal,
+            organization_id,
+            permission,
+            platform_permission,
+            request.method,
         )
 
     return dependency

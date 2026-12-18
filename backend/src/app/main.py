@@ -13,11 +13,13 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.exception_handlers import register_exception_handlers
 from app.api.health import router as health_router
+from app.api.metrics import router as metrics_router
 from app.api.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
 from app.api.v1.router import api_v1_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging, get_logger
 from app.db.session import get_database
+from app.infrastructure.monitoring import init_error_monitoring
 
 logger = get_logger(__name__)
 
@@ -25,6 +27,7 @@ logger = get_logger(__name__)
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(level=settings.log_level, json_output=settings.log_json)
+    init_error_monitoring(settings, component="api")
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -68,5 +71,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(app)
     app.include_router(health_router)
+    app.include_router(metrics_router)
     app.include_router(api_v1_router)
     return app

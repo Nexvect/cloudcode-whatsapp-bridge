@@ -6,6 +6,7 @@ from app.modules.teams.directory import (
     default_team_id,
     is_active_team,
     is_team_member,
+    team_member_ids,
     team_names,
     teams_of_user,
 )
@@ -23,6 +24,7 @@ __all__ = [
     "default_team_id",
     "is_active_team",
     "is_team_member",
+    "team_member_ids",
     "team_names",
     "teams_of_user",
 ]

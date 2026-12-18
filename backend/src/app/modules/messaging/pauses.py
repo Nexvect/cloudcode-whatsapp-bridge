@@ -101,3 +101,15 @@ def clear_pause(session: Session, *, actor: AuditActor, organization_id: UUID | 
         )
     session.commit()
     return removed > 0
+
+
+def pause_overview(session: Session) -> tuple[bool, set[UUID]]:
+    """(is all platform sending paused?, organizations whose sending is paused)."""
+    rows = list_pauses(session)
+    platform = any(row.scope is PauseScope.PLATFORM for row in rows)
+    organizations = {
+        row.organization_id
+        for row in rows
+        if row.scope is PauseScope.ORGANIZATION and row.organization_id is not None
+    }
+    return platform, organizations

@@ -11,6 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { inboxKeys, requestStreamTicket } from "@/features/inbox/api";
+import { notificationKeys } from "@/features/notifications/api";
 import { config } from "@/lib/config";
 
 export type LiveState = "connecting" | "live" | "offline" | "stopped";
@@ -83,7 +84,14 @@ export function useInboxLive(organizationId: string): LiveState {
         void refresh(); // catch up on anything missed while disconnected
       });
       stream.addEventListener("hint", (event) => {
-        if (parseHint((event as MessageEvent<string>).data)) void refresh();
+        const hint = parseHint((event as MessageEvent<string>).data);
+        if (!hint) return;
+        // A personal hint: only the bell needs to look again.
+        if (hint.type === "notification.created") {
+          void queryClient.invalidateQueries({ queryKey: notificationKeys.all(organizationId) });
+          return;
+        }
+        void refresh();
       });
       stream.addEventListener("end", (event) => {
         stream.close();

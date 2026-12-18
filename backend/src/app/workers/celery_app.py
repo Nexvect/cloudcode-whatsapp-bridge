@@ -12,6 +12,7 @@ from kombu import Queue
 
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
+from app.infrastructure.monitoring import init_error_monitoring
 from app.workers.queues import QueueName
 
 TASK_MODULES = [
@@ -24,6 +25,7 @@ TASK_MODULES = [
     "app.modules.messaging.tasks",
     "app.modules.automation.tasks",
     "app.modules.bulk.tasks",
+    "app.modules.notifications.tasks",
 ]
 
 
@@ -126,6 +128,7 @@ def _reset_db_pool_after_fork(**_kwargs: object) -> None:
     from app.db.session import get_database  # noqa: PLC0415  # imported lazily on purpose
 
     get_database().engine.dispose(close=False)
+    init_error_monitoring(get_settings(), component="worker")
 
 
 celery_app = create_celery_app(get_settings())

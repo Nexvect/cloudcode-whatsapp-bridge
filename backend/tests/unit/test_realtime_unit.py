@@ -121,3 +121,12 @@ def test_who_is_told_about_a_hint() -> None:
     assert manager.may_see_hint(someone_elses)
     assert admin.may_see_hint(elsewhere)
     assert not member.may_see_hint({"team_ids": ["not-a-uuid"], "team_wide": True})
+
+
+def test_personal_hints_reach_only_their_person() -> None:
+    team = uuid4()
+    member = _scope(member_team_ids=frozenset({team}))
+    admin = _scope(sees_all=True)
+    personal = {"personal": True, "team_ids": [], "user_ids": [str(member.user_id)]}
+    assert member.may_see_hint(personal)
+    assert not admin.may_see_hint(personal)  # an admin sees every conversation, not every bell

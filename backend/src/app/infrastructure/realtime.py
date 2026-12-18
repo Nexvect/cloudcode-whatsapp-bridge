@@ -62,6 +62,7 @@ class Hint:
     team_ids: frozenset[UUID] = field(default_factory=frozenset)
     user_ids: frozenset[UUID] = field(default_factory=frozenset)
     team_wide: bool = False  # every member of ``team_ids`` may be told, not only managers
+    personal: bool = False  # only the people in ``user_ids`` may be told (e.g. notifications)
 
     def to_wire(self) -> str:
         return json.dumps(
@@ -73,6 +74,7 @@ class Hint:
                 "team_ids": sorted(str(team) for team in self.team_ids),
                 "user_ids": sorted(str(user) for user in self.user_ids),
                 "team_wide": self.team_wide,
+                "personal": self.personal,
             },
             separators=(",", ":"),
         )

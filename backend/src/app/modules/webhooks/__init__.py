@@ -2,5 +2,19 @@
 
 from app.modules.webhooks.events import WEBHOOK_RECEIVED
 from app.modules.webhooks.models import WebhookEvent, WebhookProcessingState
+from app.modules.webhooks.operations import (
+    WebhookBacklog,
+    list_review_events,
+    reprocess_event,
+    webhook_backlog,
+)
 
-__all__ = ["WEBHOOK_RECEIVED", "WebhookEvent", "WebhookProcessingState"]
+__all__ = [
+    "WEBHOOK_RECEIVED",
+    "WebhookBacklog",
+    "WebhookEvent",
+    "WebhookProcessingState",
+    "list_review_events",
+    "reprocess_event",
+    "webhook_backlog",
+]

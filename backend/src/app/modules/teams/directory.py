@@ -109,3 +109,24 @@ def active_team_ids(session: Session, organization_id: UUID, ids: Iterable[UUID]
             )
         )
     )
+
+
+def team_member_ids(session: Session, organization_id: UUID, team_ids: Iterable[UUID]) -> set[UUID]:
+    """Everyone in these active teams (members and managers). Needs the tenant bound (RLS)."""
+    wanted = list(set(team_ids))
+    if not wanted:
+        return set()
+    rows = session.scalars(
+        select(TeamMembership.user_id)
+        .join(
+            Team,
+            (Team.id == TeamMembership.team_id)
+            & (Team.organization_id == TeamMembership.organization_id),
+        )
+        .where(
+            TeamMembership.organization_id == organization_id,
+            TeamMembership.team_id.in_(wanted),
+            Team.status == TeamStatus.ACTIVE,
+        )
+    )
+    return set(rows)

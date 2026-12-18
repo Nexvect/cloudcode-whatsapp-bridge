@@ -163,4 +163,14 @@ class TestPermissions:
 
     def test_platform_support_is_read_only(self) -> None:
         granted = platform_permissions_for(frozenset({PlatformRole.ADMIN_SUPPORT}))
-        assert granted == frozenset({PlatformPermission.ORGANIZATIONS_READ})
+        # Phase 9: support can look (health, audit, time-boxed read-only access), never change.
+        assert granted == frozenset(
+            {
+                PlatformPermission.ORGANIZATIONS_READ,
+                PlatformPermission.OPERATIONS_READ,
+                PlatformPermission.AUDIT_READ,
+                PlatformPermission.SUPPORT_ACCESS,
+            }
+        )
+        assert PlatformPermission.OPERATIONS_MANAGE not in granted
+        assert PlatformPermission.OUTBOUND_PAUSE not in granted

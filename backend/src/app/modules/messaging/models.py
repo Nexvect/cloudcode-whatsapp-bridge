@@ -137,6 +137,7 @@ class Conversation(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Base):
         Index(
             "ix_conversations_org_assignee_status", "organization_id", "assignee_user_id", "status"
         ),
+        Index("ix_conversations_org_created", "organization_id", "created_at"),  # reports
     )
 
     phone_number_id: Mapped[UUID] = mapped_column(index=True)
@@ -179,6 +180,10 @@ class ConversationEvent(UUIDPrimaryKeyMixin, TenantMixin, Base):
             ondelete="RESTRICT",
         ),
         Index("ix_conversation_events_conversation", "conversation_id", "id"),
+        # Used by reports to count reopens and resolutions in a period.
+        Index(
+            "ix_conversation_events_org_type_created", "organization_id", "event_type", "created_at"
+        ),
     )
 
     conversation_id: Mapped[UUID]
@@ -237,6 +242,9 @@ class Message(UUIDPrimaryKeyMixin, TimestampMixin, TenantMixin, Base):
             postgresql_where=text("correlation_key IS NOT NULL"),
         ),
         Index("ix_messages_conversation_occurred", "conversation_id", "occurred_at"),
+        Index("ix_messages_org_occurred", "organization_id", "occurred_at"),  # reports
+        # platform metrics: "outbound outcomes in the last 15 minutes" (tiny, append-friendly)
+        Index("ix_messages_created_brin", "created_at", postgresql_using="brin"),
         # The sweeper's query: due outbound work.
         Index(
             "ix_messages_due",

@@ -2,7 +2,7 @@
 
 /**
  * Platform admins: list organizations, create one, invite its first Client Admin.
- * The full platform console (health, kill switches) is Phase 9.
+ * Health, kill switches and support access are on the Operations page.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";

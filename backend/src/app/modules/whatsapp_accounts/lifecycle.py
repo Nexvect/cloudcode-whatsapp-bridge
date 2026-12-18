@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 
 from app.core.time import utcnow
 from app.infrastructure.audit import AuditActor, record_audit
+from app.infrastructure.outbox import add_event
+from app.modules.whatsapp_accounts.events import CONNECTION_NEEDS_ATTENTION
 from app.modules.whatsapp_accounts.models import ConnectionState, MetaConnection
 from app.modules.whatsapp_accounts.state_machine import check_transition
 
@@ -52,3 +54,16 @@ def move_to(
             **({"error_code": error_code} if error_code else {}),
         },
     )
+    if target in {ConnectionState.ACTION_REQUIRED, ConnectionState.FAILED} and previous != target:
+        add_event(
+            session,
+            event_type=CONNECTION_NEEDS_ATTENTION,
+            aggregate_type="meta_connection",
+            aggregate_id=connection.id,
+            organization_id=connection.organization_id,
+            payload={
+                "connection_id": str(connection.id),
+                "state": target.value,
+                "error_code": error_code,
+            },
+        )
