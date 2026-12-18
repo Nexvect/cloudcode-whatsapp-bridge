@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { auditQuery } from "@/features/platform/api";
 import { PlatformOperations } from "@/features/platform/operations";
 import { SupportAccessSettings } from "@/features/settings/support-access";
+import { ConfirmProvider } from "@/components/ui/confirm";
 
 const auth = vi.hoisted(() => ({
   platform: ["platform.operations.read"] as string[],
@@ -96,7 +97,11 @@ function stubFetch() {
 
 function wrap(children: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}>{children}</QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={client}>
+      <ConfirmProvider>{children}</ConfirmProvider>
+    </QueryClientProvider>,
+  );
 }
 
 const called = (fetchMock: ReturnType<typeof vi.fn>, method: string, path: string) =>
@@ -190,6 +195,11 @@ describe("support access settings", () => {
     const fetchMock = stubFetch();
     wrap(<SupportAccessSettings />);
     fireEvent.click(await screen.findByRole("button", { name: "End access" }));
+    // It asks first, and nothing is sent until the admin confirms.
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("End support access now?");
+    expect(called(fetchMock, "POST", "/support-access/g1/end")).toBe(false);
+    fireEvent.click(within(dialog).getByRole("button", { name: "End access" }));
     await waitFor(() => expect(called(fetchMock, "POST", "/support-access/g1/end")).toBe(true));
   });
 });

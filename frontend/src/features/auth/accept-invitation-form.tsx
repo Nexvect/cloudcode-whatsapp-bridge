@@ -18,6 +18,7 @@ import { ApiError } from "@/lib/api/client";
 import { minLength, required } from "@/lib/forms/rules";
 import { useFormValidation } from "@/lib/forms/use-form-validation";
 import { AuthHeading } from "@/features/auth/auth-heading";
+import { JoinPoints } from "@/features/auth/auth-points";
 
 export function AcceptInvitationForm() {
   const token = useHashToken();
@@ -105,6 +106,7 @@ export function AcceptInvitationForm() {
           {needsAccount ? "Create account and join" : "Accept invitation"}
         </Button>
       </form>
+      <JoinPoints />
     </>
   );
 }

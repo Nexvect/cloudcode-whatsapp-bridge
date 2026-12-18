@@ -1,4 +1,10 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { apiFetch, type Schemas } from "@/lib/api/client";
 import { useOptimisticMutation } from "@/lib/query/optimistic";
@@ -34,12 +40,15 @@ export function useRules(organizationId: string) {
   });
 }
 
-export function useRule(organizationId: string, ruleId: string | null) {
-  return useQuery({
-    queryKey: automationKeys.rule(organizationId, ruleId ?? ""),
+/** One rule. Shared by the editor and by links that prefetch it. */
+export const ruleQuery = (organizationId: string, ruleId: string) =>
+  queryOptions({
+    queryKey: automationKeys.rule(organizationId, ruleId),
     queryFn: () => apiFetch<Rule>(`${base(organizationId)}/rules/${ruleId}`),
-    enabled: Boolean(ruleId),
   });
+
+export function useRule(organizationId: string, ruleId: string | null) {
+  return useQuery({ ...ruleQuery(organizationId, ruleId ?? ""), enabled: Boolean(ruleId) });
 }
 
 export function useRuleMutations(organizationId: string) {

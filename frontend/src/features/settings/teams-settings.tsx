@@ -25,12 +25,13 @@ import { Button, ErrorSummary, FormError, SelectField, TextField } from "@/compo
 import { Loading, PageHeader } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
 import {
+  type Team,
   useMembers,
+  useRenameTeam,
   useTeamMemberMutations,
   useTeamMembers,
   useTeamMutations,
   useTeams,
-  type Team,
 } from "@/features/settings/api";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useAuth } from "@/lib/auth/auth-provider";
@@ -50,6 +51,7 @@ function Teams({ organizationId }: { organizationId: string }) {
   const { can } = useAuth();
   const teams = useTeams(organizationId);
   const mutations = useTeamMutations(organizationId);
+  const rename = useRenameTeam(organizationId);
   const confirm = useConfirm();
   const [openTeamId, setOpenTeamId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -74,7 +76,9 @@ function Teams({ organizationId }: { organizationId: string }) {
       setRenaming(null);
       return;
     }
-    mutations.update.mutate({ teamId: renaming.id, name }, { onSuccess: () => setRenaming(null) });
+    // The list shows the new name at once; a refusal puts the old one back with a toast.
+    rename.mutate({ teamId: renaming.id, name });
+    setRenaming(null);
   }
 
   return (
@@ -213,8 +217,8 @@ function Teams({ organizationId }: { organizationId: string }) {
               fieldLabel="New team name"
               submitLabel="Save name"
               initial={renaming?.name}
-              busy={mutations.update.isPending}
-              error={mutations.update.error}
+              busy={false}
+              error={null}
               onSave={onRename}
             />
           </Dialog>

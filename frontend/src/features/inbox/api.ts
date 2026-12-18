@@ -6,6 +6,7 @@
  */
 import {
   keepPreviousData,
+  queryOptions,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -104,10 +105,16 @@ export function useConversations(organizationId: string, filters: InboxFilters) 
   });
 }
 
-export function useConversation(organizationId: string, conversationId: string) {
-  return useQuery({
+/** One conversation. Shared by the inbox and by links that prefetch it. */
+export const conversationQuery = (organizationId: string, conversationId: string) =>
+  queryOptions({
     queryKey: inboxKeys.conversation(organizationId, conversationId),
     queryFn: () => apiFetch<Conversation>(conversationPath(organizationId, conversationId)),
+  });
+
+export function useConversation(organizationId: string, conversationId: string) {
+  return useQuery({
+    ...conversationQuery(organizationId, conversationId),
     refetchInterval: FALLBACK_POLL_MS,
   });
 }

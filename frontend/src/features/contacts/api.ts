@@ -1,4 +1,10 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { apiFetch, type Schemas } from "@/lib/api/client";
 import { useOptimisticMutation } from "@/lib/query/optimistic";
@@ -64,11 +70,15 @@ export function useContacts(organizationId: string, filters: ContactFilters, aft
   });
 }
 
-export function useContact(organizationId: string, contactId: string) {
-  return useQuery({
+/** One contact. Shared by the detail page and by links that prefetch it. */
+export const contactQuery = (organizationId: string, contactId: string) =>
+  queryOptions({
     queryKey: contactKeys.one(organizationId, contactId),
     queryFn: () => apiFetch<Contact>(`${base(organizationId)}/contacts/${contactId}`),
   });
+
+export function useContact(organizationId: string, contactId: string) {
+  return useQuery(contactQuery(organizationId, contactId));
 }
 
 export function useDuplicates(organizationId: string) {
@@ -148,11 +158,6 @@ export function useContactMutations(organizationId: string) {
         apiFetch<Contact>(`${url}/contacts`, { method: "POST", json: body }),
       onSettled: refresh,
     }),
-    update: useMutation({
-      mutationFn: ({ contactId, ...body }: Schemas["ContactUpdate"] & { contactId: string }) =>
-        apiFetch<Contact>(contactUrl(contactId), { method: "PATCH", json: body }),
-      onSettled: refresh,
-    }),
     merge: useMutation({
       mutationFn: ({ keepId, mergeId }: { keepId: string; mergeId: string }) =>
         apiFetch<Schemas["MergeResult"]>(`${contactUrl(keepId)}/merge`, {
@@ -166,29 +171,9 @@ export function useContactMutations(organizationId: string) {
         apiFetch<Contact>(`${contactUrl(contactId)}/phones`, { method: "POST", json: body }),
       onSettled: refresh,
     }),
-    updatePhone: useMutation({
-      mutationFn: ({
-        contactId,
-        phoneId,
-        ...body
-      }: Schemas["PhoneUpdate"] & { contactId: string; phoneId: string }) =>
-        apiFetch<Contact>(`${contactUrl(contactId)}/phones/${phoneId}`, {
-          method: "PATCH",
-          json: body,
-        }),
-      onSettled: refresh,
-    }),
     removePhone: useMutation({
       mutationFn: ({ contactId, phoneId }: { contactId: string; phoneId: string }) =>
         apiFetch<void>(`${contactUrl(contactId)}/phones/${phoneId}`, { method: "DELETE" }),
-      onSettled: refresh,
-    }),
-    setTags: useMutation({
-      mutationFn: ({ contactId, tagIds }: { contactId: string; tagIds: string[] }) =>
-        apiFetch<Contact>(`${contactUrl(contactId)}/tags`, {
-          method: "PUT",
-          json: { tag_ids: tagIds },
-        }),
       onSettled: refresh,
     }),
     setCustomFields: useMutation({
@@ -218,14 +203,6 @@ export function useContactMutations(organizationId: string) {
     createField: useMutation({
       mutationFn: (body: Schemas["CustomFieldCreate"]) =>
         apiFetch<CustomField>(`${url}/contact-fields`, { method: "POST", json: body }),
-      onSettled: refresh,
-    }),
-    archiveField: useMutation({
-      mutationFn: ({ fieldId, archived }: { fieldId: string; archived: boolean }) =>
-        apiFetch<CustomField>(`${url}/contact-fields/${fieldId}`, {
-          method: "PATCH",
-          json: { archived },
-        }),
       onSettled: refresh,
     }),
   };
@@ -344,6 +321,158 @@ export function useExportMutations(organizationId: string) {
     downloadUrl: useMutation({
       mutationFn: (exportId: string) =>
         apiFetch<Schemas["DownloadLink"]>(`${url}/${exportId}/download-url`),
+    }),
+  };
+}
+
+/**
+ * Archives or restores a custom field at once in the list (pattern B), with an error toast and
+ * the old state back if the server says no.
+ */
+export function useArchiveField(organizationId: string) {
+  return useOptimisticMutation({
+    mutationKey: [organizationId, "contacts", "fields", "archive"],
+    errorTitle: "Couldn't change the field",
+    mutationFn: ({ fieldId, archived }: { fieldId: string; archived: boolean }) =>
+      apiFetch<CustomField>(`${base(organizationId)}/contact-fields/${fieldId}`, {
+        method: "PATCH",
+        json: { archived },
+      }),
+    changes: ({ fieldId, archived }) => [
+      {
+        queryKey: contactKeys.fields(organizationId),
+        update: (data) =>
+          Array.isArray(data)
+            ? (data as CustomField[]).map((field) =>
+                field.id === fieldId
+                  ? { ...field, archived_at: archived ? new Date().toISOString() : null }
+                  : field,
+              )
+            : data,
+      },
+    ],
+  });
+}
+
+/** A contact (detail) with a change applied, or the data untouched when it isn't one. */
+function patchOne(data: unknown, change: (contact: Contact) => Contact): unknown {
+  return data ? change(data as Contact) : data;
+}
+
+/** A list page with one contact's summary changed. */
+function patchInPages(
+  data: unknown,
+  contactId: string,
+  change: (contact: ContactSummary) => ContactSummary,
+): unknown {
+  if (!data) return data;
+  const page = data as Page<ContactSummary>;
+  return {
+    ...page,
+    items: page.items.map((contact) => (contact.id === contactId ? change(contact) : contact)),
+  };
+}
+
+/** The contact with one phone number's settings changed, as the server would answer. */
+export function applyPhoneChange(
+  contact: Contact,
+  phoneId: string,
+  change: Schemas["PhoneUpdate"],
+  now = new Date().toISOString(),
+): Contact {
+  const phones = contact.phones.map((phone) => {
+    if (phone.id !== phoneId) {
+      return change.is_primary ? { ...phone, is_primary: false } : phone;
+    }
+    const next = { ...phone };
+    if (change.is_primary) next.is_primary = true;
+    if (change.label !== undefined) next.label = change.label;
+    if (change.opt_in_status) {
+      next.opt_in_status = change.opt_in_status;
+      next.opt_in_changed_at = now;
+    }
+    if (change.suppressed !== undefined && change.suppressed !== null) {
+      next.suppressed_at = change.suppressed ? now : null;
+      next.suppression_reason = change.suppressed ? (change.suppression_reason ?? null) : null;
+    }
+    return next;
+  });
+  const primary = phones.find((phone) => phone.is_primary);
+  return { ...contact, phones, primary_phone: primary?.e164 ?? contact.primary_phone };
+}
+
+type PhoneChange = Schemas["PhoneUpdate"] & { contactId: string; phoneId: string };
+type TagsChange = { contactId: string; tags: Tag[] };
+type DetailsChange = Schemas["ContactUpdate"] & { contactId: string };
+
+/**
+ * Contact changes that are easy to put back, so the page shows them at once and rolls back with
+ * an error toast if the server says no (pattern B). Merging, adding and removing numbers stay
+ * in `useContactMutations`, because they can't be cleanly undone.
+ */
+export function useContactQuickActions(organizationId: string) {
+  const url = base(organizationId);
+  const one = (contactId: string) => contactKeys.one(organizationId, contactId);
+  const lists = [organizationId, "contacts", "list"] as const;
+  // Quick changes run one after another, so fast clicks reach the server in the order made.
+  const scope = `${organizationId}-contact-quick`;
+  const refresh = (contactId: string) => [one(contactId), lists];
+
+  return {
+    setTags: useOptimisticMutation({
+      mutationKey: [organizationId, "contacts", "tags"],
+      scope,
+      errorTitle: "Couldn't change the tags",
+      mutationFn: ({ contactId, tags }: TagsChange) =>
+        apiFetch<Contact>(`${url}/contacts/${contactId}/tags`, {
+          method: "PUT",
+          json: { tag_ids: tags.map((tag) => tag.id) },
+        }),
+      changes: ({ contactId, tags }) => [
+        { queryKey: one(contactId), update: (data) => patchOne(data, (c) => ({ ...c, tags })) },
+        {
+          queryKey: lists,
+          update: (data) => patchInPages(data, contactId, (c) => ({ ...c, tags })),
+        },
+      ],
+      invalidate: ({ contactId }) => refresh(contactId),
+    }),
+    updateDetails: useOptimisticMutation({
+      mutationKey: [organizationId, "contacts", "details"],
+      scope,
+      errorTitle: "Couldn't save the contact",
+      mutationFn: ({ contactId, ...body }: DetailsChange) =>
+        apiFetch<Contact>(`${url}/contacts/${contactId}`, { method: "PATCH", json: body }),
+      changes: ({ contactId, ...body }) => {
+        const change = <T extends ContactSummary | Contact>(contact: T): T => ({
+          ...contact,
+          ...(body.display_name !== undefined ? { display_name: body.display_name } : {}),
+          ...(body.email !== undefined ? { email: body.email } : {}),
+          ...(body.status ? { status: body.status } : {}),
+        });
+        return [
+          { queryKey: one(contactId), update: (data) => patchOne(data, change) },
+          { queryKey: lists, update: (data) => patchInPages(data, contactId, change) },
+        ];
+      },
+      invalidate: ({ contactId }) => refresh(contactId),
+    }),
+    updatePhone: useOptimisticMutation({
+      mutationKey: [organizationId, "contacts", "phone"],
+      scope,
+      errorTitle: "Couldn't change the number",
+      mutationFn: ({ contactId, phoneId, ...body }: PhoneChange) =>
+        apiFetch<Contact>(`${url}/contacts/${contactId}/phones/${phoneId}`, {
+          method: "PATCH",
+          json: body,
+        }),
+      changes: ({ contactId, phoneId, ...body }) => [
+        {
+          queryKey: one(contactId),
+          update: (data) => patchOne(data, (c) => applyPhoneChange(c, phoneId, body)),
+        },
+      ],
+      invalidate: ({ contactId }) => refresh(contactId),
     }),
   };
 }
