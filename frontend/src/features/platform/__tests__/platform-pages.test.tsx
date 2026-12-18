@@ -45,9 +45,27 @@ const deadEvent = {
   request_id: null,
 };
 
+const organization = {
+  id: "org1",
+  name: "Acme",
+  slug: "acme",
+  status: "active",
+  sending_paused: false,
+  connections_by_state: { active: 1 },
+  numbers: 0,
+  numbers_paused: 0,
+  numbers_low_quality: 0,
+};
+
 function stubFetch() {
   const fetchMock = vi.fn((url: string, init?: RequestInit) => {
     if (url.endsWith("/overview")) return Promise.resolve(json(200, overview));
+    if (url.includes("/operations/organizations/org1/status") && init?.method === "PUT")
+      return Promise.resolve(json(200, { ...organization, status: "suspended" }));
+    if (url.includes("/operations/organizations/org1/phone-numbers"))
+      return Promise.resolve(json(200, []));
+    if (url.includes("/operations/organizations"))
+      return Promise.resolve(json(200, { items: [organization], next_cursor: null }));
     if (url.includes("/outbox-events/e1/replay") && init?.method === "POST")
       return Promise.resolve(json(200, { ...deadEvent, status: "pending" }));
     if (url.includes("/outbox-events"))
@@ -117,6 +135,38 @@ describe("platform operations page", () => {
     wrap(<PlatformOperations />);
     fireEvent.click(await screen.findByRole("button", { name: "Replay" }));
     await waitFor(() => expect(called(fetchMock, "POST", "/outbox-events/e1/replay")).toBe(true));
+  });
+
+  it("lets operators suspend an organization with a reason", async () => {
+    auth.platform = ["platform.operations.read", "platform.operations.manage"];
+    const fetchMock = stubFetch();
+    wrap(<PlatformOperations />);
+    fireEvent.click(await screen.findByRole("button", { name: "Numbers" }));
+    const change = await screen.findByRole("button", { name: "Change status" });
+    expect((change as HTMLButtonElement).disabled).toBe(true); // same status, no reason
+    fireEvent.change(screen.getByLabelText("Organization status"), {
+      target: { value: "suspended" },
+    });
+    fireEvent.change(screen.getByLabelText("Reason (kept in the audit log)"), {
+      target: { value: "contract ended" },
+    });
+    fireEvent.click(change);
+    await waitFor(() =>
+      expect(called(fetchMock, "PUT", "/operations/organizations/org1/status")).toBe(true),
+    );
+    const put = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/org1/status"));
+    expect(JSON.parse(String((put?.[1] as RequestInit).body))).toEqual({
+      status: "suspended",
+      reason: "contract ended",
+    });
+  });
+
+  it("shows no status control to read-only staff", async () => {
+    stubFetch();
+    wrap(<PlatformOperations />);
+    fireEvent.click(await screen.findByRole("button", { name: "Numbers" }));
+    expect(await screen.findByText("No numbers.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Change status" })).toBeNull();
   });
 });
 

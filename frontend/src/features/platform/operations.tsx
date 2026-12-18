@@ -18,6 +18,7 @@ import {
   useReviewWebhooks,
   useSupportGrantMutations,
   type OrganizationHealth,
+  type OrganizationStatus,
 } from "@/features/platform/api";
 import { formatDuration } from "@/features/reports/api";
 import { describeCounts } from "@/features/reports/reports";
@@ -36,7 +37,7 @@ export function PlatformOperations() {
     <>
       <PageHeader title="Operations" />
       <OverviewCards />
-      <Organizations canPause={canPause} />
+      <Organizations canPause={canPause} canManage={canManage} />
       <DeadEvents canManage={canManage} />
       <Webhooks canManage={canManage} />
       {canSupport ? <SupportAccess /> : null}
@@ -84,7 +85,7 @@ function OverviewCards() {
   );
 }
 
-function Organizations({ canPause }: { canPause: boolean }) {
+function Organizations({ canPause, canManage }: { canPause: boolean; canManage: boolean }) {
   const health = useOrganizationHealth();
   const [open, setOpen] = useState<string | null>(null);
   return (
@@ -113,6 +114,7 @@ function Organizations({ canPause }: { canPause: boolean }) {
                 expanded={open === organization.id}
                 onToggle={() => setOpen(open === organization.id ? null : organization.id)}
                 canPause={canPause}
+                canManage={canManage}
               />
             ))}
           </tbody>
@@ -127,11 +129,13 @@ function OrganizationRow({
   expanded,
   onToggle,
   canPause,
+  canManage,
 }: {
   organization: OrganizationHealth;
   expanded: boolean;
   onToggle: () => void;
   canPause: boolean;
+  canManage: boolean;
 }) {
   return (
     <>
@@ -160,11 +164,71 @@ function OrganizationRow({
       {expanded ? (
         <tr className="border-b">
           <td colSpan={5} className="bg-gray-50 p-3">
+            {canManage ? <OrganizationStatusControl organization={organization} /> : null}
             <Numbers organizationId={organization.id} canPause={canPause} />
           </td>
         </tr>
       ) : null}
     </>
+  );
+}
+
+const STATUS_ACTIONS: { status: OrganizationStatus; label: string; hint: string }[] = [
+  { status: "active", label: "Active", hint: "Members can sign in and messages are sent." },
+  {
+    status: "suspended",
+    label: "Suspended",
+    hint: "Members are locked out, bulk runs pause and waiting messages are not sent. Data is kept.",
+  },
+  {
+    status: "archived",
+    label: "Archived",
+    hint: "As suspended, for an organization that has left. Data is kept.",
+  },
+];
+
+function OrganizationStatusControl({ organization }: { organization: OrganizationHealth }) {
+  const { setOrganizationStatus } = useOperationsMutations();
+  const [status, setStatus] = useState<OrganizationStatus>(organization.status);
+  const [reason, setReason] = useState("");
+  const chosen = STATUS_ACTIONS.find((action) => action.status === status);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    setOrganizationStatus.mutate(
+      { organizationId: organization.id, status, reason },
+      { onSuccess: () => setReason("") },
+    );
+  };
+  return (
+    <form onSubmit={submit} className="mb-4 flex flex-wrap items-end gap-3 text-sm">
+      <SelectField
+        label="Organization status"
+        value={status}
+        onChange={(event) => setStatus(event.target.value as OrganizationStatus)}
+      >
+        {STATUS_ACTIONS.map((action) => (
+          <option key={action.status} value={action.status}>
+            {action.label}
+          </option>
+        ))}
+      </SelectField>
+      <TextField
+        label="Reason (kept in the audit log)"
+        value={reason}
+        onChange={(event) => setReason(event.target.value)}
+        className="max-w-md"
+      />
+      <Button
+        type="submit"
+        variant={status === "active" ? "secondary" : "danger"}
+        busy={setOrganizationStatus.isPending}
+        disabled={status === organization.status || reason.trim().length < 3}
+      >
+        Change status
+      </Button>
+      {chosen ? <p className="w-full text-gray-600">{chosen.hint}</p> : null}
+      <FormError error={setOrganizationStatus.error} />
+    </form>
   );
 }
 

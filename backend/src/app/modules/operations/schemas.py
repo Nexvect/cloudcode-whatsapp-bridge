@@ -61,6 +61,11 @@ class NumberPauseSet(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
 
 
+class OrganizationStatusSet(BaseModel):
+    status: OrganizationStatus
+    reason: str = Field(min_length=3, max_length=500)
+
+
 class OutboxEventRead(_FromAttributes):
     """Metadata only: payloads can hold encrypted tokens and are never listed."""
 

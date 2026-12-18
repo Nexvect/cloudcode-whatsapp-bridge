@@ -4867,6 +4867,25 @@
         "title": "OrganizationStatus",
         "type": "string"
       },
+      "OrganizationStatusSet": {
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrganizationStatus"
+          }
+        },
+        "required": [
+          "status",
+          "reason"
+        ],
+        "title": "OrganizationStatusSet",
+        "type": "object"
+      },
       "OrganizationUpdate": {
         "additionalProperties": false,
         "description": "Fields a Client Admin may change. Status changes are platform operations (Phase 9).",
@@ -17888,6 +17907,64 @@
           }
         ],
         "summary": "Kill switch: stop all sending from one number",
+        "tags": [
+          "platform-operations"
+        ]
+      }
+    },
+    "/api/v1/platform/operations/organizations/{organization_id}/status": {
+      "put": {
+        "operationId": "set_organization_status_api_v1_platform_operations_organizations__organization_id__status_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationStatusSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Suspend, archive or reactivate an organization",
         "tags": [
           "platform-operations"
         ]

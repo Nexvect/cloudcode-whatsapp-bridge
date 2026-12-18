@@ -1,4 +1,5 @@
-"""Operator views of the outbox: what is waiting, what died, and putting a dead event back."""
+"""Operator views of the outbox: what is waiting, what died, putting a dead event back, and
+re-encrypting secrets inside payloads after a key change."""
 
 from __future__ import annotations
 
@@ -6,10 +7,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import Text, cast, func, select
 from sqlalchemy.orm import Session
 
 from app.core.time import utcnow
+from app.infrastructure.crypto import SecretBox
 from app.infrastructure.outbox.models import OutboxEvent, OutboxStatus
 
 
@@ -74,3 +76,26 @@ def requeue_dead_event(session: Session, event_id: UUID) -> OutboxEvent | None:
     event.attempts = 0
     event.next_attempt_at = utcnow()
     return event
+
+
+def rotate_payload_secrets(session: Session, box: SecretBox) -> int:
+    """Re-encrypt ``*_ciphertext`` values inside event payloads (e.g. emailed tokens)."""
+    done = 0
+    rows = session.scalars(
+        select(OutboxEvent)
+        .where(cast(OutboxEvent.payload, Text).contains("_ciphertext"))
+        .order_by(OutboxEvent.id)
+        .with_for_update()
+    ).all()
+    for event in rows:
+        payload = dict(event.payload)
+        changed = False
+        for key, value in payload.items():
+            if key.endswith("_ciphertext") and isinstance(value, str) and value:
+                payload[key] = box.rotate(value)
+                done += 1
+                changed = True
+        if changed:
+            event.payload = payload
+    session.flush()
+    return done

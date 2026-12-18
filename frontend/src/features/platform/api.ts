@@ -9,6 +9,7 @@ export type OutboxEvent = Schemas["OutboxEventRead"];
 export type WebhookEvent = Schemas["WebhookEventRead"];
 export type SupportGrant = Schemas["SupportGrantRead"];
 export type AuditEvent = Schemas["AuditEventRead"];
+export type OrganizationStatus = Schemas["OrganizationStatusSet"]["status"];
 
 type Page<T> = { items: T[]; next_cursor?: string | null };
 
@@ -82,6 +83,17 @@ export function useOperationsMutations() {
         apiFetch<PhoneNumberHealth>(
           `${OPS}/organizations/${args.organizationId}/phone-numbers/${args.numberId}/pause`,
           { method: "PUT", json: { reason: args.reason } },
+        ),
+      onSuccess: refresh,
+    }),
+    setOrganizationStatus: useMutation({
+      mutationFn: (args: { organizationId: string; status: OrganizationStatus; reason: string }) =>
+        apiFetch<Schemas["OrganizationRead"]>(
+          `${OPS}/organizations/${args.organizationId}/status`,
+          {
+            method: "PUT",
+            json: { status: args.status, reason: args.reason },
+          },
         ),
       onSuccess: refresh,
     }),
