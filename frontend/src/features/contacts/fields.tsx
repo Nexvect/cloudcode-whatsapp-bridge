@@ -7,16 +7,18 @@ import { Button, ErrorSummary, FormError, SelectField, TextField } from "@/compo
 import { Loading, PageHeader } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
 import {
+  type CustomField,
+  useArchiveField,
   useContactMutations,
   useCustomFields,
   useTags,
-  type CustomField,
 } from "@/features/contacts/api";
 import { ContactsNav, EmptyState, TagChip } from "@/features/contacts/shared";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { maxLength, pattern, required } from "@/lib/forms/rules";
 import { useFormValidation } from "@/lib/forms/use-form-validation";
+import { notifySuccess } from "@/components/ui/toaster";
 
 export function TagsAndFields() {
   return (
@@ -142,7 +144,18 @@ const TYPE_LABELS: Record<CustomField["field_type"], string> = {
 
 function FieldList({ organizationId, canManage }: { organizationId: string; canManage: boolean }) {
   const fields = useCustomFields(organizationId);
-  const { createField, archiveField } = useContactMutations(organizationId);
+  const { createField } = useContactMutations(organizationId);
+  const archiveField = useArchiveField(organizationId);
+  const setArchived = (field: CustomField, archived: boolean, withUndo: boolean) =>
+    archiveField.mutate(
+      { fieldId: field.id, archived },
+      {
+        onSuccess: () =>
+          notifySuccess(archived ? `Archived ${field.label}` : `Restored ${field.label}`, {
+            undo: withUndo ? () => setArchived(field, !archived, false) : undefined,
+          }),
+      },
+    );
   const [label, setLabel] = useState("");
   const [key, setKey] = useState("");
   // The key follows the label until someone types their own.
@@ -205,9 +218,7 @@ function FieldList({ organizationId, canManage }: { organizationId: string; canM
               {canManage ? (
                 <Button
                   variant="secondary"
-                  onClick={() =>
-                    archiveField.mutate({ fieldId: field.id, archived: !field.archived_at })
-                  }
+                  onClick={() => setArchived(field, !field.archived_at, true)}
                 >
                   {field.archived_at ? "Restore" : "Archive"}
                 </Button>
@@ -255,7 +266,6 @@ function FieldList({ organizationId, canManage }: { organizationId: string; canM
           <FormError error={v.otherError} />
         </form>
       ) : null}
-      <FormError error={archiveField.error} />
     </section>
   );
 }

@@ -9,13 +9,14 @@ import { Loading, PageHeader } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
 import { Badge } from "@/features/automation/shared";
 import {
+  type Run,
+  runQuery,
   UNFINISHED,
   useRecipients,
   useRun,
   useRunControls,
   useRunEvents,
   useRuns,
-  type Run,
 } from "@/features/bulk/api";
 import {
   exclusionLabel,
@@ -27,6 +28,7 @@ import {
 import { BulkNav, formatTime, ProgressBar } from "@/features/bulk/shared";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { usePrefetch } from "@/lib/query/prefetch";
 
 const runLink = (id: string) => `/bulk-messaging/run/?id=${encodeURIComponent(id)}`;
 
@@ -42,6 +44,7 @@ function History({ organizationId }: { organizationId: string }) {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const after = cursors[cursors.length - 1] ?? null;
   const runs = useRuns(organizationId, "", after);
+  const prefetch = usePrefetch();
   return (
     <div className="max-w-5xl space-y-6">
       <PageHeader title="Bulk messaging" />
@@ -67,7 +70,11 @@ function History({ organizationId }: { organizationId: string }) {
               <tr key={run.id} className="border-line-subtle border-t">
                 <td className="py-2">{run.job_name}</td>
                 <td>
-                  <Link className="underline" href={runLink(run.id)}>
+                  <Link
+                    className="underline"
+                    href={runLink(run.id)}
+                    {...prefetch(runQuery(organizationId, run.id))}
+                  >
                     #{run.number}
                   </Link>{" "}
                   <span className="text-fg-muted">(v{run.job_version})</span>

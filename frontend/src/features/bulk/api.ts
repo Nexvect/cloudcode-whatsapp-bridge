@@ -1,4 +1,10 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { apiFetch, type Schemas } from "@/lib/api/client";
 
@@ -49,12 +55,15 @@ export function useJobs(organizationId: string) {
   });
 }
 
-export function useJob(organizationId: string, jobId: string | null) {
-  return useQuery({
-    queryKey: bulkKeys.job(organizationId, jobId ?? ""),
+/** One job. Shared by the editor and by links that prefetch it. */
+export const jobQuery = (organizationId: string, jobId: string) =>
+  queryOptions({
+    queryKey: bulkKeys.job(organizationId, jobId),
     queryFn: () => apiFetch<Job>(`${base(organizationId)}/jobs/${jobId}`),
-    enabled: Boolean(jobId),
   });
+
+export function useJob(organizationId: string, jobId: string | null) {
+  return useQuery({ ...jobQuery(organizationId, jobId ?? ""), enabled: Boolean(jobId) });
 }
 
 export function useJobVersions(organizationId: string, jobId: string | null) {
@@ -76,10 +85,16 @@ export function useRuns(organizationId: string, jobId: string, after: string | n
   });
 }
 
-export function useRun(organizationId: string, runId: string) {
-  return useQuery({
+/** One run. Shared by the run page and by links that prefetch it. */
+export const runQuery = (organizationId: string, runId: string) =>
+  queryOptions({
     queryKey: bulkKeys.run(organizationId, runId),
     queryFn: () => apiFetch<Run>(`${base(organizationId)}/runs/${runId}`),
+  });
+
+export function useRun(organizationId: string, runId: string) {
+  return useQuery({
+    ...runQuery(organizationId, runId),
     enabled: Boolean(runId),
     refetchInterval: (query) =>
       query.state.data && UNFINISHED.includes(query.state.data.status) ? 3000 : false,

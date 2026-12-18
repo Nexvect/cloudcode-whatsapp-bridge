@@ -9,10 +9,19 @@ import { Button, FormError, Notice, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
 import { Badge } from "@/features/automation/shared";
-import { useJobMutations, useJobs, usePreview, type Job, type Preview } from "@/features/bulk/api";
+import {
+  type Job,
+  jobQuery,
+  type Preview,
+  runQuery,
+  useJobMutations,
+  useJobs,
+  usePreview,
+} from "@/features/bulk/api";
 import { exclusionLabel, RUN_STATUS_LABELS, runTone } from "@/features/bulk/job-form";
 import { BulkNav, formatTime, useSenders, useTemplateMap } from "@/features/bulk/shared";
 import { RequirePermission } from "@/features/settings/require-permission";
+import { usePrefetch } from "@/lib/query/prefetch";
 
 export function BulkJobs() {
   return (
@@ -33,6 +42,7 @@ function Jobs({ organizationId }: { organizationId: string }) {
   const templates = useTemplateMap(organizationId);
   const senders = useSenders(organizationId);
   const mutations = useJobMutations(organizationId);
+  const prefetch = usePrefetch();
   const confirm = useConfirm();
   const [notice, setNotice] = useState<string | null>(null);
   const [starting, setStarting] = useState<string | null>(null);
@@ -115,6 +125,7 @@ function Jobs({ organizationId }: { organizationId: string }) {
                       <Link
                         className="underline"
                         href={`/bulk-messaging/run/?id=${encodeURIComponent(run.id)}`}
+                        {...prefetch(runQuery(organizationId, run.id))}
                       >
                         #{run.number}
                       </Link>{" "}
@@ -137,6 +148,7 @@ function Jobs({ organizationId }: { organizationId: string }) {
                   )}
                   <Link
                     href={`/bulk-messaging/edit/?id=${encodeURIComponent(job.id)}`}
+                    {...prefetch(jobQuery(organizationId, job.id))}
                     className="border-line-strong rounded border px-3 py-2 text-sm font-medium"
                   >
                     Edit

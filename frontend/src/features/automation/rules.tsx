@@ -17,13 +17,14 @@ import { Button, FormError, SelectField, TextField } from "@/components/ui/form"
 import { Loading, PageHeader } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
 import {
+  type Rule,
+  ruleQuery,
+  type TestResult,
+  type Trigger,
   useRuleMutations,
   useRuleQuickActions,
   useRules,
   useRuleTest,
-  type Rule,
-  type TestResult,
-  type Trigger,
 } from "@/features/automation/api";
 import {
   describeAction,
@@ -36,6 +37,7 @@ import {
 import { AutomationNav, Checkbox, useNames } from "@/features/automation/shared";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { usePrefetch } from "@/lib/query/prefetch";
 
 export function AutomationRules() {
   return (
@@ -52,6 +54,7 @@ function Rules({ organizationId }: { organizationId: string }) {
   const names = useNames(organizationId);
   const { remove } = useRuleMutations(organizationId);
   const quick = useRuleQuickActions(organizationId);
+  const prefetch = usePrefetch();
   const confirm = useConfirm();
 
   const ordered = [...(rules.data ?? [])].sort((a, b) => a.priority - b.priority);
@@ -179,7 +182,14 @@ function Rules({ organizationId }: { organizationId: string }) {
                           </Button>
                         }
                       >
-                        <MenuLinkItem render={<Link href={`/automations/edit/?id=${rule.id}`} />}>
+                        <MenuLinkItem
+                          render={
+                            <Link
+                              href={`/automations/edit/?id=${rule.id}`}
+                              {...prefetch(ruleQuery(organizationId, rule.id))}
+                            />
+                          }
+                        >
                           <Pencil aria-hidden="true" />
                           Edit
                         </MenuLinkItem>

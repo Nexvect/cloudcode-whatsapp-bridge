@@ -34,6 +34,7 @@ import { useAuth } from "@/lib/auth/auth-provider";
 import { hasPlatformPermission } from "@/lib/auth/permissions";
 import { minLength, required } from "@/lib/forms/rules";
 import { useFormValidation } from "@/lib/forms/use-form-validation";
+import { useConfirm } from "@/components/ui/confirm";
 
 export function PlatformOperations() {
   const { me } = useAuth();
@@ -438,6 +439,7 @@ function Webhooks({ canManage }: { canManage: boolean }) {
 }
 
 function SupportAccess() {
+  const confirm = useConfirm();
   const health = useOrganizationHealth();
   const grants = useMySupportGrants();
   const { open, end } = useSupportGrantMutations();
@@ -538,8 +540,16 @@ function SupportAccess() {
                   <span>until {new Date(grant.expires_at).toLocaleTimeString()}</span>
                   <Button
                     variant="secondary"
-                    busy={end.isPending}
-                    onClick={() => end.mutate(grant)}
+                    busy={end.isPending && end.variables?.id === grant.id}
+                    onClick={async () => {
+                      const ok = await confirm({
+                        title: "End your support access now?",
+                        description: `You lose access to ${names.get(grant.organization_id) ?? "this organization"} straight away and need a new grant to look again.`,
+                        confirmLabel: "End access",
+                        tone: "danger",
+                      });
+                      if (ok) end.mutate(grant);
+                    }}
                   >
                     End now
                   </Button>

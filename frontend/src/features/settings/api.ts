@@ -125,6 +125,31 @@ export function useTeamMutations(organizationId: string) {
   };
 }
 
+/**
+ * Renames a team at once in the list (pattern B). If the server says no, the old name comes
+ * back with an error toast.
+ */
+export function useRenameTeam(organizationId: string) {
+  return useOptimisticMutation({
+    mutationKey: [organizationId, "teams", "rename"],
+    errorTitle: "Couldn't rename the team",
+    mutationFn: ({ teamId, name }: { teamId: string; name: string }) =>
+      apiFetch<Team>(`${org(organizationId)}/teams/${teamId}`, {
+        method: "PATCH",
+        json: { name },
+      }),
+    changes: ({ teamId, name }) => [
+      {
+        queryKey: keys.teams(organizationId),
+        update: (data) =>
+          Array.isArray(data)
+            ? (data as Team[]).map((team) => (team.id === teamId ? { ...team, name } : team))
+            : data,
+      },
+    ],
+  });
+}
+
 export function useTeamMembers(organizationId: string, teamId: string) {
   return useQuery({
     queryKey: keys.teamMembers(organizationId, teamId),

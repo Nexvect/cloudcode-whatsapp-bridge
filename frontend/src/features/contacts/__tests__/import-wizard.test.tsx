@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ImportWizard } from "@/features/contacts/import-wizard";
+import { ConfirmProvider } from "@/components/ui/confirm";
 
 vi.mock("@/lib/auth/auth-provider", () => ({
   useAuth: () => ({ organizationId: "org1", can: () => true }),
@@ -54,7 +55,9 @@ function renderWizard() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <ImportWizard />
+      <ConfirmProvider>
+        <ImportWizard />
+      </ConfirmProvider>
     </QueryClientProvider>,
   );
 }

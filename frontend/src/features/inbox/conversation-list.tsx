@@ -14,6 +14,9 @@ import { SkeletonRows } from "@/components/ui/skeleton";
 import type { Conversation, useConversations } from "@/features/inbox/api";
 import { customerName, STATUS_LABELS } from "@/features/inbox/conversation-view";
 import { formatListTime } from "@/features/inbox/timeline";
+import { conversationQuery } from "@/features/inbox/api";
+import { useAuth } from "@/lib/auth/auth-provider";
+import { usePrefetch } from "@/lib/query/prefetch";
 
 const ROW_HEIGHT = 76;
 
@@ -136,11 +139,14 @@ function ConversationRow({
   conversation: Conversation;
   selected: boolean;
 }) {
+  const { organizationId } = useAuth();
+  const prefetch = usePrefetch();
   const name = customerName(conversation);
   const unread = conversation.unread_count > 0;
   return (
     <Link
       href={`/inbox/?id=${conversation.id}`}
+      {...(organizationId ? prefetch(conversationQuery(organizationId, conversation.id)) : {})}
       aria-current={selected ? "page" : undefined}
       className={cn(
         "border-line-subtle flex h-full items-center gap-3 border-b px-3 transition-colors duration-100",
