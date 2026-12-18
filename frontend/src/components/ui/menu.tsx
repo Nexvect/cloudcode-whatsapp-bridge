@@ -82,7 +82,10 @@ export function MenuRadioGroup({
   children: ReactNode;
 }) {
   return (
-    <BaseMenu.RadioGroup value={value} onValueChange={(next: unknown) => onValueChange(String(next))}>
+    <BaseMenu.RadioGroup
+      value={value}
+      onValueChange={(next: unknown) => onValueChange(String(next))}
+    >
       {children}
     </BaseMenu.RadioGroup>
   );
@@ -103,7 +106,7 @@ export function MenuRadioItem({ value, children }: { value: string; children: Re
 
 export function MenuLabel({ children }: { children: ReactNode }) {
   return (
-    <div className="px-2 pt-1.5 pb-1 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase">
+    <div className="text-fg-subtle px-2 pt-1.5 pb-1 text-[11px] font-semibold tracking-wide uppercase">
       {children}
     </div>
   );
@@ -112,7 +115,7 @@ export function MenuLabel({ children }: { children: ReactNode }) {
 export function MenuGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <BaseMenu.Group>
-      <BaseMenu.GroupLabel className="px-2 pt-1.5 pb-1 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase">
+      <BaseMenu.GroupLabel className="text-fg-subtle px-2 pt-1.5 pb-1 text-[11px] font-semibold tracking-wide uppercase">
         {label}
       </BaseMenu.GroupLabel>
       {children}
@@ -121,5 +124,5 @@ export function MenuGroup({ label, children }: { label: string; children: ReactN
 }
 
 export function MenuSeparator() {
-  return <BaseMenu.Separator className="mx-1 my-1 h-px bg-line-subtle" />;
+  return <BaseMenu.Separator className="bg-line-subtle mx-1 my-1 h-px" />;
 }

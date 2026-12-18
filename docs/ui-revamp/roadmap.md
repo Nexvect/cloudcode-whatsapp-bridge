@@ -1,6 +1,6 @@
 # UI/UX revamp roadmap: 3 phases
 
-Status: proposal, not started. Built on the audit and research in [research.md](research.md).
+Status: Phase 1 built (draft PR, not merged); Phases 2 and 3 not started. Built on the audit and research in [research.md](research.md).
 Each phase ends with working, tested, deployable software, like the delivery roadmap in
 [../roadmap.md](../roadmap.md). The backend does not change, except where a phase says
 "needs an API" (listed in each phase's risks).
@@ -127,6 +127,58 @@ preferences toggles.
   bundled and CSP-safe. `cmdk` uses Radix Dialog; check whether a Base UI palette avoids it.
 - **Tests that query by text** like "Please wait…" or "Loading…". Mitigation: keep
   `aria-busy` and `role="status"` semantics, update assertions in the same PR.
+
+### What Phase 1 delivered
+
+The owner left the open decisions below to the builder. The picks:
+
+| Decision | Pick |
+| --- | --- |
+| Component foundation | Base UI (`@base-ui/react`) primitives, wrapped in our own `components/ui/` files in the shadcn style. No shadcn CLI, no Radix. |
+| Visual direction | Neutral graphite. WhatsApp green only on WhatsApp things (the inbox unread pill). |
+| Dark mode | In Phase 1, with a corner switch (below). |
+| Animation | CSS only. No `motion`. |
+| Product mark | The "CloudCode" wordmark plus a small chat-bubble mark in the sidebar and on sign-in. |
+| Charts (Phase 3) | Not decided yet. |
+
+**New packages (4, exact versions):** `@base-ui/react` 1.9.0, `lucide-react` 1.94.0,
+`sonner` 2.0.8, `@fontsource-variable/inter` 5.3.2. `cmdk` was left out: the ⌘K palette is a
+Base UI dialog with a combobox input and a listbox, so there is no Radix dependency. Fonts are
+bundled into the static export, so the CSP needs no new origin.
+
+**Theme switch.** `lib/theme/theme.ts` keeps the preference (`light`, `dark` or `system`,
+default `system`) in localStorage under `cc-theme`. An inline script in `<head>` sets the
+`dark` class before the first paint, so there is no flash of the wrong theme. The button in
+the top-right corner of the top bar (and of the sign-in pages) flips light and dark; the user
+menu and the palette also offer "Match system". The new theme sweeps in diagonally from the
+top-right corner to the bottom-left over 1.1 s, using the View Transitions API and a
+`clip-path` polygon (rules under `theme-sweep` in `globals.css`). Without View Transitions,
+or with reduced motion, it switches instantly.
+
+**Built:** colour, type, radius, shadow and motion tokens for both themes; the component kit
+(Button, Input, Textarea with auto-grow, NativeSelect, Field, Checkbox, Radio, Switch, Badge,
+CountBadge, Avatar, Tooltip, Popover, Menu, Dialog, Sheet, confirm dialog, Tabs, Table,
+Skeleton, Empty state, Card, Section card, Kbd, Page header, toasts); the grouped sidebar with
+icons, which collapses to a remembered icon rail and becomes a drawer below 1024 px; the top
+bar with organization menu, notification popover, account menu and theme switch; the ⌘K
+palette (pages, organization switch, theme); skip link, per-route tab titles, a 404 page and an
+error boundary for the signed-in area; `useOptimisticMutation` (patterns A and B, rollback
+with a toast, 409 message, deferred live hints); notification mark read, mark all read and
+preference toggles made optimistic; all 8 `window.confirm()` calls replaced with dialogs that
+name the item; every page moved to the semantic colour tokens, with a test
+(`app/__tests__/design-tokens.test.ts`) that fails on raw Tailwind palette classes.
+
+**Left for later phases:**
+
+- Unread inbox count on the sidebar's Inbox item: there is no inbox unread endpoint yet (only
+  the notifications count). Needs an API; fits Phase 2.
+- Combobox and the full data table shell (sticky header, row selection, pagination): only a
+  basic `Table` exists. Build them in Phase 3 with the screens that need them.
+- Most screens keep their old layouts; they only picked up the tokens, the shell and the
+  shared form pieces. Restyling each screen is Phases 2 and 3.
+- Not yet measured: WCAG AA contrast of both themes with a tool, target sizes, and the
+  360/768/1280/1920 px check in a real browser. The theme sweep is covered by unit tests,
+  not by a real browser.
 
 ---
 

@@ -93,14 +93,14 @@ export function LoginForm() {
         <div className="flex justify-between text-sm">
           <button
             type="button"
-            className="text-blue-700 underline"
+            className="text-link underline"
             onClick={() => setUseRecoveryCode((value) => !value)}
           >
             {useRecoveryCode ? "Use authenticator code" : "Use a recovery code"}
           </button>
           <button
             type="button"
-            className="text-gray-600 underline"
+            className="text-fg-muted underline"
             onClick={() => {
               setMfaToken(null);
               setError(null);
@@ -130,7 +130,7 @@ export function LoginForm() {
           Sign in
         </Button>
       </form>
-      <Link href="/forgot-password/" className="block text-sm text-blue-700 underline">
+      <Link href="/forgot-password/" className="text-link block text-sm underline">
         Forgot your password?
       </Link>
     </>

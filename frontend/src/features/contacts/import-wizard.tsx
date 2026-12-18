@@ -89,12 +89,9 @@ function Upload({
   };
 
   return (
-    <section
-      aria-label="Upload a CSV file"
-      className="space-y-3 rounded border border-gray-200 p-4"
-    >
+    <section aria-label="Upload a CSV file" className="border-line space-y-3 rounded border p-4">
       <h2 className="font-medium">1. Upload a CSV file</h2>
-      <p className="text-sm text-gray-600">
+      <p className="text-fg-muted text-sm">
         The first line must name the columns. One column must hold phone numbers. UTF-8, up to 10 MB
         and 50,000 rows. Nothing is imported until you check the preview and start.
       </p>
@@ -157,9 +154,9 @@ function MapColumns({
   };
 
   return (
-    <section aria-label="Map columns" className="space-y-4 rounded border border-gray-200 p-4">
+    <section aria-label="Map columns" className="border-line space-y-4 rounded border p-4">
       <h2 className="font-medium">2. Choose where each column goes</h2>
-      <p className="text-sm text-gray-600">
+      <p className="text-fg-muted text-sm">
         {job.filename} · {formatBytes(job.size_bytes)} · {job.total_rows} rows
       </p>
       <div className="grid grid-cols-2 gap-3">
@@ -223,7 +220,7 @@ function MapColumns({
       ) : null}
 
       {problems.length > 0 ? (
-        <ul role="alert" className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <ul role="alert" className="bg-warning-subtle text-warning-fg rounded px-3 py-2 text-sm">
           {problems.map((problem) => (
             <li key={problem}>{problem}</li>
           ))}
@@ -272,7 +269,7 @@ export function PreviewTable({ rows }: { rows: PreviewRow[] }) {
     <div className="space-y-2">
       <h3 className="text-sm font-medium">The first {rows.length} rows would do this:</h3>
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-gray-200 text-gray-600">
+        <thead className="border-line text-fg-muted border-b">
           <tr>
             <th className="py-1 font-medium">Row</th>
             <th className="py-1 font-medium">Result</th>
@@ -281,7 +278,7 @@ export function PreviewTable({ rows }: { rows: PreviewRow[] }) {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.row_number} className="border-b border-gray-100 align-top">
+            <tr key={row.row_number} className="border-line-subtle border-b align-top">
               <td className="py-1">{row.row_number}</td>
               <td className="py-1">{OUTCOME_LABELS[row.outcome]}</td>
               <td className="py-1">
@@ -326,7 +323,7 @@ function Progress({
   const finished = !running && data.state !== "uploaded";
 
   return (
-    <section aria-label="Import progress" className="space-y-3 rounded border border-gray-200 p-4">
+    <section aria-label="Import progress" className="border-line space-y-3 rounded border p-4">
       <h2 className="font-medium">
         3. {data.filename}: {STATE_LABELS[data.state]}
       </h2>
@@ -341,7 +338,7 @@ function Progress({
         {data.updated_count} updated · {data.skipped_count} skipped · {data.failed_count} failed
       </p>
       {data.state === "failed" ? (
-        <p role="alert" className="rounded bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="bg-danger-subtle text-danger-fg rounded px-3 py-2 text-sm">
           The import stopped ({data.error_code ?? "unknown error"}). Rows already done are kept.
         </p>
       ) : null}
@@ -382,7 +379,7 @@ function RowErrors({ organizationId, importId }: { organizationId: string; impor
         ))}
       </ul>
       {errors.data.next_cursor ? (
-        <p className="text-xs text-gray-500">Only the first 100 are shown.</p>
+        <p className="text-fg-muted text-xs">Only the first 100 are shown.</p>
       ) : null}
     </div>
   );
@@ -404,7 +401,7 @@ function RecentImports({
       {imports.data.items.length === 0 ? (
         <EmptyState>No imports yet.</EmptyState>
       ) : (
-        <ul className="divide-y divide-gray-100 text-sm">
+        <ul className="divide-line-subtle divide-y text-sm">
           {imports.data.items.map((job) => (
             <li key={job.id} className="flex items-center justify-between py-2">
               <span>

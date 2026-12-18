@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { Button, FormError, Notice, SelectField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
 import { Badge } from "@/features/automation/shared";
@@ -47,11 +48,11 @@ function History({ organizationId }: { organizationId: string }) {
       {runs.isPending ? <Loading /> : null}
       <FormError error={runs.error} />
       {runs.data && runs.data.items.length === 0 ? (
-        <p className="text-sm text-gray-600">No runs yet.</p>
+        <p className="text-fg-muted text-sm">No runs yet.</p>
       ) : null}
       {runs.data && runs.data.items.length ? (
         <table className="w-full text-left text-sm">
-          <thead className="text-gray-600">
+          <thead className="text-fg-muted">
             <tr>
               <th className="py-2">Job</th>
               <th>Run</th>
@@ -62,13 +63,13 @@ function History({ organizationId }: { organizationId: string }) {
           </thead>
           <tbody>
             {runs.data.items.map((run) => (
-              <tr key={run.id} className="border-t border-gray-100">
+              <tr key={run.id} className="border-line-subtle border-t">
                 <td className="py-2">{run.job_name}</td>
                 <td>
                   <Link className="underline" href={runLink(run.id)}>
                     #{run.number}
                   </Link>{" "}
-                  <span className="text-gray-500">(v{run.job_version})</span>
+                  <span className="text-fg-muted">(v{run.job_version})</span>
                 </td>
                 <td>
                   <Badge tone={runTone(run.status)}>{RUN_STATUS_LABELS[run.status]}</Badge>
@@ -111,7 +112,7 @@ export function RunMonitor({ runId }: { runId: string }) {
 
 function Monitor({ organizationId, runId }: { organizationId: string; runId: string }) {
   const run = useRun(organizationId, runId);
-  if (!runId) return <p className="text-sm text-gray-600">No run chosen.</p>;
+  if (!runId) return <p className="text-fg-muted text-sm">No run chosen.</p>;
   if (run.isPending) return <Loading />;
   if (run.error || !run.data) return <FormError error={run.error} />;
   return <RunView organizationId={organizationId} run={run.data} />;
@@ -132,18 +133,24 @@ function RunView({ organizationId, run }: { organizationId: string; run: Run }) 
   const { can } = useAuth();
   const canControl = can("bulk.manage");
   const controls = useRunControls(organizationId, run.id);
+  const confirm = useConfirm();
   const [notice, setNotice] = useState<string | null>(null);
   const live = UNFINISHED.includes(run.status);
   const progress = run.progress;
   const done = progress.submitted + progress.failed + progress.cancelled;
   const reason = runReason(run.status_reason);
 
-  const act = (action: "pause" | "resume" | "cancel", message: string) => {
-    if (
-      action === "cancel" &&
-      !window.confirm("Cancel this run? Messages already sent stay sent; the rest are not sent.")
-    )
-      return;
+  const act = async (action: "pause" | "resume" | "cancel", message: string) => {
+    if (action === "cancel") {
+      const ok = await confirm({
+        title: "Cancel this run?",
+        description: "Messages already sent stay sent. The rest are not sent.",
+        confirmLabel: "Cancel run",
+        cancelLabel: "Keep running",
+        tone: "danger",
+      });
+      if (!ok) return;
+    }
     setNotice(null);
     controls[action].mutate(undefined, { onSuccess: () => setNotice(message) });
   };
@@ -159,7 +166,7 @@ function RunView({ organizationId, run }: { organizationId: string; run: Run }) 
 
       <div className="flex flex-wrap items-center gap-3">
         <Badge tone={runTone(run.status)}>{RUN_STATUS_LABELS[run.status]}</Badge>
-        {reason ? <span className="text-sm text-gray-700">{reason}</span> : null}
+        {reason ? <span className="text-fg-secondary text-sm">{reason}</span> : null}
       </div>
 
       {canControl ? (
@@ -201,8 +208,8 @@ function RunView({ organizationId, run }: { organizationId: string; run: Run }) 
         </p>
         <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
           {Object.entries(progress.delivery ?? {}).map(([state, count]) => (
-            <div key={state} className="rounded bg-gray-50 p-2">
-              <dt className="text-gray-600">{DELIVERY_LABELS[state] ?? state}</dt>
+            <div key={state} className="bg-subtle rounded p-2">
+              <dt className="text-fg-muted">{DELIVERY_LABELS[state] ?? state}</dt>
               <dd className="text-lg font-medium">{count}</dd>
             </div>
           ))}
@@ -212,32 +219,32 @@ function RunView({ organizationId, run }: { organizationId: string; run: Run }) 
       <section className="grid gap-4 text-sm sm:grid-cols-2">
         <div className="space-y-1">
           <p>
-            <span className="text-gray-600">From:</span> {run.display_phone_number}
+            <span className="text-fg-muted">From:</span> {run.display_phone_number}
             {run.quality_baseline
               ? ` (quality ${run.quality_baseline.toLowerCase()} at start)`
               : ""}
           </p>
           <p>
-            <span className="text-gray-600">Template:</span> {run.template_name} (
+            <span className="text-fg-muted">Template:</span> {run.template_name} (
             {run.template_language}), job version {run.job_version}
           </p>
           {run.scheduled_at ? (
             <p>
-              <span className="text-gray-600">Scheduled for:</span> {formatTime(run.scheduled_at)}
+              <span className="text-fg-muted">Scheduled for:</span> {formatTime(run.scheduled_at)}
             </p>
           ) : null}
           <p>
-            <span className="text-gray-600">Started:</span>{" "}
+            <span className="text-fg-muted">Started:</span>{" "}
             {formatTime(run.started_at) || "Not yet"}
           </p>
           {run.finished_at ? (
             <p>
-              <span className="text-gray-600">Finished:</span> {formatTime(run.finished_at)}
+              <span className="text-fg-muted">Finished:</span> {formatTime(run.finished_at)}
             </p>
           ) : null}
         </div>
         {run.template_body ? (
-          <p className="rounded bg-gray-50 p-3 whitespace-pre-wrap text-gray-700">
+          <p className="bg-subtle text-fg-secondary rounded p-3 whitespace-pre-wrap">
             {run.template_body}
           </p>
         ) : null}
@@ -246,7 +253,7 @@ function RunView({ organizationId, run }: { organizationId: string; run: Run }) 
       {Object.keys(run.exclusion_counts).length ? (
         <section className="text-sm">
           <h2 className="font-medium">Left out</h2>
-          <ul className="list-inside list-disc text-gray-700">
+          <ul className="text-fg-secondary list-inside list-disc">
             {Object.entries(run.exclusion_counts).map(([why, count]) => (
               <li key={why}>
                 {count}: {exclusionLabel(why)}
@@ -306,7 +313,7 @@ function Recipients({
       </div>
       <FormError error={recipients.error} />
       <table className="w-full text-left text-sm">
-        <thead className="text-gray-600">
+        <thead className="text-fg-muted">
           <tr>
             <th className="py-2">Contact</th>
             <th>Number</th>
@@ -316,7 +323,7 @@ function Recipients({
         </thead>
         <tbody>
           {(recipients.data?.items ?? []).map((recipient) => (
-            <tr key={recipient.id} className="border-t border-gray-100">
+            <tr key={recipient.id} className="border-line-subtle border-t">
               <td className="py-2">{recipient.display_name ?? "No name"}</td>
               <td>{recipient.e164 ?? ""}</td>
               <td>
@@ -326,7 +333,7 @@ function Recipients({
                     ? "Left out"
                     : recipient.state}
               </td>
-              <td className="text-gray-700">
+              <td className="text-fg-secondary">
                 {recipient.error_code
                   ? `WhatsApp error ${recipient.error_code}`
                   : exclusionLabel(recipient.reason)}
@@ -386,7 +393,7 @@ function Events({
       <ol className="space-y-1">
         {events.data.map((event) => (
           <li key={event.id}>
-            <span className="text-gray-600">{formatTime(event.occurred_at)}</span>{" "}
+            <span className="text-fg-muted">{formatTime(event.occurred_at)}</span>{" "}
             {EVENT_LABELS[event.event_type] ?? event.event_type}
             {event.reason ? `: ${runReason(event.reason) ?? event.reason}` : ""}
           </li>

@@ -7,10 +7,10 @@ const LABELS: Record<string, string> = { database: "Database", redis: "Queue (Re
 export function StatusPanel() {
   const { data, isPending, isError } = useReadiness();
 
-  if (isPending) return <p className="text-sm text-gray-500">Checking system status…</p>;
+  if (isPending) return <p className="text-fg-muted text-sm">Checking system status…</p>;
   if (isError) {
     return (
-      <p role="alert" className="text-sm text-red-700">
+      <p role="alert" className="text-danger-fg text-sm">
         Cannot reach the API. Is the backend running?
       </p>
     );
@@ -18,10 +18,10 @@ export function StatusPanel() {
 
   const healthy = data.status === "ok";
   return (
-    <section aria-labelledby="status-heading" className="rounded-lg border border-gray-200 p-6">
+    <section aria-labelledby="status-heading" className="border-line rounded-lg border p-6">
       <h2 id="status-heading" className="text-lg font-semibold">
         System status:{" "}
-        <span className={healthy ? "text-green-700" : "text-red-700"}>
+        <span className={healthy ? "text-success-fg" : "text-danger-fg"}>
           {healthy ? "All systems operational" : "Degraded"}
         </span>
       </h2>
@@ -29,7 +29,7 @@ export function StatusPanel() {
         {Object.entries(data.checks).map(([name, state]) => (
           <li key={name} className="flex items-center justify-between text-sm">
             <span>{LABELS[name] ?? name}</span>
-            <span className={state === "ok" ? "text-green-700" : "text-red-700"}>
+            <span className={state === "ok" ? "text-success-fg" : "text-danger-fg"}>
               {state === "ok" ? "OK" : "Unavailable"}
             </span>
           </li>

@@ -70,7 +70,7 @@ export function SecuritySettings() {
       {notice ? <Notice>{notice}</Notice> : null}
 
       {recoveryCodes ? (
-        <div className="space-y-2 rounded border border-amber-300 bg-amber-50 p-4">
+        <div className="border-warning-line bg-warning-subtle space-y-2 rounded border p-4">
           <p className="font-medium">Save these recovery codes now. They are shown only once.</p>
           <p className="text-sm">
             Each code works one time, if you lose your phone. Store them in a password manager.
@@ -90,7 +90,7 @@ export function SecuritySettings() {
           onSubmit={onDisable}
           aria-label="Turn off two-step verification"
         >
-          <p className="text-sm text-green-800">On. Sign-in asks for a code from your app.</p>
+          <p className="text-success-fg text-sm">On. Sign-in asks for a code from your app.</p>
           <TextField
             label="Password"
             name="password"
@@ -116,10 +116,10 @@ export function SecuritySettings() {
             In your authenticator app (Google Authenticator, 1Password, Authy…), add an account with
             this key, then enter the 6-digit code it shows.
           </p>
-          <p className="rounded bg-gray-100 p-2 font-mono text-sm break-all" aria-label="Setup key">
+          <p className="bg-muted rounded p-2 font-mono text-sm break-all" aria-label="Setup key">
             {setup.secret}
           </p>
-          <details className="text-xs text-gray-600">
+          <details className="text-fg-muted text-xs">
             <summary>Setup link (for apps that accept otpauth:// links)</summary>
             <p className="break-all">{setup.otpauth_uri}</p>
           </details>
@@ -138,7 +138,7 @@ export function SecuritySettings() {
         </form>
       ) : (
         <>
-          <p className="text-sm text-gray-600">
+          <p className="text-fg-muted text-sm">
             Off. With two-step verification, a stolen password alone is not enough to sign in.
           </p>
           <FormError error={error} />

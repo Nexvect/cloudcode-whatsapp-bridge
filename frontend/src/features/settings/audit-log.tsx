@@ -56,7 +56,7 @@ function Events({ organizationId }: { organizationId: string }) {
         </Button>
       </PageHeader>
       <FormError error={downloadError} />
-      <p className="mb-4 text-sm text-gray-600">
+      <p className="text-fg-muted mb-4 text-sm">
         Who changed what, newest first. Entries cannot be edited or deleted.
       </p>
       {events.isPending ? (
@@ -65,7 +65,7 @@ function Events({ organizationId }: { organizationId: string }) {
         <FormError error={events.error} />
       ) : (
         <table className="w-full text-left text-sm">
-          <thead className="border-b text-gray-500">
+          <thead className="text-fg-muted border-b">
             <tr>
               <th className="py-2">When</th>
               <th>Action</th>
@@ -81,7 +81,7 @@ function Events({ organizationId }: { organizationId: string }) {
                 </td>
                 <td className="font-mono text-xs">{event.action}</td>
                 <td>{event.actor_type}</td>
-                <td className="break-all text-gray-700">{describeSummary(event.summary)}</td>
+                <td className="text-fg-secondary break-all">{describeSummary(event.summary)}</td>
               </tr>
             ))}
           </tbody>

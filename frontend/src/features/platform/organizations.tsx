@@ -37,7 +37,7 @@ function Organizations({ canManage }: { canManage: boolean }) {
       ) : organizations.isError ? (
         <FormError error={organizations.error} />
       ) : (
-        <ul className="divide-y rounded border border-gray-200">
+        <ul className="border-line divide-y rounded border">
           {organizations.data.items.map((organization) => (
             <OrganizationRow
               key={organization.id}
@@ -79,7 +79,7 @@ function CreateOrganization() {
 
   return (
     <form
-      className="mb-6 grid max-w-3xl grid-cols-[1fr_1fr_10rem_auto] items-end gap-3 rounded border border-gray-200 p-4"
+      className="border-line mb-6 grid max-w-3xl grid-cols-[1fr_1fr_10rem_auto] items-end gap-3 rounded border p-4"
       onSubmit={onSubmit}
       aria-label="Create an organization"
     >
@@ -139,7 +139,7 @@ function OrganizationRow({
     <li className="space-y-2 p-3">
       <div className="flex items-center gap-3">
         <span className="font-medium">{organization.name}</span>
-        <span className="text-sm text-gray-500">
+        <span className="text-fg-muted text-sm">
           {organization.slug} · {organization.timezone} · {organization.status}
         </span>
         {canInvite && !inviting ? (

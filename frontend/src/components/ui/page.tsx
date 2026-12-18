@@ -15,8 +15,8 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight text-fg">{title}</h1>
-        {description ? <p className="mt-1 text-sm text-fg-muted">{description}</p> : null}
+        <h1 className="text-fg text-2xl font-semibold tracking-tight">{title}</h1>
+        {description ? <p className="text-fg-muted mt-1 text-sm">{description}</p> : null}
       </div>
       {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
     </div>
@@ -48,7 +48,7 @@ export function PermissionDenied({ what = "this page" }: { what?: string }) {
   return (
     <div
       role="alert"
-      className="flex max-w-lg gap-3 rounded-xl border border-warning-line bg-warning-subtle p-4 text-warning-fg"
+      className="border-warning-line bg-warning-subtle text-warning-fg flex max-w-lg gap-3 rounded-xl border p-4"
     >
       <ShieldAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
       <div>

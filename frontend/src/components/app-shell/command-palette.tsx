@@ -1,7 +1,15 @@
 "use client";
 
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import { Building2, CornerDownLeft, Monitor, Moon, Search, Sun, type LucideIcon } from "lucide-react";
+import {
+  Building2,
+  CornerDownLeft,
+  Monitor,
+  Moon,
+  Search,
+  Sun,
+  type LucideIcon,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
@@ -185,14 +193,14 @@ export function CommandPalette() {
           initialFocus={inputRef}
           className={cn(
             "fixed top-[12vh] left-1/2 z-50 flex max-h-[min(28rem,70vh)] w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 flex-col overflow-hidden",
-            "rounded-xl border border-line bg-surface-raised text-fg shadow-lg outline-none",
+            "border-line bg-surface-raised text-fg rounded-xl border shadow-lg outline-none",
             "transition-[opacity,transform] duration-150 ease-[var(--ease-enter)]",
-            "data-[starting-style]:scale-[0.97] data-[starting-style]:opacity-0 data-[ending-style]:opacity-0",
+            "data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.97] data-[starting-style]:opacity-0",
           )}
         >
           <BaseDialog.Title className="sr-only">Search and jump to</BaseDialog.Title>
-          <div className="flex items-center gap-2.5 border-b border-line-subtle px-4">
-            <Search aria-hidden="true" className="size-4 shrink-0 text-fg-subtle" />
+          <div className="border-line-subtle flex items-center gap-2.5 border-b px-4">
+            <Search aria-hidden="true" className="text-fg-subtle size-4 shrink-0" />
             <input
               ref={inputRef}
               type="text"
@@ -211,13 +219,18 @@ export function CommandPalette() {
                 setActiveIndex(0);
               }}
               onKeyDown={onKeyDown}
-              className="h-12 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-subtle"
+              className="text-fg placeholder:text-fg-subtle h-12 flex-1 bg-transparent text-sm outline-none"
             />
             <Kbd>Esc</Kbd>
           </div>
-          <ul id={listId} role="listbox" aria-label="Results" className="flex-1 overflow-y-auto p-1.5">
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label="Results"
+            className="flex-1 overflow-y-auto p-1.5"
+          >
             {results.length === 0 ? (
-              <li role="presentation" className="px-3 py-8 text-center text-sm text-fg-muted">
+              <li role="presentation" className="text-fg-muted px-3 py-8 text-center text-sm">
                 Nothing matches “{query.trim()}”.
               </li>
             ) : (
@@ -231,7 +244,7 @@ export function CommandPalette() {
                     {showSection ? (
                       <p
                         aria-hidden="true"
-                        className="px-2.5 pt-2.5 pb-1 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase"
+                        className="text-fg-subtle px-2.5 pt-2.5 pb-1 text-[11px] font-semibold tracking-wide uppercase"
                       >
                         {command.section}
                       </p>
@@ -243,14 +256,14 @@ export function CommandPalette() {
                       onMouseMove={() => setActiveIndex(results.indexOf(command))}
                       onClick={() => runCommand(command)}
                       className={cn(
-                        "flex h-9 cursor-default items-center gap-2.5 rounded-md px-2.5 text-ui",
+                        "text-ui flex h-9 cursor-default items-center gap-2.5 rounded-md px-2.5",
                         selected ? "bg-muted text-fg" : "text-fg-secondary",
                       )}
                     >
-                      <Icon aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />
+                      <Icon aria-hidden="true" className="text-fg-muted size-4 shrink-0" />
                       <span className="flex-1 truncate">{command.label}</span>
                       {selected ? (
-                        <CornerDownLeft aria-hidden="true" className="size-3.5 text-fg-subtle" />
+                        <CornerDownLeft aria-hidden="true" className="text-fg-subtle size-3.5" />
                       ) : null}
                     </div>
                   </li>

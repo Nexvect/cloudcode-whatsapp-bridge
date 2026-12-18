@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { Button, FormError, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
 import {
@@ -28,6 +29,7 @@ function Teams({ organizationId }: { organizationId: string }) {
   const { can } = useAuth();
   const teams = useTeams(organizationId);
   const mutations = useTeamMutations(organizationId);
+  const confirm = useConfirm();
   const [openTeamId, setOpenTeamId] = useState<string | null>(null);
   const canManage = can("teams.manage");
 
@@ -67,9 +69,9 @@ function Teams({ organizationId }: { organizationId: string }) {
       ) : teams.isError ? (
         <FormError error={teams.error} />
       ) : teams.data.length === 0 ? (
-        <p className="text-sm text-gray-500">No teams yet.</p>
+        <p className="text-fg-muted text-sm">No teams yet.</p>
       ) : (
-        <ul className="divide-y rounded border border-gray-200">
+        <ul className="border-line divide-y rounded border">
           {teams.data.map((team) => (
             <li key={team.id} className="p-3">
               <TeamHeader
@@ -79,10 +81,12 @@ function Teams({ organizationId }: { organizationId: string }) {
                 onToggle={() => setOpenTeamId(openTeamId === team.id ? null : team.id)}
                 onRename={(name) => mutations.update.mutate({ teamId: team.id, name })}
                 onMakeDefault={() => mutations.update.mutate({ teamId: team.id, is_default: true })}
-                onArchive={() => {
-                  if (window.confirm(`Archive the team "${team.name}"?`)) {
-                    mutations.archive.mutate(team.id);
-                  }
+                onArchive={async () => {
+                  const ok = await confirm({
+                    title: `Archive the team “${team.name}”?`,
+                    confirmLabel: "Archive team",
+                  });
+                  if (ok) mutations.archive.mutate(team.id);
                 }}
               />
               {openTeamId === team.id ? (
@@ -119,7 +123,7 @@ function TeamHeader({
         {open ? "▾" : "▸"} {team.name}
       </button>
       {team.is_default ? (
-        <span className="rounded bg-blue-50 px-2 py-0.5 text-xs text-blue-800">Default</span>
+        <span className="bg-info-subtle text-info-fg rounded px-2 py-0.5 text-xs">Default</span>
       ) : null}
       {canManage ? (
         <span className="ml-auto flex gap-2">
@@ -161,21 +165,21 @@ function TeamMembersPanel({ organizationId, teamId }: { organizationId: string; 
       ) : members.isError ? (
         <FormError error={members.error} />
       ) : members.data.length === 0 ? (
-        <p className="text-sm text-gray-500">No members in this team.</p>
+        <p className="text-fg-muted text-sm">No members in this team.</p>
       ) : (
         <ul className="space-y-1 text-sm">
           {members.data.map((member) => (
             <li key={member.user_id} className="flex items-center gap-3">
               <span>
-                {member.full_name} <span className="text-gray-500">({member.email})</span>
+                {member.full_name} <span className="text-fg-muted">({member.email})</span>
               </span>
               {member.role === "manager" ? (
-                <span className="rounded bg-gray-100 px-2 py-0.5 text-xs">Team manager</span>
+                <span className="bg-muted rounded px-2 py-0.5 text-xs">Team manager</span>
               ) : null}
               {canEdit ? (
                 <button
                   type="button"
-                  className="ml-auto text-red-700 underline"
+                  className="text-danger-fg ml-auto underline"
                   onClick={() => mutations.remove.mutate(member.user_id)}
                 >
                   Remove

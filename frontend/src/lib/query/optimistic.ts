@@ -75,9 +75,7 @@ export function useOptimisticMutation<TData, TVariables = void>({
     scope: scope ? { id: scope } : undefined,
     onMutate: async (variables) => {
       const planned = changes(variables);
-      await Promise.all(
-        planned.map(({ queryKey }) => queryClient.cancelQueries({ queryKey })),
-      );
+      await Promise.all(planned.map(({ queryKey }) => queryClient.cancelQueries({ queryKey })));
       const snapshot: Snapshot = [];
       for (const { queryKey, update } of planned) {
         for (const [key, data] of queryClient.getQueriesData({ queryKey })) {
@@ -120,7 +118,10 @@ export function shouldDeferRefetch(queryClient: QueryClient, mutationKey: QueryK
  */
 export function usePendingMutations<TVariables>(mutationKey: QueryKey) {
   return useMutationState({
-    filters: { mutationKey, predicate: (m) => m.state.status === "pending" || m.state.status === "error" },
+    filters: {
+      mutationKey,
+      predicate: (m) => m.state.status === "pending" || m.state.status === "error",
+    },
     select: (mutation) => ({
       variables: mutation.state.variables as TVariables,
       status: mutation.state.status,

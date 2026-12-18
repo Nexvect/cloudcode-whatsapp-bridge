@@ -30,16 +30,14 @@ const LINKS = [
 
 export function AutomationNav({ current }: { current: string }) {
   return (
-    <nav aria-label="Automations" className="flex gap-4 border-b border-gray-200 text-sm">
+    <nav aria-label="Automations" className="border-line flex gap-4 border-b text-sm">
       {LINKS.map((link) => (
         <Link
           key={link.href}
           href={link.href}
           aria-current={link.href === current ? "page" : undefined}
           className={`-mb-px border-b-2 px-1 pb-2 ${
-            link.href === current
-              ? "border-gray-900 font-medium"
-              : "border-transparent text-gray-600"
+            link.href === current ? "border-fg font-medium" : "text-fg-muted border-transparent"
           }`}
         >
           {link.label}
@@ -57,10 +55,10 @@ export function Badge({
   tone?: "gray" | "green" | "amber" | "red";
 }) {
   const tones = {
-    gray: "bg-gray-100 text-gray-700",
-    green: "bg-green-100 text-green-800",
-    amber: "bg-amber-100 text-amber-800",
-    red: "bg-red-100 text-red-800",
+    gray: "bg-muted text-fg-secondary",
+    green: "bg-success-subtle text-success-fg",
+    amber: "bg-warning-subtle text-warning-fg",
+    red: "bg-danger-subtle text-danger-fg",
   } as const;
   return (
     <span className={`rounded px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>
@@ -108,7 +106,7 @@ export function MultiPick({
   return (
     <fieldset>
       <legend className="text-sm font-medium">{legend}</legend>
-      {options.length === 0 ? <p className="text-xs text-gray-500">{empty}</p> : null}
+      {options.length === 0 ? <p className="text-fg-muted text-xs">{empty}</p> : null}
       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
         {options.map((option) => (
           <Checkbox

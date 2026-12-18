@@ -42,7 +42,7 @@ export function FormError({ error }: { error: unknown }) {
   return (
     <p
       role="alert"
-      className="flex items-start gap-2 rounded-lg border border-danger-line bg-danger-subtle px-3 py-2 text-sm text-danger-fg"
+      className="border-danger-line bg-danger-subtle text-danger-fg flex items-start gap-2 rounded-lg border px-3 py-2 text-sm"
     >
       <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
       <span>{errorMessage(error)}</span>
@@ -54,7 +54,7 @@ export function Notice({ children }: { children: ReactNode }) {
   return (
     <p
       role="status"
-      className="flex items-start gap-2 rounded-lg border border-success-line bg-success-subtle px-3 py-2 text-sm text-success-fg"
+      className="border-success-line bg-success-subtle text-success-fg flex items-start gap-2 rounded-lg border px-3 py-2 text-sm"
     >
       <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
       <span>{children}</span>

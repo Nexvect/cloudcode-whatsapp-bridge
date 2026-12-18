@@ -22,7 +22,8 @@ export default function DashboardPage() {
         description={
           membership ? (
             <>
-              You are working in <strong className="font-medium text-fg">{membership.organization_name}</strong>.
+              You are working in{" "}
+              <strong className="text-fg font-medium">{membership.organization_name}</strong>.
             </>
           ) : isPlatformUser ? (
             "You are a platform administrator."
@@ -33,7 +34,7 @@ export default function DashboardPage() {
       />
 
       {me && !me.user.mfa_enabled ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warning-line bg-warning-subtle px-4 py-3 text-sm text-warning-fg">
+        <div className="border-warning-line bg-warning-subtle text-warning-fg flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-sm">
           <ShieldCheck aria-hidden="true" className="size-5 shrink-0" />
           <p className="flex-1">Protect your account with two-step verification.</p>
           <Link href="/settings/security/" className="font-medium underline underline-offset-2">
@@ -44,7 +45,7 @@ export default function DashboardPage() {
 
       {shortcuts.length > 0 ? (
         <section aria-labelledby="shortcuts-heading">
-          <h2 id="shortcuts-heading" className="mb-3 text-sm font-semibold text-fg">
+          <h2 id="shortcuts-heading" className="text-fg mb-3 text-sm font-semibold">
             Jump back in
           </h2>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -54,15 +55,15 @@ export default function DashboardPage() {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="group flex items-center gap-3 rounded-xl border border-line bg-surface p-4 shadow-xs transition-[border-color,box-shadow] hover:border-line-strong hover:shadow-sm"
+                    className="group border-line bg-surface hover:border-line-strong flex items-center gap-3 rounded-xl border p-4 shadow-xs transition-[border-color,box-shadow] hover:shadow-sm"
                   >
-                    <span className="flex size-9 items-center justify-center rounded-lg bg-muted text-fg-secondary">
+                    <span className="bg-muted text-fg-secondary flex size-9 items-center justify-center rounded-lg">
                       <Icon aria-hidden="true" className="size-4" />
                     </span>
-                    <span className="flex-1 text-sm font-medium text-fg">{item.label}</span>
+                    <span className="text-fg flex-1 text-sm font-medium">{item.label}</span>
                     <ArrowRight
                       aria-hidden="true"
-                      className="size-4 text-fg-subtle transition-transform group-hover:translate-x-0.5"
+                      className="text-fg-subtle size-4 transition-transform group-hover:translate-x-0.5"
                     />
                   </Link>
                 </li>
@@ -71,12 +72,18 @@ export default function DashboardPage() {
           </ul>
         </section>
       ) : isPlatformUser ? (
-        <Link href="/platform/organizations/" className="font-medium text-link underline-offset-2 hover:underline">
+        <Link
+          href="/platform/organizations/"
+          className="text-link font-medium underline-offset-2 hover:underline"
+        >
           Manage organizations
         </Link>
       ) : null}
 
-      <Link href="/status/" className="inline-block text-sm text-link underline-offset-2 hover:underline">
+      <Link
+        href="/status/"
+        className="text-link inline-block text-sm underline-offset-2 hover:underline"
+      >
         Check system status
       </Link>
     </div>

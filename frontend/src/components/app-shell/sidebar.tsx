@@ -26,10 +26,13 @@ function BrandMark({ compact }: { compact: boolean }) {
   return (
     <Link
       href="/"
-      className={cn("flex h-14 shrink-0 items-center gap-2.5 text-fg", compact ? "justify-center" : "px-4")}
+      className={cn(
+        "text-fg flex h-14 shrink-0 items-center gap-2.5",
+        compact ? "justify-center" : "px-4",
+      )}
       aria-label="CloudCode, go to the dashboard"
     >
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent text-on-accent shadow-xs">
+      <span className="bg-accent text-on-accent flex size-7 shrink-0 items-center justify-center rounded-lg shadow-xs">
         <MessageCircle aria-hidden="true" className="size-4" />
       </span>
       {compact ? null : <span className="text-[15px] font-semibold tracking-tight">CloudCode</span>}
@@ -56,10 +59,10 @@ function NavLink({
       aria-current={active ? "page" : undefined}
       aria-label={compact ? item.label : undefined}
       className={cn(
-        "group flex h-8 items-center gap-2.5 rounded-md px-2.5 text-ui font-medium transition-colors",
+        "group text-ui flex h-8 items-center gap-2.5 rounded-md px-2.5 font-medium transition-colors",
         compact && "justify-center px-0",
         active
-          ? "bg-surface text-fg shadow-xs ring-1 ring-line"
+          ? "bg-surface text-fg ring-line shadow-xs ring-1"
           : "text-fg-muted hover:bg-muted hover:text-fg",
       )}
     >
@@ -96,11 +99,11 @@ export function NavList({ compact, onNavigate }: { compact: boolean; onNavigate?
         return (
           <div key={group} role="group" aria-label={NAV_GROUP_LABELS[group]}>
             {compact ? (
-              <div className="mx-auto mb-2 h-px w-6 bg-line" aria-hidden="true" />
+              <div className="bg-line mx-auto mb-2 h-px w-6" aria-hidden="true" />
             ) : (
               <p
                 aria-hidden="true"
-                className="mb-1 px-2.5 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase"
+                className="text-fg-subtle mb-1 px-2.5 text-[11px] font-semibold tracking-wide uppercase"
               >
                 {NAV_GROUP_LABELS[group]}
               </p>
@@ -137,16 +140,26 @@ export function Sidebar() {
       <nav
         aria-label="Main"
         className={cn(
-          "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-sidebar lg:flex",
+          "border-line bg-sidebar sticky top-0 hidden h-screen shrink-0 flex-col border-r lg:flex",
           "transition-[width] duration-200 ease-[var(--ease-enter)]",
           collapsed ? "w-14" : "w-60",
         )}
       >
         <BrandMark compact={collapsed} />
-        <div className={cn("flex-1 overflow-x-hidden overflow-y-auto py-3", collapsed ? "px-2" : "px-3")}>
+        <div
+          className={cn(
+            "flex-1 overflow-x-hidden overflow-y-auto py-3",
+            collapsed ? "px-2" : "px-3",
+          )}
+        >
           <NavList compact={collapsed} />
         </div>
-        <div className={cn("flex border-t border-line-subtle py-2", collapsed ? "justify-center" : "px-3")}>
+        <div
+          className={cn(
+            "border-line-subtle flex border-t py-2",
+            collapsed ? "justify-center" : "px-3",
+          )}
+        >
           <Tooltip content={toggleLabel} side="right">
             <button
               type="button"

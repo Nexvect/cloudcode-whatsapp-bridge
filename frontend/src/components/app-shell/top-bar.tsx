@@ -54,7 +54,7 @@ function OrganizationSwitcher() {
   // The switcher appears only when there is a real choice to make.
   if (memberships.length < 2) {
     return (
-      <span className="hidden truncate text-ui font-medium text-fg sm:block">
+      <span className="text-ui text-fg hidden truncate font-medium sm:block">
         {membership.organization_name}
       </span>
     );
@@ -109,7 +109,7 @@ function UserMenu() {
         <button
           type="button"
           aria-label={`Account menu for ${name}`}
-          className="flex items-center gap-2 rounded-full p-0.5 outline-offset-2 hover:bg-muted"
+          className="hover:bg-muted flex items-center gap-2 rounded-full p-0.5 outline-offset-2"
         >
           <Avatar name={name} size="md" />
         </button>
@@ -117,8 +117,8 @@ function UserMenu() {
       className="min-w-60"
     >
       <div className="px-2 pt-1.5 pb-2">
-        <p className="truncate text-sm font-medium text-fg">{name}</p>
-        <p className="truncate text-xs text-fg-muted">
+        <p className="text-fg truncate text-sm font-medium">{name}</p>
+        <p className="text-fg-muted truncate text-xs">
           {me.user.email}
           {role ? ` · ${role}` : ""}
         </p>
@@ -179,7 +179,7 @@ export function TopBar() {
   const title = routeTitle(pathname);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-canvas/85 px-3 backdrop-blur-md sm:px-5">
+    <header className="border-line bg-canvas/85 sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b px-3 backdrop-blur-md sm:px-5">
       <button
         type="button"
         aria-label="Open navigation"
@@ -193,10 +193,10 @@ export function TopBar() {
         <OrganizationSwitcher />
         {title ? (
           <>
-            <span aria-hidden="true" className="hidden text-fg-subtle md:block">
+            <span aria-hidden="true" className="text-fg-subtle hidden md:block">
               /
             </span>
-            <span className="hidden truncate text-ui text-fg-muted md:block">{title}</span>
+            <span className="text-ui text-fg-muted hidden truncate md:block">{title}</span>
           </>
         ) : null}
       </div>
@@ -208,7 +208,7 @@ export function TopBar() {
           aria-label="Search and jump to"
           aria-keyshortcuts="Meta+K Control+K"
           className={cn(
-            "hidden h-8 w-56 items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-ui text-fg-subtle shadow-xs transition-colors sm:flex",
+            "border-line bg-surface text-ui text-fg-subtle hidden h-8 w-56 items-center gap-2 rounded-md border px-2.5 shadow-xs transition-colors sm:flex",
             "hover:border-line-strong hover:text-fg-muted",
           )}
         >
@@ -226,7 +226,7 @@ export function TopBar() {
         </button>
         <NotificationBell />
         <UserMenu />
-        <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
+        <span aria-hidden="true" className="bg-line mx-1 h-5 w-px" />
         <ThemeToggle />
       </div>
     </header>

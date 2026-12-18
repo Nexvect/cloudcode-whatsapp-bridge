@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 
 import { Providers } from "@/app/providers";
-import { THEME_INIT_SCRIPT } from "@/lib/theme/theme";
+import { THEME_INIT_SCRIPT } from "@/lib/theme/init-script";
 
 import "./globals.css";
 
@@ -26,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="flex min-h-full flex-col bg-canvas text-fg">
+      <body className="bg-canvas text-fg flex min-h-full flex-col">
         <Providers>{children}</Providers>
       </body>
     </html>

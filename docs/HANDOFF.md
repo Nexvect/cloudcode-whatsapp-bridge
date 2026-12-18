@@ -86,8 +86,9 @@ and docs.
 | 8 | Bulk messaging | ✅ on `main` (PR #7) |
 | 9 | Reports, notifications, platform console, support access, metrics | ✅ on `main` (PR #8) |
 | 10 | Hardening: route access inventory, key rotation, load command, image scans, organization status, runbooks | ✅ on `main` (PR #9); staging and owner items open (`docs/launch-checklist.md`) |
+| UI 1 | UI revamp Phase 1: design tokens, light and dark themes, component kit, new app shell, ⌘K palette, toasts, optimistic helper, confirm dialogs | 🟡 draft PR, stacked on the UI roadmap PR; see `docs/ui-revamp/roadmap.md` |
 
-At the time of writing, Phase 10 passes 529 backend tests and 96 frontend tests. Phase 9 passed 509 backend tests and 94 frontend tests. Phase 8 passed 480 backend tests and 85 frontend tests. Phase 7 passed 447 backend tests and 72 frontend tests. Phase 6 passed 389 backend tests and 59 frontend tests (Phase 5: 358
+At the time of writing, Phase 10 passes 529 backend tests and 96 frontend tests; UI revamp Phase 1 brings the frontend to 113. Phase 9 passed 509 backend tests and 94 frontend tests. Phase 8 passed 480 backend tests and 85 frontend tests. Phase 7 passed 447 backend tests and 72 frontend tests. Phase 6 passed 389 backend tests and 59 frontend tests (Phase 5: 358
 backend, 44 frontend) (Phase 4b: 292
 backend tests; Phase 4 alone: 229). Phase 3 passed:
 - backend: ruff, mypy, lint-imports, `alembic check`, 184 pytest tests;
@@ -382,6 +383,24 @@ Choices made without the spec (check with the owner):
 Not done here, because it needs a staging server or the owner: the drills and load runs on
 staging, alert routing to a person, Meta App Review, UAT, a penetration test, retention
 periods. See `docs/launch-checklist.md`.
+
+## 5i. UI revamp Phase 1 (frontend only)
+
+Plan and choices: [ui-revamp/roadmap.md](ui-revamp/roadmap.md), section "What Phase 1
+delivered". Code: `frontend/src/app/globals.css` (tokens; use `text-fg`, `text-fg-muted`,
+`bg-surface`, `border-line`, `bg-danger-subtle` and the like, never `text-gray-600`),
+`frontend/src/components/ui/` (the kit), `frontend/src/components/app-shell/` (sidebar, top
+bar, ⌘K palette, theme switch), `frontend/src/lib/theme/` and
+`frontend/src/lib/query/optimistic.ts`. No backend change.
+
+How to use the new pieces:
+- a risky action asks first with `const confirm = useConfirm()` and
+  `await confirm({ title, confirmLabel, tone: "danger" })`; tests that render such a page wrap
+  it in `<ConfirmProvider>`;
+- a small, safe change that should feel instant uses `useOptimisticMutation`; never for the
+  "never optimistic" list in the roadmap;
+- errors that are not tied to a form go to `notifyError(error, "Could not …")` (a toast);
+- a raw palette class anywhere in `src/` fails `pnpm test`.
 
 ## 6. What the owner must supply for real Meta (later)
 

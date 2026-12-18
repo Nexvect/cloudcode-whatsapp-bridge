@@ -76,14 +76,16 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             initialFocus={cancelRef}
             className={cn(
               "fixed top-1/2 left-1/2 z-50 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2",
-              "rounded-xl border border-line bg-surface-raised p-6 text-fg shadow-lg outline-none",
+              "border-line bg-surface-raised text-fg rounded-xl border p-6 shadow-lg outline-none",
               "transition-[opacity,transform] duration-150 ease-[var(--ease-enter)]",
-              "data-[starting-style]:scale-[0.97] data-[starting-style]:opacity-0 data-[ending-style]:opacity-0",
+              "data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.97] data-[starting-style]:opacity-0",
             )}
           >
-            <AlertDialog.Title className="text-base font-semibold">{request?.title}</AlertDialog.Title>
+            <AlertDialog.Title className="text-base font-semibold">
+              {request?.title}
+            </AlertDialog.Title>
             {request?.description ? (
-              <AlertDialog.Description className="mt-2 text-sm text-fg-muted">
+              <AlertDialog.Description className="text-fg-muted mt-2 text-sm">
                 {request.description}
               </AlertDialog.Description>
             ) : null}

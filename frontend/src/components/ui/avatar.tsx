@@ -26,7 +26,7 @@ export function Avatar({
   return (
     <BaseAvatar.Root
       className={cn(
-        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted font-semibold text-fg-secondary ring-1 ring-line select-none",
+        "bg-muted text-fg-secondary ring-line inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold ring-1 select-none",
         SIZES[size],
         className,
       )}

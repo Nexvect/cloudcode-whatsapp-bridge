@@ -91,7 +91,10 @@ export function useNotificationMutations(organizationId: string) {
         }),
       changes: (notificationId) => [
         { queryKey: listsKey, update: (data) => markInLists(data, (n) => n.id === notificationId) },
-        { queryKey: notificationKeys.unread(organizationId), update: (data) => lowerUnread(data, 1) },
+        {
+          queryKey: notificationKeys.unread(organizationId),
+          update: (data) => lowerUnread(data, 1),
+        },
       ],
     }),
     markAllRead: useOptimisticMutation({

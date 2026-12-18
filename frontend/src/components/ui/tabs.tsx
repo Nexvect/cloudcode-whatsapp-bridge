@@ -22,21 +22,25 @@ export function Tabs({
   className?: string;
 }) {
   return (
-    <BaseTabs.Root value={value} onValueChange={(next) => onValueChange(String(next))} className={className}>
-      <BaseTabs.List aria-label={label} className="relative flex gap-1 border-b border-line">
+    <BaseTabs.Root
+      value={value}
+      onValueChange={(next) => onValueChange(String(next))}
+      className={className}
+    >
+      <BaseTabs.List aria-label={label} className="border-line relative flex gap-1 border-b">
         {items.map((item) => (
           <BaseTabs.Tab
             key={item.value}
             value={item.value}
             className={cn(
-              "h-9 cursor-pointer px-3 text-sm font-medium text-fg-muted transition-colors duration-150",
+              "text-fg-muted h-9 cursor-pointer px-3 text-sm font-medium transition-colors duration-150",
               "hover:text-fg data-[active]:text-fg",
             )}
           >
             {item.label}
           </BaseTabs.Tab>
         ))}
-        <BaseTabs.Indicator className="absolute bottom-[-1px] left-0 h-0.5 w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] rounded-full bg-fg transition-[translate,width] duration-200 ease-[var(--ease-enter)]" />
+        <BaseTabs.Indicator className="bg-fg absolute bottom-[-1px] left-0 h-0.5 w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] rounded-full transition-[translate,width] duration-200 ease-[var(--ease-enter)]" />
       </BaseTabs.List>
       {children}
     </BaseTabs.Root>

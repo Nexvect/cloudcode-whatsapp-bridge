@@ -5,7 +5,7 @@ import { cn } from "@/components/ui/cn";
 /** Table shell: a bordered, scrollable frame with a sticky header. */
 export function Table({ className, ...table }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+    <div className="border-line bg-surface overflow-x-auto rounded-xl border">
       <table className={cn("w-full text-left text-sm", className)} {...table} />
     </div>
   );
@@ -14,7 +14,7 @@ export function Table({ className, ...table }: HTMLAttributes<HTMLTableElement>)
 export function THead({ className, ...thead }: HTMLAttributes<HTMLTableSectionElement>) {
   return (
     <thead
-      className={cn("sticky top-0 border-b border-line bg-subtle text-xs text-fg-muted", className)}
+      className={cn("border-line bg-subtle text-fg-muted sticky top-0 border-b text-xs", className)}
       {...thead}
     />
   );
@@ -27,7 +27,7 @@ export function TH({ className, ...th }: ThHTMLAttributes<HTMLTableCellElement>)
 export function TR({ className, ...tr }: HTMLAttributes<HTMLTableRowElement>) {
   return (
     <tr
-      className={cn("border-b border-line-subtle last:border-0 hover:bg-subtle/60", className)}
+      className={cn("border-line-subtle hover:bg-subtle/60 border-b last:border-0", className)}
       {...tr}
     />
   );

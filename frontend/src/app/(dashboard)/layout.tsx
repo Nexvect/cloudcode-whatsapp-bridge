@@ -11,12 +11,12 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
       <ShellProvider>
         <a
           href="#main"
-          className="sr-only z-50 rounded-md bg-surface-raised px-3 py-2 text-sm font-medium text-fg shadow-md focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+          className="bg-surface-raised text-fg sr-only z-50 rounded-md px-3 py-2 text-sm font-medium shadow-md focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
         >
           Skip to content
         </a>
         <RouteTitle />
-        <div className="flex min-h-screen bg-canvas">
+        <div className="bg-canvas flex min-h-screen">
           <Sidebar />
           <div className="flex min-w-0 flex-1 flex-col">
             <TopBar />

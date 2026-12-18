@@ -31,7 +31,7 @@ export function Field({
       .join(" ") || undefined;
   return (
     <div className={cn("space-y-1.5", className)}>
-      <label htmlFor={controlId} className="block text-sm font-medium text-fg">
+      <label htmlFor={controlId} className="text-fg block text-sm font-medium">
         {label}
       </label>
       {children({
@@ -40,12 +40,12 @@ export function Field({
         "aria-invalid": error ? true : undefined,
       })}
       {hint ? (
-        <p id={`${controlId}-hint`} className="text-xs text-fg-muted">
+        <p id={`${controlId}-hint`} className="text-fg-muted text-xs">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${controlId}-error`} className="text-xs text-danger-fg">
+        <p id={`${controlId}-error`} className="text-danger-fg text-xs">
           {error}
         </p>
       ) : null}

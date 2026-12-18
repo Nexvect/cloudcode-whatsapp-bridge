@@ -24,9 +24,9 @@ export default function SettingsLayout({ children }: LayoutProps<"/settings">) {
                   href={section.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "block rounded-md px-2.5 py-1.5 text-ui whitespace-nowrap transition-colors",
+                    "text-ui block rounded-md px-2.5 py-1.5 whitespace-nowrap transition-colors",
                     active
-                      ? "bg-muted font-medium text-fg"
+                      ? "bg-muted text-fg font-medium"
                       : "text-fg-muted hover:bg-subtle hover:text-fg",
                   )}
                 >

@@ -93,7 +93,7 @@ function BellPanel({
   const items = (list.data?.pages[0]?.items ?? []).slice(0, BELL_ITEMS);
   return (
     <div>
-      <div className="flex items-center justify-between border-b border-line-subtle px-4 py-3">
+      <div className="border-line-subtle flex items-center justify-between border-b px-4 py-3">
         <p className="text-sm font-semibold">Notifications</p>
         <Button
           variant="ghost"
@@ -113,7 +113,7 @@ function BellPanel({
             <FormError error={list.error} />
           </div>
         ) : items.length === 0 ? (
-          <p className="px-3 py-8 text-center text-sm text-fg-muted">You are all caught up.</p>
+          <p className="text-fg-muted px-3 py-8 text-center text-sm">You are all caught up.</p>
         ) : (
           <ul>
             {items.map((item) => (
@@ -129,11 +129,11 @@ function BellPanel({
           </ul>
         )}
       </div>
-      <div className="border-t border-line-subtle p-1">
+      <div className="border-line-subtle border-t p-1">
         <Link
           href="/notifications/"
           onClick={close}
-          className="flex h-9 items-center justify-center rounded-md text-ui font-medium text-fg-secondary hover:bg-muted hover:text-fg"
+          className="text-ui text-fg-secondary hover:bg-muted hover:text-fg flex h-9 items-center justify-center rounded-md font-medium"
         >
           View all notifications
         </Link>
@@ -154,15 +154,15 @@ function BellItem({ item, onOpen }: { item: Notification; onOpen: () => void }) 
         <span
           className={cn(
             "block truncate text-sm",
-            unread ? "font-medium text-fg" : "text-fg-secondary",
+            unread ? "text-fg font-medium" : "text-fg-secondary",
           )}
         >
           {item.title}
         </span>
         {item.body ? (
-          <span className="block truncate text-xs text-fg-muted">{item.body}</span>
+          <span className="text-fg-muted block truncate text-xs">{item.body}</span>
         ) : null}
-        <span className="mt-0.5 block text-xs text-fg-subtle">{relativeTime(item.created_at)}</span>
+        <span className="text-fg-subtle mt-0.5 block text-xs">{relativeTime(item.created_at)}</span>
       </span>
       {unread ? <span className="sr-only">(unread)</span> : null}
     </>
@@ -189,7 +189,7 @@ export function NotificationsPage() {
     return (
       <>
         <PageHeader title="Notifications" />
-        <p className="text-sm text-fg-muted">You are not a member of any organization.</p>
+        <p className="text-fg-muted text-sm">You are not a member of any organization.</p>
       </>
     );
   }
@@ -235,7 +235,7 @@ function NotificationList({ organizationId }: { organizationId: string }) {
           New assignments and alerts will show up here.
         </EmptyState>
       ) : (
-        <ul className="divide-y divide-line-subtle overflow-hidden rounded-xl border border-line bg-surface">
+        <ul className="divide-line-subtle border-line bg-surface divide-y overflow-hidden rounded-xl border">
           {items.map((item) => (
             <NotificationRow key={item.id} item={item} onRead={() => markRead.mutate(item.id)} />
           ))}
@@ -264,17 +264,21 @@ function NotificationRow({ item, onRead }: { item: Notification; onRead: () => v
         className={cn("mt-2 size-2 shrink-0 rounded-full", unread ? "bg-info" : "bg-transparent")}
       />
       <div className="min-w-0 flex-1">
-        <p className={cn("text-sm", unread ? "font-medium text-fg" : "text-fg-secondary")}>
+        <p className={cn("text-sm", unread ? "text-fg font-medium" : "text-fg-secondary")}>
           {item.link ? (
-            <Link className="hover:underline" href={item.link} onClick={unread ? onRead : undefined}>
+            <Link
+              className="hover:underline"
+              href={item.link}
+              onClick={unread ? onRead : undefined}
+            >
               {item.title}
             </Link>
           ) : (
             item.title
           )}
         </p>
-        {item.body ? <p className="text-sm text-fg-muted">{item.body}</p> : null}
-        <p className="mt-0.5 text-xs text-fg-subtle">
+        {item.body ? <p className="text-fg-muted text-sm">{item.body}</p> : null}
+        <p className="text-fg-subtle mt-0.5 text-xs">
           <time dateTime={item.created_at} title={new Date(item.created_at).toLocaleString()}>
             {relativeTime(item.created_at)}
           </time>
@@ -296,22 +300,22 @@ function Preferences({ organizationId }: { organizationId: string }) {
   return (
     <section aria-label="Notification preferences">
       <h2 className="mb-1 text-base font-semibold">What to tell me about</h2>
-      <p className="mb-3 text-sm text-fg-muted">Changes save as soon as you flip a switch.</p>
+      <p className="text-fg-muted mb-3 text-sm">Changes save as soon as you flip a switch.</p>
       {preferences.isPending ? (
         <Loading />
       ) : preferences.isError ? (
         <FormError error={preferences.error} />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="border-line bg-surface overflow-hidden rounded-xl border">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-line bg-subtle text-xs text-fg-muted">
+            <thead className="border-line bg-subtle text-fg-muted border-b text-xs">
               <tr>
                 <th className="px-4 py-2 font-medium">When</th>
                 <th className="w-28 px-4 py-2 font-medium">In the app</th>
                 <th className="w-28 px-4 py-2 font-medium">By email</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line-subtle">
+            <tbody className="divide-line-subtle divide-y">
               {preferences.data.map((pref) => (
                 <tr key={pref.kind}>
                   <td className="px-4 py-3">{KIND_LABELS[pref.kind]}</td>

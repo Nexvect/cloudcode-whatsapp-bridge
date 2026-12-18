@@ -53,7 +53,7 @@ export function AcceptInvitationForm() {
       <>
         <h1 className="text-2xl font-semibold">You are in</h1>
         <Notice>Invitation accepted. Sign in as {acceptedEmail} to continue.</Notice>
-        <Link href="/login/" className="block text-sm text-blue-700 underline">
+        <Link href="/login/" className="text-link block text-sm underline">
           Sign in
         </Link>
       </>
@@ -61,7 +61,7 @@ export function AcceptInvitationForm() {
   }
   if (token === "") {
     return (
-      <p role="alert" className="text-sm text-red-800">
+      <p role="alert" className="text-danger-fg text-sm">
         This invitation link is incomplete. Open the link from the email again.
       </p>
     );
@@ -72,7 +72,7 @@ export function AcceptInvitationForm() {
       <form className="space-y-4" onSubmit={onSubmit}>
         {needsAccount ? (
           <>
-            <p className="text-sm text-gray-600">Create your account to join.</p>
+            <p className="text-fg-muted text-sm">Create your account to join.</p>
             <TextField label="Your name" name="full_name" autoComplete="name" required />
             <TextField
               label="Choose a password"
@@ -85,7 +85,7 @@ export function AcceptInvitationForm() {
             />
           </>
         ) : (
-          <p className="text-sm text-gray-600">You were invited to join an organization.</p>
+          <p className="text-fg-muted text-sm">You were invited to join an organization.</p>
         )}
         <FormError error={error} />
         <Button type="submit" busy={busy} className="w-full">

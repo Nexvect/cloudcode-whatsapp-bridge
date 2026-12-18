@@ -45,7 +45,7 @@ function Log({ organizationId }: { organizationId: string }) {
     <div className="max-w-5xl space-y-6">
       <PageHeader title="Automations" />
       <AutomationNav current="/automations/log/" />
-      <p className="text-sm text-gray-600">
+      <p className="text-fg-muted text-sm">
         Every time a rule acted, was skipped or ran in dry run, newest first. Message text is not
         kept here.
       </p>
@@ -69,7 +69,7 @@ function Log({ organizationId }: { organizationId: string }) {
       {executions.isPending ? <Loading /> : null}
       <FormError error={executions.error} />
       {executions.data && executions.data.items.length === 0 ? (
-        <p className="text-sm text-gray-600">No runs yet.</p>
+        <p className="text-fg-muted text-sm">No runs yet.</p>
       ) : null}
 
       <ul className="space-y-3">
@@ -100,17 +100,17 @@ function Log({ organizationId }: { organizationId: string }) {
 
 function ExecutionRow({ execution }: { execution: Execution }) {
   return (
-    <li className="space-y-1 rounded border border-gray-200 p-3 text-sm">
+    <li className="border-line space-y-1 rounded border p-3 text-sm">
       <p className="flex flex-wrap items-center gap-2">
         <Badge tone={STATUS_TONES[execution.status]}>{STATUS_LABELS[execution.status]}</Badge>
         <span className="font-medium">{execution.rule_name ?? "Deleted rule"}</span>
-        <span className="text-gray-500">{TRIGGER_LABELS[execution.trigger]}</span>
-        <time dateTime={execution.started_at} className="text-gray-500">
+        <span className="text-fg-muted">{TRIGGER_LABELS[execution.trigger]}</span>
+        <time dateTime={execution.started_at} className="text-fg-muted">
           {new Date(execution.started_at).toLocaleString()}
         </time>
       </p>
       {execution.skip_reason ? (
-        <p className="text-gray-600">
+        <p className="text-fg-muted">
           {REASON_LABELS[execution.skip_reason] ?? execution.skip_reason}
         </p>
       ) : null}

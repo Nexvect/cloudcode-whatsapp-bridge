@@ -45,7 +45,7 @@ export function ForgotPasswordForm() {
           </Button>
         </form>
       )}
-      <Link href="/login/" className="block text-sm text-blue-700 underline">
+      <Link href="/login/" className="text-link block text-sm underline">
         Back to sign in
       </Link>
     </>
@@ -86,7 +86,7 @@ export function ResetPasswordForm() {
       {done ? (
         <Notice>Your password was changed and you were signed out everywhere.</Notice>
       ) : token === "" ? (
-        <p role="alert" className="text-sm text-red-800">
+        <p role="alert" className="text-danger-fg text-sm">
           This link is incomplete. Open the link from the email again, or request a new one.
         </p>
       ) : (
@@ -108,7 +108,7 @@ export function ResetPasswordForm() {
             required
           />
           {error instanceof Error && error.message === "mismatch" ? (
-            <p role="alert" className="text-sm text-red-800">
+            <p role="alert" className="text-danger-fg text-sm">
               The two passwords do not match.
             </p>
           ) : (
@@ -121,7 +121,7 @@ export function ResetPasswordForm() {
       )}
       <Link
         href={done ? "/login/" : "/forgot-password/"}
-        className="block text-sm text-blue-700 underline"
+        className="text-link block text-sm underline"
       >
         {done ? "Sign in" : "Request a new link"}
       </Link>

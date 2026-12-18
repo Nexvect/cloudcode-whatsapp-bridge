@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ConfirmProvider } from "@/components/ui/confirm";
 import { WhatsAppAccounts } from "@/features/whatsapp/whatsapp-accounts";
 
 vi.mock("@/lib/auth/auth-provider", () => ({
@@ -66,7 +67,9 @@ function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <WhatsAppAccounts />
+      <ConfirmProvider>
+        <WhatsAppAccounts />
+      </ConfirmProvider>
     </QueryClientProvider>,
   );
 }

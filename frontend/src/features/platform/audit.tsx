@@ -87,10 +87,10 @@ function Search() {
       ) : events.isError ? (
         <FormError error={events.error} />
       ) : events.data.items.length === 0 ? (
-        <p className="text-sm text-gray-600">Nothing matches.</p>
+        <p className="text-fg-muted text-sm">Nothing matches.</p>
       ) : (
         <table className="w-full text-left text-sm">
-          <thead className="border-b text-gray-500">
+          <thead className="text-fg-muted border-b">
             <tr>
               <th className="py-2">When</th>
               <th>Organization</th>
@@ -108,13 +108,13 @@ function Search() {
                 <td className="font-mono text-xs">{event.organization_id ?? "platform"}</td>
                 <td className="font-mono text-xs">{event.action}</td>
                 <td>{event.actor_type}</td>
-                <td className="break-all text-gray-700">{describeSummary(event.summary)}</td>
+                <td className="text-fg-secondary break-all">{describeSummary(event.summary)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       )}
-      <p className="mt-2 text-xs text-gray-500">Shows the newest 100. Export gives up to 10,000.</p>
+      <p className="text-fg-muted mt-2 text-xs">Shows the newest 100. Export gives up to 10,000.</p>
     </>
   );
 }

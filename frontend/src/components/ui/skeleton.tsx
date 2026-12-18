@@ -3,7 +3,10 @@ import { cn } from "@/components/ui/cn";
 /** A grey placeholder shaped like the content that is loading. Decorative. */
 export function Skeleton({ className }: { className?: string }) {
   return (
-    <span aria-hidden="true" className={cn("block animate-shimmer rounded-md bg-muted", className)} />
+    <span
+      aria-hidden="true"
+      className={cn("animate-shimmer bg-muted block rounded-md", className)}
+    />
   );
 }
 

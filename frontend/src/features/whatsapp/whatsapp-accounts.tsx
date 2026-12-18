@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { Button, FormError, Notice, SelectField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
 import { RequirePermission } from "@/features/settings/require-permission";
@@ -18,18 +19,18 @@ import { useConnectFlow, type FakeScenario } from "@/features/whatsapp/connect-f
 import { useAuth } from "@/lib/auth/auth-provider";
 
 const STATE_LABELS: Record<Connection["state"], { label: string; tone: string }> = {
-  created: { label: "Starting", tone: "bg-gray-100 text-gray-800" },
-  in_progress: { label: "Waiting for Meta", tone: "bg-gray-100 text-gray-800" },
-  code_received: { label: "Connecting", tone: "bg-blue-50 text-blue-800" },
-  token_exchanged: { label: "Connecting", tone: "bg-blue-50 text-blue-800" },
-  assets_discovered: { label: "Connecting", tone: "bg-blue-50 text-blue-800" },
-  webhook_subscribed: { label: "Connecting", tone: "bg-blue-50 text-blue-800" },
-  syncing: { label: "Syncing", tone: "bg-blue-50 text-blue-800" },
-  validating: { label: "Checking", tone: "bg-blue-50 text-blue-800" },
-  active: { label: "Active", tone: "bg-green-50 text-green-800" },
-  action_required: { label: "Action required", tone: "bg-amber-50 text-amber-900" },
-  failed: { label: "Failed", tone: "bg-red-50 text-red-800" },
-  disconnected: { label: "Disconnected", tone: "bg-gray-100 text-gray-600" },
+  created: { label: "Starting", tone: "bg-muted text-fg" },
+  in_progress: { label: "Waiting for Meta", tone: "bg-muted text-fg" },
+  code_received: { label: "Connecting", tone: "bg-info-subtle text-info-fg" },
+  token_exchanged: { label: "Connecting", tone: "bg-info-subtle text-info-fg" },
+  assets_discovered: { label: "Connecting", tone: "bg-info-subtle text-info-fg" },
+  webhook_subscribed: { label: "Connecting", tone: "bg-info-subtle text-info-fg" },
+  syncing: { label: "Syncing", tone: "bg-info-subtle text-info-fg" },
+  validating: { label: "Checking", tone: "bg-info-subtle text-info-fg" },
+  active: { label: "Active", tone: "bg-success-subtle text-success-fg" },
+  action_required: { label: "Action required", tone: "bg-warning-subtle text-warning-fg" },
+  failed: { label: "Failed", tone: "bg-danger-subtle text-danger-fg" },
+  disconnected: { label: "Disconnected", tone: "bg-muted text-fg-muted" },
 };
 
 export function StateBadge({ state }: { state: Connection["state"] }) {
@@ -80,17 +81,17 @@ function Accounts({ organizationId }: { organizationId: string }) {
   return (
     <div className="max-w-5xl space-y-6">
       <PageHeader title="WhatsApp accounts">{connectButton}</PageHeader>
-      <p className="text-sm text-gray-600">
+      <p className="text-fg-muted text-sm">
         Connect your WhatsApp Business Account through Meta. Your business pays Meta directly for
         WhatsApp conversations; CloudCode never charges for messages.
       </p>
       {config.data?.mode === "fake" ? (
-        <p className="rounded bg-purple-50 px-3 py-2 text-sm text-purple-900">
+        <p className="bg-note-subtle text-note-fg rounded px-3 py-2 text-sm">
           Development mode: a pretend Meta is used. No real WhatsApp account is connected.
         </p>
       ) : null}
       {canManage && config.data && !config.data.configured ? (
-        <p className="rounded bg-amber-50 px-3 py-2 text-sm">
+        <p className="bg-warning-subtle rounded px-3 py-2 text-sm">
           WhatsApp connections are not configured on this server yet. Contact the platform team.
         </p>
       ) : null}
@@ -104,7 +105,7 @@ function Accounts({ organizationId }: { organizationId: string }) {
       ) : connections.isError ? (
         <FormError error={connections.error} />
       ) : connections.data.length === 0 ? (
-        <p className="rounded border border-dashed border-gray-300 p-6 text-center text-sm text-gray-500">
+        <p className="border-line-strong text-fg-muted rounded border border-dashed p-6 text-center text-sm">
           No WhatsApp account connected yet.
         </p>
       ) : (
@@ -139,6 +140,7 @@ function ConnectionCard({
   onReconnect: () => void;
 }) {
   const mutations = useWhatsAppMutations(organizationId);
+  const confirm = useConfirm();
   const state = connection.state;
   const businessName = connection.messaging_accounts[0]?.business_name;
   const canRecheck = state === "active" || state === "action_required";
@@ -147,13 +149,13 @@ function ConnectionCard({
   return (
     <section
       aria-label={`Connection ${businessName ?? connection.id}`}
-      className="space-y-3 rounded border border-gray-200 p-4"
+      className="border-line space-y-3 rounded border p-4"
     >
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="font-medium">{businessName ?? "WhatsApp connection"}</h2>
         <StateBadge state={state} />
         {connection.mode === "coexistence" ? (
-          <span className="rounded bg-purple-50 px-2 py-0.5 text-xs text-purple-900">
+          <span className="bg-note-subtle text-note-fg rounded px-2 py-0.5 text-xs">
             Coexistence
           </span>
         ) : null}
@@ -177,14 +179,15 @@ function ConnectionCard({
               <Button
                 variant="danger"
                 busy={mutations.disconnect.isPending}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      "Disconnect this WhatsApp account? Sending stops immediately and you will need to connect it again to use it.",
-                    )
-                  ) {
-                    mutations.disconnect.mutate(connection.id);
-                  }
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: "Disconnect this WhatsApp account?",
+                    description:
+                      "Sending stops immediately, and you will need to connect it again to use it.",
+                    confirmLabel: "Disconnect",
+                    tone: "danger",
+                  });
+                  if (ok) mutations.disconnect.mutate(connection.id);
                 }}
               >
                 Disconnect
@@ -193,12 +196,12 @@ function ConnectionCard({
           </span>
         ) : null}
       </div>
-      <p className="text-sm text-gray-700" aria-live="polite">
+      <p className="text-fg-secondary text-sm" aria-live="polite">
         {connection.is_working ? "⏳ " : ""}
         {connection.next_action}
       </p>
       {connection.last_error_message && (state === "action_required" || state === "failed") ? (
-        <p role="alert" className="rounded bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="bg-danger-subtle text-danger-fg rounded px-3 py-2 text-sm">
           {connection.last_error_message}
         </p>
       ) : null}
@@ -207,7 +210,7 @@ function ConnectionCard({
       />
       {connection.messaging_accounts.map((account) => (
         <div key={account.id} className="space-y-2">
-          <p className="text-sm text-gray-600">
+          <p className="text-fg-muted text-sm">
             WhatsApp Business Account <span className="font-mono">{account.meta_waba_id}</span>
             {account.name ? ` · ${account.name}` : ""}
             {account.webhook_verified_at ? " · message updates on" : " · message updates off"}
@@ -235,7 +238,7 @@ function PhoneTable({
   if (phones.length === 0) return null;
   return (
     <table className="w-full text-left text-sm">
-      <thead className="border-b text-gray-500">
+      <thead className="text-fg-muted border-b">
         <tr>
           <th className="py-1">Number</th>
           <th>Display name</th>
@@ -266,7 +269,7 @@ function PhoneTable({
                 {canManage ? (
                   <button
                     type="button"
-                    className="text-blue-700 underline"
+                    className="text-link underline"
                     onClick={() => onPause(phone, !phone.sending_paused)}
                   >
                     {phone.sending_paused ? "Resume" : "Pause"}
@@ -283,7 +286,7 @@ function PhoneTable({
 
 function CoexistenceNote() {
   return (
-    <aside className="rounded border border-purple-200 bg-purple-50 p-4 text-sm text-purple-950">
+    <aside className="border-note-line bg-note-subtle text-note-fg rounded border p-4 text-sm">
       <p className="font-medium">About Coexistence (WhatsApp Business App + CloudCode)</p>
       <ul className="mt-2 list-disc space-y-1 pl-5">
         <li>
@@ -318,7 +321,7 @@ function Templates({
     <section aria-label="Message templates" className="space-y-3">
       <div className="flex items-center gap-3">
         <h2 className="text-lg font-medium">Message templates</h2>
-        <span className="text-sm text-gray-500">
+        <span className="text-fg-muted text-sm">
           Create and edit templates in Meta WhatsApp Manager; they appear here after a sync.
         </span>
       </div>
@@ -345,7 +348,7 @@ function Templates({
       ) : templates.isPending ? (
         <Loading />
       ) : (
-        <p className="text-sm text-gray-500">No templates yet.</p>
+        <p className="text-fg-muted text-sm">No templates yet.</p>
       )}
     </section>
   );
@@ -354,7 +357,7 @@ function Templates({
 function TemplateTable({ templates }: { templates: Template[] }) {
   return (
     <table className="w-full text-left text-sm">
-      <thead className="border-b text-gray-500">
+      <thead className="text-fg-muted border-b">
         <tr>
           <th className="py-1">Name</th>
           <th>Language</th>

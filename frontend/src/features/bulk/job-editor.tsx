@@ -136,7 +136,7 @@ function EditorForm({ organizationId, job }: { organizationId: string; job: Job 
         </Link>
       </PageHeader>
       {job ? (
-        <p className="text-sm text-gray-600">
+        <p className="text-fg-muted text-sm">
           Saving a change makes version {job.latest_version + 1}. Past runs keep the version they
           used.
         </p>
@@ -188,13 +188,15 @@ function EditorForm({ organizationId, job }: { organizationId: string; job: Job 
           ))}
         </SelectField>
         {body ? (
-          <p className="rounded bg-gray-50 p-3 text-sm whitespace-pre-wrap text-gray-700">{body}</p>
+          <p className="bg-subtle text-fg-secondary rounded p-3 text-sm whitespace-pre-wrap">
+            {body}
+          </p>
         ) : null}
 
         {form.variables.map((variable, index) => (
           <fieldset
             key={index}
-            className="grid gap-3 rounded border border-gray-200 p-3 sm:grid-cols-3"
+            className="border-line grid gap-3 rounded border p-3 sm:grid-cols-3"
           >
             <legend className="px-1 text-sm font-medium">Variable {index + 1}</legend>
             <SelectField
@@ -271,7 +273,7 @@ function EditorForm({ organizationId, job }: { organizationId: string; job: Job 
           <label className="block text-sm font-medium">
             Contact ids, one per line (up to 1000)
             <textarea
-              className="mt-1 h-28 w-full rounded border border-gray-300 px-3 py-2 font-mono text-xs"
+              className="border-line-strong mt-1 h-28 w-full rounded border px-3 py-2 font-mono text-xs"
               value={form.contactIds}
               onChange={(event) => set({ contactIds: event.target.value })}
             />
@@ -294,7 +296,7 @@ function EditorForm({ organizationId, job }: { organizationId: string; job: Job 
       {showProblems && problems.length ? (
         <ul
           role="alert"
-          className="list-inside list-disc rounded bg-amber-50 p-3 text-sm text-amber-900"
+          className="bg-warning-subtle text-warning-fg list-inside list-disc rounded p-3 text-sm"
         >
           {problems.map((problem) => (
             <li key={problem}>{problem}</li>
@@ -317,7 +319,7 @@ function EditorForm({ organizationId, job }: { organizationId: string; job: Job 
       {versions.data && versions.data.length > 1 ? (
         <section className="space-y-1 text-sm">
           <h2 className="font-medium">Versions</h2>
-          <ul className="text-gray-600">
+          <ul className="text-fg-muted">
             {versions.data.map((version) => (
               <li key={version.id}>
                 Version {version.number}, saved {formatTime(version.created_at)}
@@ -333,22 +335,22 @@ function EditorForm({ organizationId, job }: { organizationId: string; job: Job 
 function PreviewPanel({ result, body }: { result: Preview; body: string | null }) {
   const excluded = Object.entries(result.excluded);
   return (
-    <section aria-label="Audience check" className="space-y-3 rounded border border-gray-200 p-4">
+    <section aria-label="Audience check" className="border-line space-y-3 rounded border p-4">
       <p className="font-medium">
         {result.eligible} of {result.total} contacts would get this message right now.
       </p>
       {result.template_problem ? (
-        <p role="alert" className="text-sm text-red-800">
+        <p role="alert" className="text-danger-fg text-sm">
           The template cannot be sent: {result.template_problem.replaceAll("_", " ")}.
         </p>
       ) : null}
       {result.too_many ? (
-        <p role="alert" className="text-sm text-red-800">
+        <p role="alert" className="text-danger-fg text-sm">
           More than {result.max_recipients} contacts match, which is more than one run may hold.
         </p>
       ) : null}
       {excluded.length ? (
-        <ul className="list-inside list-disc text-sm text-gray-700">
+        <ul className="text-fg-secondary list-inside list-disc text-sm">
           {excluded.map(([reason, count]) => (
             <li key={reason}>
               {count} left out: {exclusionLabel(reason)}
@@ -361,8 +363,8 @@ function PreviewPanel({ result, body }: { result: Preview; body: string | null }
           <p className="font-medium">How it reads for the first few</p>
           <ul className="space-y-2">
             {result.sample.slice(0, 5).map((recipient) => (
-              <li key={recipient.contact_id} className="rounded bg-gray-50 p-2">
-                <span className="text-gray-600">
+              <li key={recipient.contact_id} className="bg-subtle rounded p-2">
+                <span className="text-fg-muted">
                   {recipient.display_name ?? "No name"}, {recipient.e164}:
                 </span>{" "}
                 {body

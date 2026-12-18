@@ -27,11 +27,11 @@ export function ThemeToggle({ className }: { className?: string }) {
       >
         <Sun
           aria-hidden="true"
-          className="absolute transition-[opacity,transform] duration-300 ease-[var(--ease-enter)] dark:rotate-90 dark:scale-50 dark:opacity-0"
+          className="absolute transition-[opacity,transform] duration-300 ease-[var(--ease-enter)] dark:scale-50 dark:rotate-90 dark:opacity-0"
         />
         <Moon
           aria-hidden="true"
-          className="absolute -rotate-90 scale-50 opacity-0 transition-[opacity,transform] duration-300 ease-[var(--ease-enter)] dark:rotate-0 dark:scale-100 dark:opacity-100"
+          className="absolute scale-50 -rotate-90 opacity-0 transition-[opacity,transform] duration-300 ease-[var(--ease-enter)] dark:scale-100 dark:rotate-0 dark:opacity-100"
         />
       </button>
     </Tooltip>

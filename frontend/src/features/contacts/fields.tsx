@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
+import { useConfirm } from "@/components/ui/confirm";
 import { Button, FormError, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
 import {
@@ -38,6 +39,7 @@ function Settings({ organizationId }: { organizationId: string }) {
 function TagList({ organizationId, canManage }: { organizationId: string; canManage: boolean }) {
   const tags = useTags(organizationId);
   const { createTag, deleteTag } = useContactMutations(organizationId);
+  const confirm = useConfirm();
   const [name, setName] = useState("");
 
   const onSubmit = (event: FormEvent) => {
@@ -46,7 +48,7 @@ function TagList({ organizationId, canManage }: { organizationId: string; canMan
   };
 
   return (
-    <section aria-label="Tags" className="space-y-3 rounded border border-gray-200 p-4">
+    <section aria-label="Tags" className="border-line space-y-3 rounded border p-4">
       <h2 className="font-medium">Tags</h2>
       {tags.isPending ? (
         <Loading />
@@ -60,10 +62,14 @@ function TagList({ organizationId, canManage }: { organizationId: string; canMan
               {canManage ? (
                 <Button
                   variant="danger"
-                  onClick={() => {
-                    if (window.confirm(`Delete the tag "${tag.name}" from every contact?`)) {
-                      deleteTag.mutate(tag.id);
-                    }
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: `Delete the tag “${tag.name}”?`,
+                      description: "It is removed from every contact that has it.",
+                      confirmLabel: "Delete tag",
+                      tone: "danger",
+                    });
+                    if (ok) deleteTag.mutate(tag.id);
                   }}
                 >
                   Delete
@@ -120,7 +126,7 @@ function FieldList({ organizationId, canManage }: { organizationId: string; canM
   };
 
   return (
-    <section aria-label="Custom fields" className="space-y-3 rounded border border-gray-200 p-4">
+    <section aria-label="Custom fields" className="border-line space-y-3 rounded border p-4">
       <h2 className="font-medium">Custom fields</h2>
       {fields.data?.length === 0 ? (
         <EmptyState>No custom fields yet.</EmptyState>
@@ -128,11 +134,11 @@ function FieldList({ organizationId, canManage }: { organizationId: string; canM
         <ul className="space-y-1 text-sm">
           {fields.data?.map((field) => (
             <li key={field.id} className="flex items-center gap-3">
-              <span className={field.archived_at ? "text-gray-400 line-through" : ""}>
+              <span className={field.archived_at ? "text-fg-subtle line-through" : ""}>
                 {field.label}
               </span>
-              <span className="font-mono text-gray-500">{field.key}</span>
-              <span className="text-gray-500">{TYPE_LABELS[field.field_type]}</span>
+              <span className="text-fg-muted font-mono">{field.key}</span>
+              <span className="text-fg-muted">{TYPE_LABELS[field.field_type]}</span>
               {canManage ? (
                 <Button
                   variant="secondary"

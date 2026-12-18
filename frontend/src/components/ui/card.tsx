@@ -4,10 +4,7 @@ import { cn } from "@/components/ui/cn";
 
 export function Card({ className, ...div }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div
-      className={cn("rounded-xl border border-line bg-surface shadow-xs", className)}
-      {...div}
-    />
+    <div className={cn("border-line bg-surface rounded-xl border shadow-xs", className)} {...div} />
   );
 }
 
@@ -26,11 +23,14 @@ export function SectionCard({
   className?: string;
 }) {
   return (
-    <section aria-label={title} className={cn("rounded-xl border border-line bg-surface shadow-xs", className)}>
-      <header className="flex items-start justify-between gap-4 border-b border-line-subtle px-5 py-4">
+    <section
+      aria-label={title}
+      className={cn("border-line bg-surface rounded-xl border shadow-xs", className)}
+    >
+      <header className="border-line-subtle flex items-start justify-between gap-4 border-b px-5 py-4">
         <div>
-          <h2 className="text-sm font-semibold text-fg">{title}</h2>
-          {description ? <p className="mt-0.5 text-sm text-fg-muted">{description}</p> : null}
+          <h2 className="text-fg text-sm font-semibold">{title}</h2>
+          {description ? <p className="text-fg-muted mt-0.5 text-sm">{description}</p> : null}
         </div>
         {actions}
       </header>

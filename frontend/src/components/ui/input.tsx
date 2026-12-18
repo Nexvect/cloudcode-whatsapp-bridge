@@ -28,7 +28,12 @@ type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
   maxRows?: number;
 };
 
-export function Textarea({ className, autoGrow = false, maxRows = 10, ...textarea }: TextareaProps) {
+export function Textarea({
+  className,
+  autoGrow = false,
+  maxRows = 10,
+  ...textarea
+}: TextareaProps) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const { value } = textarea;
   useLayoutEffect(() => {

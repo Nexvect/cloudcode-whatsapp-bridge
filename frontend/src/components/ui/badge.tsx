@@ -44,7 +44,7 @@ export function CountBadge({ count, label }: { count: number; label?: string }) 
   return (
     <span
       aria-label={label}
-      className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[11px] leading-none font-semibold text-white tabular-nums"
+      className="bg-danger inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] leading-none font-semibold text-white tabular-nums"
     >
       {count > 99 ? "99+" : count}
     </span>

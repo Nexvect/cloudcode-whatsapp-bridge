@@ -107,7 +107,7 @@ function Contacts({ organizationId }: { organizationId: string }) {
         <EmptyState>No contacts match.</EmptyState>
       ) : (
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-gray-200 text-gray-600">
+          <thead className="border-line text-fg-muted border-b">
             <tr>
               <th className="py-2 font-medium">Name</th>
               <th className="py-2 font-medium">Phone</th>
@@ -118,11 +118,11 @@ function Contacts({ organizationId }: { organizationId: string }) {
           </thead>
           <tbody>
             {contacts.data.items.map((contact) => (
-              <tr key={contact.id} className="border-b border-gray-100">
+              <tr key={contact.id} className="border-line-subtle border-b">
                 <td className="py-2">
                   <Link
                     href={`/contacts/view/?id=${contact.id}`}
-                    className="font-medium text-blue-700 hover:underline"
+                    className="text-link font-medium hover:underline"
                   >
                     {contact.display_name ?? "No name"}
                   </Link>
@@ -195,7 +195,7 @@ function NewContact({ organizationId }: { organizationId: string }) {
   };
 
   return (
-    <section aria-label="Add a contact" className="space-y-3 rounded border border-gray-200 p-4">
+    <section aria-label="Add a contact" className="border-line space-y-3 rounded border p-4">
       <h2 className="font-medium">Add a contact</h2>
       <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
         <TextField label="Name" value={name} onChange={(event) => setName(event.target.value)} />
@@ -247,7 +247,7 @@ function Exports({ organizationId, filters }: { organizationId: string; filters:
     });
 
   return (
-    <section aria-label="Exports" className="space-y-3 rounded border border-gray-200 p-4">
+    <section aria-label="Exports" className="border-line space-y-3 rounded border p-4">
       <div className="flex items-center justify-between">
         <h2 className="font-medium">Export to CSV</h2>
         <Button
@@ -258,12 +258,12 @@ function Exports({ organizationId, filters }: { organizationId: string; filters:
           Export these contacts
         </Button>
       </div>
-      <p className="text-sm text-gray-600">
+      <p className="text-fg-muted text-sm">
         Exports the contacts that match the filters above. Files are kept for one day.
       </p>
       <FormError error={request.error ?? downloadUrl.error ?? exports.error} />
       {exports.data && exports.data.items.length > 0 ? (
-        <ul className="divide-y divide-gray-100 text-sm">
+        <ul className="divide-line-subtle divide-y text-sm">
           {exports.data.items.map((job) => (
             <li key={job.id} className="flex items-center justify-between py-2">
               <span>
