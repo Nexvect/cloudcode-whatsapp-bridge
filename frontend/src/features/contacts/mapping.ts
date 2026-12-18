@@ -94,7 +94,7 @@ const ROW_PROBLEMS: Record<string, string> = {
 /** One sentence a person can act on for a row's error code. */
 export function rowProblem(code: string | null | undefined): string {
   if (!code) return "";
-  return ROW_PROBLEMS[code] ?? `Could not import this row (${code}).`;
+  return ROW_PROBLEMS[code] ?? "This row couldn't be imported. Check its values and try again.";
 }
 
 export function formatBytes(bytes: number): string {

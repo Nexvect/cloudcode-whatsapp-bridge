@@ -85,7 +85,10 @@ describe("useOptimisticMutation", () => {
       { id: "a", read: false },
       { id: "b", read: false },
     ]);
-    expect(notifyError).toHaveBeenCalledWith(error, "Could not mark as read");
+    expect(notifyError).toHaveBeenCalledWith(error, {
+      title: "Could not mark as read",
+      retry: expect.any(Function),
+    });
   });
 
   it("explains a 409 conflict as a change made by someone else", async () => {
@@ -95,6 +98,6 @@ describe("useOptimisticMutation", () => {
 
     act(() => result.current.mutate("a"));
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(notifyError).toHaveBeenCalledWith(error, CONFLICT_MESSAGE);
+    expect(notifyError).toHaveBeenCalledWith(error, { title: CONFLICT_MESSAGE });
   });
 });

@@ -29,6 +29,7 @@ import {
   type QueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 
 import { notifyError } from "@/components/ui/toaster";
 import { ApiError } from "@/lib/api/client";
@@ -70,7 +71,9 @@ export function useOptimisticMutation<TData, TVariables = void>({
   scope,
 }: OptimisticMutationOptions<TData, TVariables>) {
   const queryClient = useQueryClient();
-  return useMutation<TData, Error, TVariables, { snapshot: Snapshot }>({
+  // The error toast's Retry runs the same mutation again with the same variables.
+  const mutateRef = useRef<(variables: TVariables) => void>(() => undefined);
+  const mutation = useMutation<TData, Error, TVariables, { snapshot: Snapshot }>({
     mutationKey,
     mutationFn,
     scope: scope ? { id: scope } : undefined,
@@ -86,12 +89,12 @@ export function useOptimisticMutation<TData, TVariables = void>({
       }
       return { snapshot };
     },
-    onError: (error, _variables, context) => {
+    onError: (error, variables, context) => {
       for (const [key, data] of context?.snapshot ?? []) queryClient.setQueryData(key, data);
       if (error instanceof ApiError && error.status === 409) {
-        notifyError(error, CONFLICT_MESSAGE);
+        notifyError(error, { title: CONFLICT_MESSAGE });
       } else {
-        notifyError(error, errorTitle);
+        notifyError(error, { title: errorTitle, retry: () => mutateRef.current(variables) });
       }
     },
     onSuccess: (data, variables) => onSuccess?.(data, variables),
@@ -103,6 +106,11 @@ export function useOptimisticMutation<TData, TVariables = void>({
       return Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
     },
   });
+  const { mutate } = mutation;
+  useEffect(() => {
+    mutateRef.current = mutate;
+  }, [mutate]);
+  return mutation;
 }
 
 /**

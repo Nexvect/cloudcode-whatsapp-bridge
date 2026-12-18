@@ -149,7 +149,7 @@ export function Composer({
       // Put the words back so nothing typed is lost.
       onError: (error) => {
         setNote((current) => current || body);
-        notifyError(error, "Could not save the note");
+        notifyError(error, "Couldn't save the note");
       },
     });
   }
