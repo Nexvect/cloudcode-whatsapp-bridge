@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch, type Schemas } from "@/lib/api/client";
+import { useOptimisticMutation } from "@/lib/query/optimistic";
 
 export type ContactSummary = Schemas["ContactSummary"];
 export type Contact = Schemas["ContactRead"];
@@ -228,6 +229,69 @@ export function useContactMutations(organizationId: string) {
       onSettled: refresh,
     }),
   };
+}
+
+export type BulkTagChange = {
+  /** The selected contacts as the list shows them (their current tags are kept). */
+  contacts: ContactSummary[];
+  tag: Tag;
+  mode: "add" | "remove";
+};
+
+/** The tag ids a contact should end up with after adding or removing one tag. */
+export function nextTagIds(contact: ContactSummary, tagId: string, mode: "add" | "remove") {
+  const ids = contact.tags.map((tag) => tag.id).filter((id) => id !== tagId);
+  return mode === "add" ? [...ids, tagId] : ids;
+}
+
+/** Page of contacts with one tag added to or removed from the given contacts. */
+export function patchTagsInPage(
+  page: Page<ContactSummary>,
+  ids: Set<string>,
+  tag: Tag,
+  mode: "add" | "remove",
+): Page<ContactSummary> {
+  return {
+    ...page,
+    items: page.items.map((contact) => {
+      if (!ids.has(contact.id)) return contact;
+      const others = contact.tags.filter((existing) => existing.id !== tag.id);
+      return { ...contact, tags: mode === "add" ? [...others, tag] : others };
+    }),
+  };
+}
+
+/**
+ * Adds or removes one tag on many contacts. The API sets tags one contact at a time, so this
+ * sends one request per contact (in order) while the list shows the result at once (pattern B).
+ * If any request fails, the list goes back and refetches, so it shows what the server kept.
+ */
+export function useBulkTag(organizationId: string) {
+  return useOptimisticMutation({
+    mutationKey: [organizationId, "contacts", "bulk-tag"],
+    scope: `${organizationId}-contact-tags`,
+    errorTitle: "Could not change tags on every contact",
+    mutationFn: async ({ contacts, tag, mode }: BulkTagChange) => {
+      for (const contact of contacts) {
+        await apiFetch<Contact>(`${base(organizationId)}/contacts/${contact.id}/tags`, {
+          method: "PUT",
+          json: { tag_ids: nextTagIds(contact, tag.id, mode) },
+        });
+      }
+      return contacts.length;
+    },
+    changes: ({ contacts, tag, mode }) => {
+      const ids = new Set(contacts.map((contact) => contact.id));
+      return [
+        {
+          queryKey: [organizationId, "contacts", "list"],
+          update: (data) =>
+            data ? patchTagsInPage(data as Page<ContactSummary>, ids, tag, mode) : data,
+        },
+      ];
+    },
+    invalidate: () => [contactKeys.all(organizationId)],
+  });
 }
 
 export function useImportMutations(organizationId: string) {

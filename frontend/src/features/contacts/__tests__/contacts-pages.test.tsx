@@ -139,6 +139,94 @@ describe("ContactList, add and empty states", () => {
   });
 });
 
+describe("ContactList, bulk tag", () => {
+  const SALES = { id: "t2", name: "Sales", color: null };
+
+  function stub(onPut: (url: string, body: unknown) => Response) {
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (init?.method === "PUT") return Promise.resolve(onPut(url, JSON.parse(String(init.body))));
+      if (url.includes("/contacts?"))
+        return Promise.resolve(
+          json(200, {
+            items: [summary("c1", "Ali Khan"), summary("c2", "Sara Ali"), summary("c3", "Omar")],
+            next_cursor: null,
+          }),
+        );
+      if (url.endsWith("/contact-tags"))
+        return Promise.resolve(json(200, [{ id: "t1", name: "VIP", color: null }, SALES]));
+      return Promise.resolve(json(200, url.includes("/contact-exports") ? { items: [] } : []));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  it("adds a tag to the selected contacts at once, keeping their other tags", async () => {
+    const puts: Array<[string, unknown]> = [];
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    stub((url, body) => {
+      puts.push([url, body]);
+      return json(200, {});
+    });
+    // Hold the first answer back to prove the list changes before the server answers.
+    const fetchMock = vi.mocked(fetch);
+    const original = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url, init) => {
+      if ((init as RequestInit | undefined)?.method === "PUT") await held;
+      return original(url, init);
+    });
+    wrap(<ContactList />);
+
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Select Ali Khan" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Omar" }));
+    const header = screen.getByRole("checkbox", { name: "Select all contacts on this page" });
+    expect(header).not.toBeChecked();
+    expect((header as HTMLInputElement).indeterminate).toBe(true);
+
+    const bar = screen.getByRole("region", { name: "Selected contacts" });
+    expect(within(bar).getByText("2 selected")).toBeVisible();
+    fireEvent.click(within(bar).getByRole("button", { name: "Add tag" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Sales" }));
+
+    const ali = screen.getByRole("link", { name: "Ali Khan" }).closest("tr")!;
+    const sara = screen.getByRole("link", { name: "Sara Ali" }).closest("tr")!;
+    expect(await within(ali).findByText("Sales")).toBeVisible();
+    expect(within(sara).queryByText("Sales")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Selected contacts" })).toBeNull();
+
+    release();
+    await waitFor(() => expect(puts).toHaveLength(2));
+    expect(puts).toEqual([
+      ["/api/v1/organizations/org1/contacts/c1/tags", { tag_ids: ["t1", "t2"] }],
+      ["/api/v1/organizations/org1/contacts/c3/tags", { tag_ids: ["t1", "t2"] }],
+    ]);
+  });
+
+  it("selects the whole page from the header and removes a tag", async () => {
+    const puts: unknown[] = [];
+    stub((_url, body) => {
+      puts.push(body);
+      return json(200, {});
+    });
+    wrap(<ContactList />);
+
+    await screen.findByRole("link", { name: "Ali Khan" });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all contacts on this page" }));
+    expect(screen.getByText("3 selected")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Remove tag" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "VIP" }));
+    await waitFor(() => expect(puts).toEqual([{ tag_ids: [] }, { tag_ids: [] }, { tag_ids: [] }]));
+  });
+
+  it("shows no checkboxes to people who can only read", async () => {
+    auth.permissions = ["contacts.read"];
+    stub(() => json(200, {}));
+    wrap(<ContactList />);
+    await screen.findByRole("link", { name: "Ali Khan" });
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+});
+
 describe("duplicate Group", () => {
   const group = {
     reason: "phone" as const,
