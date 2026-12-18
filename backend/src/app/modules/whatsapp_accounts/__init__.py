@@ -44,6 +44,7 @@ from app.modules.whatsapp_accounts.operations import (
     organization_numbers,
     set_number_paused,
 )
+from app.modules.whatsapp_accounts.secrets import rotate_secrets
 from app.modules.whatsapp_accounts.senders import Sender, resolve_sender
 
 __all__ = [
@@ -81,6 +82,7 @@ __all__ = [
     "quality_rank",
     "record_webhook_seen",
     "resolve_sender",
+    "rotate_secrets",
     "sender_number_info",
     "set_number_paused",
     "template_content_hash",

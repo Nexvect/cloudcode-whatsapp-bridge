@@ -23,7 +23,7 @@ The phases follow the spec's dependency order (§27, Work Packages 1–10). Each
 | 7 | Automation engine | WP7, §12 | Rules: first match, no loops, takeover-aware | ✅ Done |
 | 8 | Bulk Messaging | WP8, §13 | Saved, reusable, safe bulk campaigns | ✅ Done |
 | 9 | Reports, notifications, platform ops | WP9, §17–18, §24 | Reports, notification centre, kill switches, DLQ replay | ✅ Done |
-| 10 | Hardening & launch | WP10, §26, §28 | Load/security tests, drills, UAT, go-live | Planned |
+| 10 | Hardening & launch | WP10, §26, §28 | Load/security tests, drills, UAT, go-live | 🟡 Code done; staging and owner items open |
 
 ### Track 0: Meta readiness (spec WP0). Start immediately, it is not code.
 
@@ -382,6 +382,11 @@ touching the database**.
 - UAT with representative users; launch checklist (§28) signed off.
 
 **Exit:** every §28 checklist item passes or has a formally accepted exception.
+
+**Status (2026-12-18):** the code side is built: route access inventory and tests, key
+rotation command, `load-webhooks` command, image scans, organization suspend/archive, runbooks,
+ASVS L2 self-review and a [launch checklist](launch-checklist.md). Still open: drills and load
+runs on staging, alert routing, Meta App Review, UAT, a penetration test decision, retention.
 
 ---
 

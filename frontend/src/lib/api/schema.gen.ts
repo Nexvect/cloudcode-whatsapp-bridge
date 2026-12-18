@@ -1881,6 +1881,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/operations/organizations/{organization_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Suspend, archive or reactivate an organization */
+        put: operations["set_organization_status_api_v1_platform_operations_organizations__organization_id__status_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/operations/outbox-events": {
         parameters: {
             query?: never;
@@ -3951,6 +3968,12 @@ export interface components {
          * @enum {string}
          */
         OrganizationStatus: "active" | "suspended" | "archived";
+        /** OrganizationStatusSet */
+        OrganizationStatusSet: {
+            /** Reason */
+            reason: string;
+            status: components["schemas"]["OrganizationStatus"];
+        };
         /**
          * OrganizationUpdate
          * @description Fields a Client Admin may change. Status changes are platform operations (Phase 9).
@@ -9966,6 +9989,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PhoneNumberHealthRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_organization_status_api_v1_platform_operations_organizations__organization_id__status_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationStatusSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationRead"];
                 };
             };
             /** @description Validation Error */

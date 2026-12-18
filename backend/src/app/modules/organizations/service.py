@@ -28,7 +28,7 @@ from app.modules.organizations.exceptions import (
     OrganizationNotFoundError,
     OrganizationSlugTakenError,
 )
-from app.modules.organizations.models import Organization
+from app.modules.organizations.models import Organization, OrganizationStatus
 from app.modules.organizations.repository import OrganizationRepository
 from app.modules.organizations.schemas import (
     OrganizationCreate,
@@ -162,6 +162,39 @@ class OrganizationService:
         result = OrganizationRead.model_validate(organization)
         self.session.commit()
         return result
+
+    def set_status(
+        self,
+        organization_id: UUID,
+        new_status: OrganizationStatus,
+        *,
+        reason: str,
+        actor: AuditActor,
+    ) -> OrganizationRead:
+        """Suspend, archive or reactivate an organization (a platform operation).
+
+        Anything but ``active`` locks members out and stops all sending: bulk runs pause and
+        messages still queued are rejected at delivery. The data stays, so reactivating gives
+        members everything back. Setting the current status changes nothing. The caller commits.
+        """
+        organization = self.repository.get(organization_id)
+        if organization is None:
+            raise OrganizationNotFoundError
+        before = organization.status
+        if before is not new_status:
+            organization.status = new_status
+            record_audit(
+                self.session,
+                actor=actor,
+                action="organization.status_changed",
+                organization_id=organization.id,
+                entity_type="organization",
+                entity_id=organization.id,
+                summary={"before": before.value, "after": new_status.value, "reason": reason},
+            )
+            self.session.flush()
+            self.session.refresh(organization)
+        return OrganizationRead.model_validate(organization)
 
     def list_organizations(self, params: PageParams) -> Page[OrganizationRead]:
         # Fetch one extra row to know whether another page exists.

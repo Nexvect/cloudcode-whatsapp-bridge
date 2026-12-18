@@ -84,10 +84,10 @@ and docs.
 | 6 | Shared inbox and live updates | ✅ on `main` (PR #5) |
 | 7 | Automation rules | ✅ on `main` (PR #6) |
 | 8 | Bulk messaging | ✅ on `main` (PR #7) |
-| 9 | Reports, notifications, platform console, support access, metrics | ✅ branch `claude/phase9` |
-| 10 | Hardening and launch | planned in `docs/roadmap.md` |
+| 9 | Reports, notifications, platform console, support access, metrics | ✅ on `main` (PR #8) |
+| 10 | Hardening: route access inventory, key rotation, load command, image scans, organization status, runbooks | ✅ branch `claude/phase10`; staging and owner items open (`docs/launch-checklist.md`) |
 
-At the time of writing, Phase 9 passes 509 backend tests and 94 frontend tests. Phase 8 passed 480 backend tests and 85 frontend tests. Phase 7 passed 447 backend tests and 72 frontend tests. Phase 6 passed 389 backend tests and 59 frontend tests (Phase 5: 358
+At the time of writing, Phase 10 passes 529 backend tests and 96 frontend tests. Phase 9 passed 509 backend tests and 94 frontend tests. Phase 8 passed 480 backend tests and 85 frontend tests. Phase 7 passed 447 backend tests and 72 frontend tests. Phase 6 passed 389 backend tests and 59 frontend tests (Phase 5: 358
 backend, 44 frontend) (Phase 4b: 292
 backend tests; Phase 4 alone: 229). Phase 3 passed:
 - backend: ruff, mypy, lint-imports, `alembic check`, 184 pytest tests;
@@ -352,6 +352,36 @@ Choices made without the spec (check with the owner):
 - error monitoring needs `ERROR_MONITORING_DSN` and the `sentry-sdk` package, which is not in
   the lock file; nothing is sent without both;
 - Meta `account_update` webhooks (bans, restrictions) are still only stored for review.
+
+## 5h. Phase 10: hardening and launch
+
+Design and reasons: ADR [0017](adr/0017-hardening-and-launch.md). Code: `api/inventory.py`
+and `scripts/route_inventory.py` (writes `docs/security/route-inventory.md`; tests in
+`tests/architecture/test_route_inventory.py` and `tests/integration/test_route_access.py`);
+`infrastructure/key_rotation.py`, `identity/secrets.py`, `whatsapp_accounts/secrets.py`,
+`outbox.rotate_payload_secrets` and `operations/key_rotation.py` behind
+`python -m app.cli rotate-encryption-keys`; `python -m app.cli load-webhooks`;
+`OrganizationService.set_status` behind `PUT /platform/operations/organizations/{id}/status`
+(the console's organization panel has a status control); a `containers` job in
+`.github/workflows/security.yml`. Docs: `docs/runbooks/` (incident, rollback, key rotation,
+organization offboarding, resilience drills), `docs/security/asvs-l2.md`,
+`docs/launch-checklist.md`. No migration.
+
+Choices made without the spec (check with the owner):
+- when you add a public route, add it to `PUBLIC_ROUTES` in `api/inventory.py` with a reason,
+  then run `uv run python scripts/route_inventory.py ../docs/security/route-inventory.md`;
+- load is measured with our own `load-webhooks` command instead of k6 or Locust (no new tool);
+  it runs only in local/test and only against this machine or a container next to it;
+- the image scan fails only on CRITICAL problems that have a fix; HIGH ones are listed;
+- only Super Admin (`platform.operations.manage`) can suspend, archive or reactivate an
+  organization, with a reason of at least 3 characters; any status can go to any other;
+- suspending rejects messages still waiting to go out (it does not hold them) and pauses bulk
+  runs; to hold messages instead, pause the organization's sending;
+- nothing deletes an organization's data; retention is the owner's decision.
+
+Not done here, because it needs a staging server or the owner: the drills and load runs on
+staging, alert routing to a person, Meta App Review, UAT, a penetration test, retention
+periods. See `docs/launch-checklist.md`.
 
 ## 6. What the owner must supply for real Meta (later)
 

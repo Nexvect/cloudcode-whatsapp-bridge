@@ -1,8 +1,9 @@
 """Platform console endpoints (``/platform/...``) and the organization's view of support access.
 
-Permissions: reading needs ``platform.operations.read``; replaying and reprocessing need
-``platform.operations.manage``; number pauses need ``platform.outbound.pause``; opening support
-access needs ``platform.support_access``. Everything that changes something is audited.
+Permissions: reading needs ``platform.operations.read``; replaying, reprocessing and changing an
+organization's status need ``platform.operations.manage``; number pauses need
+``platform.outbound.pause``; opening support access needs ``platform.support_access``.
+Everything that changes something is audited.
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ from app.modules.messaging import pause_overview, recent_outbound_outcomes
 from app.modules.operations.schemas import (
     NumberPauseSet,
     OrganizationHealthRead,
+    OrganizationStatusSet,
     OutboxEventRead,
     OutboxSummaryRead,
     OverviewRead,
@@ -50,7 +52,11 @@ from app.modules.operations.schemas import (
     WebhookEventRead,
     WebhookSummaryRead,
 )
-from app.modules.organizations import OrganizationNotFoundError, OrganizationService
+from app.modules.organizations import (
+    OrganizationNotFoundError,
+    OrganizationRead,
+    OrganizationService,
+)
 from app.modules.webhooks import (
     WebhookProcessingState,
     list_review_events,
@@ -145,6 +151,27 @@ def list_organization_health(
             )
         )
     return Page(items=items, next_cursor=page.next_cursor)
+
+
+@router.put(
+    "/organizations/{organization_id}/status",
+    summary="Suspend, archive or reactivate an organization",
+)
+def set_organization_status(  # FastAPI dependencies
+    organization_id: UUID,
+    body: OrganizationStatusSet,
+    principal: OpsManage,
+    session: DbSession,
+    settings: AppSettings,
+) -> OrganizationRead:
+    organization = OrganizationService(session, settings).set_status(
+        organization_id,
+        body.status,
+        reason=body.reason,
+        actor=principal.audit_actor(as_platform=True),
+    )
+    session.commit()
+    return organization
 
 
 @router.get(

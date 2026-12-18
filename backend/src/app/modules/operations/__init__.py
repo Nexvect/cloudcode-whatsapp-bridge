@@ -5,6 +5,7 @@ events, reprocess webhooks, search and export the audit trail across organizatio
 number-level kill switches and open time-bound support access. Every change is audited.
 """
 
+from app.modules.operations.key_rotation import rotate_encryption_keys
 from app.modules.operations.metrics import render_metrics
 
-__all__ = ["render_metrics"]
+__all__ = ["render_metrics", "rotate_encryption_keys"]

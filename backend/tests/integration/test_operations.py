@@ -438,6 +438,39 @@ class TestPlatformConsole:
         resumed = env.client.delete(path, headers=admin)
         assert resumed.status_code == 200 and resumed.json()["sending_paused"] is False
 
+    def test_suspending_an_organization_locks_members_out_until_reactivated(
+        self, env: Env, factory: Factory, support: dict[str, str], admin: dict[str, str]
+    ) -> None:
+        path = f"/api/v1/platform/operations/organizations/{env.organization_id}/status"
+        suspend = {"status": "suspended", "reason": "contract ended"}
+        assert env.client.get(env.url("/contacts"), headers=env.headers).status_code == 200
+        # Read-only platform staff and the organization's own admin cannot change the status.
+        assert env.client.put(path, json=suspend, headers=support).status_code == 403
+        assert env.client.put(path, json=suspend, headers=env.headers).status_code == 403
+        unknown = f"/api/v1/platform/operations/organizations/{uuid4()}/status"
+        assert env.client.put(unknown, json=suspend, headers=admin).status_code == 404
+
+        other = factory.organization()
+        changed = env.client.put(path, json=suspend, headers=admin)
+        assert changed.status_code == 200, changed.text
+        assert changed.json()["status"] == "suspended"
+        assert env.client.get(env.url("/contacts"), headers=env.headers).status_code == 404
+        # Only this organization changed.
+        with platform_scope(env.db):
+            env.db.refresh(other)
+            assert other.status.value == "active"
+            entries = env.db.scalars(
+                select(AuditEvent).where(
+                    AuditEvent.organization_id == env.organization_id,
+                    AuditEvent.action == "organization.status_changed",
+                )
+            ).all()
+        assert [entry.summary["reason"] for entry in entries] == ["contract ended"]
+
+        back = env.client.put(path, json={"status": "active", "reason": "renewed"}, headers=admin)
+        assert back.status_code == 200 and back.json()["status"] == "active"
+        assert env.client.get(env.url("/contacts"), headers=env.headers).status_code == 200
+
     def test_platform_audit_search_spans_organizations(
         self, env: Env, factory: Factory, support: dict[str, str]
     ) -> None:
