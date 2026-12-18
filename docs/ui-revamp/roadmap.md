@@ -1,6 +1,6 @@
 # UI/UX revamp roadmap: 3 phases
 
-Status: Phases 1 and 2 built and merged; Phase 3 partly built (see "What Phase 3 delivered"). Built on the audit and research in [research.md](research.md).
+Status: Phases 1 and 2 built and merged; Phase 3 built as a draft (see "What Phase 3 delivered", including what is left). Built on the audit and research in [research.md](research.md).
 Each phase ends with working, tested, deployable software, like the delivery roadmap in
 [../roadmap.md](../roadmap.md). The backend does not change, except where a phase says
 "needs an API" (listed in each phase's risks).
@@ -395,7 +395,7 @@ whole product feels finished.
 
 ### What Phase 3 delivered
 
-One draft PR covering the first slice of each area below; the rest is listed after it.
+One draft PR (#14), in two parts; what is left is listed after it.
 
 - **Load errors** (`components/ui/query-error.tsx`): every failed list or page load outside
   the inbox now says what could not load, shows the reason, and has a Retry button
@@ -425,19 +425,46 @@ One draft PR covering the first slice of each area below; the rest is listed aft
   contacts, automations, notifications and system status, in the light and the dark theme,
   and fails on any serious or critical finding. All pass. jsdom does no layout, so axe's
   colour-contrast rule is off there; contrast is covered by the token test and needs a browser.
-- **Tests**: frontend total 164.
+
+Part 2:
+
+- **Reports** (`features/reports/reports.tsx`, `components/ui/bar-chart.tsx`): KPI tiles with
+  "+N% vs previous period" (green when better; for response times lower is better), quick
+  period buttons, bar charts for messages and conversations per day, the numbers per day in a
+  collapsible table, and "Export CSV". The chart is a small dependency-free component (CSS
+  bars, `role="img"` with a text summary), so the chart library decision below can wait.
+  CSV cells that start like a formula get a leading apostrophe (`lib/csv.ts`).
+- **Settings** (`features/settings/*`): an overview page of setting cards; organization
+  details in a card with a sticky save bar (`components/ui/save-bar.tsx`: shown only when
+  something changed, with Discard) and an optimistic save; users as a table with avatars,
+  status badges, a role select per row and a menu for remove or reactivate, invites in a
+  dialog; teams as cards with a menu (rename in a dialog, make default, archive), so no
+  browser `prompt` is left.
+- **Contacts, bulk tag:** tick rows (or the whole page) and add or remove a tag on all of
+  them at once from a bar above the table. The API has no bulk endpoint, so `useBulkTag`
+  sends one tag update per contact in turn, optimistically, and refetches after.
+- **Contacts, import:** four steps (Upload, Match columns, Review, Import) with a stepper
+  (`components/ui/stepper.tsx`); Review shows what the first rows would do before Start;
+  Back keeps the choices; a finished import can download its failed rows as a CSV.
+- **Bulk job editor:** four steps (Details, Message, Audience, Review). Each step checks only
+  its own fields before Next; Review sums up the job and checks the audience by itself. An
+  existing job opens with every step reachable from the stepper. There is no schedule step:
+  jobs run when started from the list, and the API has no schedule field.
+- **Automation rule editor:** a When / If / Then builder. A one-line summary of the rule
+  under the title, conditions joined by "and", numbered actions joined by "then" with Move
+  up / Move down, add menus in place of a type select, and cooldown, dry run and on/off in
+  a "Safety" card. Field labels and the saved shape are unchanged.
+- **Accessibility checks** now also cover reports, users, teams, the rule editor, the bulk
+  job editor and the contact import.
+- **Tests**: frontend total 193.
 
 Left out, and why:
 
-- **Contacts:** row selection with bulk tag, inline edit of name and fields, the contact as a
-  side sheet, the 4-step import wizard and the side-by-side duplicate compare. Each is a
-  sizeable change of its own.
-- **Bulk:** the job editor as steps (audience, message, schedule, review); runs with progress
-  bars need recipient counts in the run summary API, which it does not return.
-- **Automations:** drag to reorder (the buttons cover keyboard and touch); the rule editor
-  rewrite as a When / If / Then builder (the largest form, kept as is for now).
-- **Reports charts:** waits on the chart library decision below.
-- **Settings:** shared section layout and sticky save bar; users and teams as tables.
+- **Contacts:** inline edit of name and fields, the contact as a side sheet, and the
+  side-by-side duplicate compare. Each is a sizeable change of its own.
+- **Bulk:** runs with progress bars need recipient counts in the run summary API, which it
+  does not return.
+- **Automations:** drag to reorder (the buttons cover keyboard and touch).
 - **Platform operator pages:** not restyled yet.
 - **Home:** "today's messages in and out" needs a reports endpoint for today; exact inbox
   counts need a count API.

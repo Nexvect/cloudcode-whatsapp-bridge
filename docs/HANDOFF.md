@@ -88,9 +88,9 @@ and docs.
 | 10 | Hardening: route access inventory, key rotation, load command, image scans, organization status, runbooks | ✅ on `main` (PR #9); staging and owner items open (`docs/launch-checklist.md`) |
 | UI 1 | UI revamp Phase 1: design tokens, light and dark themes, component kit, new app shell, ⌘K palette, toasts, optimistic helper, confirm dialogs | ✅ merged; see `docs/ui-revamp/roadmap.md` |
 | UI 2 | UI revamp Phase 2: full-height inbox, virtualised list and timeline, cursor paging, Reply/Note composer, template combobox, optimistic send with retry, keyboard shortcuts | ✅ see `docs/ui-revamp/roadmap.md`, "What Phase 2 delivered" |
-| UI 3 | UI revamp Phase 3 (part): retryable load errors, home setup checklist, automation rules with instant on/off and reorder, contacts table and add dialog, notifications by day, bulk message preview, password show/hide, system status, axe checks in both themes | 🟡 draft, see `docs/ui-revamp/roadmap.md`, "What Phase 3 delivered" |
+| UI 3 | UI revamp Phase 3: retryable load errors, home setup checklist, automation rules with instant on/off and reorder, rule editor as When / If / Then, contacts table with bulk tag and a 4-step import, bulk job editor in steps, reports with charts and CSV, settings overview, save bar and tables, notifications by day, password show/hide, system status, axe checks in both themes | 🟡 draft, see `docs/ui-revamp/roadmap.md`, "What Phase 3 delivered" |
 
-At the time of writing, Phase 10 passes 529 backend tests and 96 frontend tests; UI revamp Phase 1 brings the frontend to 113, Phase 2 to 137, Phase 3 (part) to 164. Phase 9 passed 509 backend tests and 94 frontend tests. Phase 8 passed 480 backend tests and 85 frontend tests. Phase 7 passed 447 backend tests and 72 frontend tests. Phase 6 passed 389 backend tests and 59 frontend tests (Phase 5: 358
+At the time of writing, Phase 10 passes 529 backend tests and 96 frontend tests; UI revamp Phase 1 brings the frontend to 113, Phase 2 to 137, Phase 3 to 193. Phase 9 passed 509 backend tests and 94 frontend tests. Phase 8 passed 480 backend tests and 85 frontend tests. Phase 7 passed 447 backend tests and 72 frontend tests. Phase 6 passed 389 backend tests and 59 frontend tests (Phase 5: 358
 backend, 44 frontend) (Phase 4b: 292
 backend tests; Phase 4 alone: 229). Phase 3 passed:
 - backend: ruff, mypy, lint-imports, `alembic check`, 184 pytest tests;
@@ -418,7 +418,7 @@ Details: [ui-revamp/roadmap.md](ui-revamp/roadmap.md), "What Phase 2 delivered".
   gives elements with `data-virtual-root` a fake size; put that attribute on any new
   virtualised scroll root.
 
-## 5k. UI revamp Phase 3, first part (frontend only)
+## 5k. UI revamp Phase 3 (frontend only)
 
 Details: [ui-revamp/roadmap.md](ui-revamp/roadmap.md), "What Phase 3 delivered", including
 what is left. No backend change.
@@ -430,6 +430,11 @@ what is left. No backend change.
 - `app/__tests__/accessibility.test.tsx` runs axe on key screens in both themes. Add a screen
   there when you rebuild it; give the fetch stub a bare array for plain lists and
   `{items, next_cursor}` only for paged ones.
+- New pieces: `Stepper` for multi-step flows, `SaveBar` for settings forms, `BarChart` for
+  small charts, `SkeletonTableRows` in the table kit, and `lib/csv.ts` (`toCsv`, which escapes
+  formula-like cells, and `downloadCsv`).
+- `useBulkTag` changes one tag on many contacts with one request per contact; swap it for a
+  bulk endpoint if the API grows one.
 
 ## 6. What the owner must supply for real Meta (later)
 
