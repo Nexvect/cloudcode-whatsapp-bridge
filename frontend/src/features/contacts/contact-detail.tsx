@@ -58,7 +58,7 @@ function Detail({ organizationId, contactId }: { organizationId: string; contact
   return (
     <div className="max-w-4xl space-y-6">
       <PageHeader title={data.display_name ?? "No name"}>
-        <Badge tone={data.status === "active" ? "success" : "neutral"} dot>
+        <Badge tone={data.status === "active" ? "success" : "neutral"}>
           {STATUS_LABELS[data.status]}
         </Badge>
       </PageHeader>

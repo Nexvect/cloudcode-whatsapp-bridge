@@ -12,35 +12,19 @@ import { cn } from "@/components/ui/cn";
  */
 export function AuthShowcase() {
   return (
-    <aside className="bg-subtle border-line-subtle relative hidden min-h-screen overflow-hidden border-r lg:flex lg:flex-col">
-      {/* A fine grid that fades out towards the edges. */}
-      <div
-        aria-hidden="true"
-        className="text-line absolute inset-0 [mask-image:radial-gradient(ellipse_70%_60%_at_50%_45%,black,transparent)]"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)",
-          backgroundSize: "32px 32px",
-        }}
-      />
-      {/* One soft WhatsApp-green light behind the picture. */}
-      <div
-        aria-hidden="true"
-        className="bg-whatsapp absolute top-[30%] left-1/2 size-[28rem] -translate-x-1/2 rounded-full opacity-[0.07] blur-3xl dark:opacity-[0.1]"
-      />
-
-      <div className="relative flex items-center gap-2.5 p-10">
-        <span className="bg-accent text-on-accent flex size-8 items-center justify-center rounded-lg shadow-xs">
+    <aside className="bg-subtle border-line-subtle hidden min-h-screen overflow-hidden border-r lg:flex lg:flex-col">
+      <div className="flex items-center gap-2.5 p-10">
+        <span className="bg-accent text-on-accent flex size-8 items-center justify-center rounded-lg">
           <MessageCircle aria-hidden="true" className="size-4" />
         </span>
         <span className="text-fg text-lg font-semibold tracking-tight">CloudCode</span>
       </div>
 
-      <div aria-hidden="true" className="relative flex flex-1 items-center justify-center px-10">
+      <div aria-hidden="true" className="flex flex-1 items-center justify-center px-10">
         <Scene />
       </div>
 
-      <div className="relative max-w-md p-10 pt-6">
+      <div className="max-w-md p-10 pt-6">
         <p className="text-fg text-2xl leading-tight font-semibold tracking-tight text-balance">
           Every WhatsApp chat, shared by your whole team.
         </p>
@@ -55,7 +39,7 @@ export function AuthShowcase() {
 
 function Card({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <div className={cn("border-line bg-surface rounded-xl border shadow-lg", className)}>
+    <div className={cn("border-line bg-surface rounded-xl border shadow-sm", className)}>
       {children}
     </div>
   );
@@ -83,12 +67,7 @@ function Scene() {
   return (
     <div className="relative w-full max-w-[30rem] pt-6 pb-20">
       {/* Inbox list, peeking out behind the conversation. */}
-      <Card
-        className={cn(
-          "absolute top-0 -left-6 w-56 -rotate-3 p-2 opacity-90",
-          rise("[animation-delay:60ms]"),
-        )}
-      >
+      <Card className={cn("absolute top-0 -left-6 w-56 p-2", rise("[animation-delay:60ms]"))}>
         <p className="text-fg-subtle px-2 pt-1 pb-2 text-[10px] font-medium tracking-wide uppercase">
           Inbox · Mine
         </p>
@@ -164,10 +143,7 @@ function Scene() {
 
       {/* A bulk send going out. */}
       <Card
-        className={cn(
-          "absolute -bottom-3 -left-6 w-60 rotate-[1.5deg] p-3.5",
-          rise("[animation-delay:440ms]"),
-        )}
+        className={cn("absolute -bottom-3 -left-6 w-60 p-3.5", rise("[animation-delay:440ms]"))}
       >
         <div className="flex items-center justify-between">
           <p className="text-fg text-[11px] font-semibold">Eid offer · bulk send</p>

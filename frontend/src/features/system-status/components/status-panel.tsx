@@ -13,10 +13,7 @@ function Dot({ ok }: { ok: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        "size-2.5 shrink-0 rounded-full ring-4",
-        ok ? "bg-success ring-success/15" : "bg-danger ring-danger/15",
-      )}
+      className={cn("size-2.5 shrink-0 rounded-full", ok ? "bg-success" : "bg-danger")}
     />
   );
 }

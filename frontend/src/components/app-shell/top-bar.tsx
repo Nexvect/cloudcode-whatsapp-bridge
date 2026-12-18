@@ -179,7 +179,7 @@ export function TopBar() {
   const title = routeTitle(pathname);
 
   return (
-    <header className="border-line bg-canvas/85 sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b px-3 backdrop-blur-md sm:px-5">
+    <header className="border-line bg-canvas sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:px-5">
       <button
         type="button"
         aria-label="Open navigation"
