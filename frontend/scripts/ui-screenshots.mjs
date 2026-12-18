@@ -684,6 +684,23 @@ for (const theme of ["light", "dark"]) {
   await phone.goto(`${BASE}/login/`);
   await shoot(phone, `03-sign-in-phone-${theme}`, "Sign in");
   await phone.context().close();
+
+  const phoneUp = await newPage(theme, { signedIn: false, width: 390, height: 844 });
+  await phoneUp.route("**/api/v1/auth/accept-invitation", (route) =>
+    route.fulfill({
+      status: 400,
+      json: {
+        error: { code: "PASSWORD_REQUIRED", message: "x", details: {}, request_id: null },
+      },
+    }),
+  );
+  await phoneUp.goto(`${BASE}/accept-invitation/#token=screenshot`);
+  await phoneUp
+    .getByRole("button", { name: "Accept invitation" })
+    .click({ timeout: 15_000 })
+    .catch(() => problems.push("phone sign up: no button"));
+  await shoot(phoneUp, `04-sign-up-phone-${theme}`, "Your name");
+  await phoneUp.context().close();
 }
 
 await browser.close();
