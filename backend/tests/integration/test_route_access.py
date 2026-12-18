@@ -34,7 +34,7 @@ def _url(row: RouteAccess, organization_id: uuid.UUID) -> str:
 
 
 def _call(client: TestClient, row: RouteAccess, url: str, headers: dict[str, str]) -> int:
-    body = {} if row.method in {"POST", "PUT", "PATCH"} else None
+    body: dict[str, object] | None = {} if row.method in {"POST", "PUT", "PATCH"} else None
     return client.request(row.method, url, headers=headers, json=body).status_code
 
 
