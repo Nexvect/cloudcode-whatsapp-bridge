@@ -162,6 +162,17 @@ class Settings(BaseSettings):
     # How often the "no reply" check runs.
     automation_no_reply_interval_seconds: float = Field(default=60.0, ge=10)
 
+    # --- Bulk messaging (Phase 8) ---------------------------------------------------------------
+    # Recipients handed to the messaging service per batch. Pause and cancel are checked between
+    # batches, so smaller batches stop sooner.
+    bulk_batch_size: int = Field(default=100, ge=1, le=1_000)
+    # At most this many of a run's messages may wait in the outbound queue at once. A paused run
+    # still sends what is already queued, so this also bounds what goes out after a pause.
+    bulk_max_in_flight: int = Field(default=200, ge=1, le=10_000)
+    # How often the scheduler starts due runs and moves running ones forward.
+    bulk_tick_interval_seconds: float = Field(default=5.0, ge=1)
+    bulk_max_recipients_per_run: int = Field(default=50_000, ge=1, le=1_000_000)
+
     # --- Public URLs ---------------------------------------------------------------------------
     # Used to build links in emails (password reset, invitations).
     frontend_base_url: str = "http://localhost:3000"

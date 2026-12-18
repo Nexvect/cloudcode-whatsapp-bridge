@@ -14,6 +14,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.time import utcnow
@@ -25,6 +26,7 @@ from app.modules.whatsapp_accounts.models import (
     MetaMessagingAccount,
     MetaPhoneNumber,
     MetaTemplate,
+    MetaTemplateSnapshot,
     SyncState,
 )
 
@@ -327,5 +329,131 @@ def existing_template_ids(session: Session, organization_id: UUID, ids: set[UUID
             select(MetaTemplate.id).where(
                 MetaTemplate.organization_id == organization_id, MetaTemplate.id.in_(ids)
             )
+        )
+    )
+
+
+# --- bulk messaging (Phase 8) -----------------------------------------------------------------
+
+# Meta's number quality, best first. Anything else (UNKNOWN, missing) has no rank.
+_QUALITY_RANK = {"GREEN": 3, "YELLOW": 2, "RED": 1}
+
+
+def quality_rank(quality_rating: str | None) -> int | None:
+    return _QUALITY_RANK.get((quality_rating or "").upper())
+
+
+@dataclass(frozen=True, slots=True)
+class SenderNumberInfo:
+    """What a bulk run needs to know about its sender number, without its credentials."""
+
+    phone_number_id: UUID
+    display_phone_number: str
+    quality_rating: str | None
+    active: bool
+    sending_paused: bool
+
+
+def sender_number_info(
+    session: Session, organization_id: UUID, phone_number_id: UUID
+) -> SenderNumberInfo | None:
+    phone = session.scalars(
+        select(MetaPhoneNumber).where(
+            MetaPhoneNumber.organization_id == organization_id,
+            MetaPhoneNumber.id == phone_number_id,
+        )
+    ).one_or_none()
+    if phone is None:
+        return None
+    return SenderNumberInfo(
+        phone_number_id=phone.id,
+        display_phone_number=phone.display_phone_number,
+        quality_rating=phone.quality_rating,
+        active=phone.status is AssetStatus.ACTIVE,
+        sending_paused=phone.sending_paused,
+    )
+
+
+def existing_phone_number_ids(session: Session, organization_id: UUID, ids: set[UUID]) -> set[UUID]:
+    if not ids:
+        return set()
+    return set(
+        session.scalars(
+            select(MetaPhoneNumber.id).where(
+                MetaPhoneNumber.organization_id == organization_id, MetaPhoneNumber.id.in_(ids)
+            )
+        )
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class TemplateSnapshotRef:
+    id: UUID
+    content_hash: str
+    content: dict[str, Any]
+
+
+def _template_content(template: MetaTemplate) -> dict[str, Any]:
+    """Same shape the template sync stores, so the two share snapshots."""
+    return {
+        "name": template.name,
+        "language": template.language,
+        "category": template.category,
+        "parameter_format": template.parameter_format,
+        "components": template.components,
+    }
+
+
+def capture_template_snapshot(
+    session: Session, organization_id: UUID, template_id: UUID
+) -> TemplateSnapshotRef:
+    """The snapshot of the template's current content (created if the sync has none yet).
+
+    A bulk run stores it, so what a run sent stays known after the template changes in Meta.
+    """
+    template = session.scalars(
+        select(MetaTemplate).where(
+            MetaTemplate.organization_id == organization_id, MetaTemplate.id == template_id
+        )
+    ).one()
+    session.execute(
+        insert(MetaTemplateSnapshot)
+        .values(
+            organization_id=organization_id,
+            template_id=template.id,
+            content_hash=template.content_hash,
+            content=_template_content(template),
+            captured_at=utcnow(),
+        )
+        .on_conflict_do_nothing(index_elements=["template_id", "content_hash"])
+    )
+    snapshot = session.scalars(
+        select(MetaTemplateSnapshot).where(
+            MetaTemplateSnapshot.organization_id == organization_id,
+            MetaTemplateSnapshot.template_id == template.id,
+            MetaTemplateSnapshot.content_hash == template.content_hash,
+        )
+    ).one()
+    return TemplateSnapshotRef(snapshot.id, snapshot.content_hash, dict(snapshot.content))
+
+
+def template_snapshot(
+    session: Session, organization_id: UUID, snapshot_id: UUID
+) -> TemplateSnapshotRef | None:
+    snapshot = session.scalars(
+        select(MetaTemplateSnapshot).where(
+            MetaTemplateSnapshot.organization_id == organization_id,
+            MetaTemplateSnapshot.id == snapshot_id,
+        )
+    ).one_or_none()
+    if snapshot is None:
+        return None
+    return TemplateSnapshotRef(snapshot.id, snapshot.content_hash, dict(snapshot.content))
+
+
+def template_content_hash(session: Session, organization_id: UUID, template_id: UUID) -> str | None:
+    return session.scalar(
+        select(MetaTemplate.content_hash).where(
+            MetaTemplate.organization_id == organization_id, MetaTemplate.id == template_id
         )
     )

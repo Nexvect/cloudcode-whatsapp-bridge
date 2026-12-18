@@ -283,6 +283,7 @@ class MetaTemplateSnapshot(UUIDPrimaryKeyMixin, TenantMixin, Base):
     __tablename__ = "meta_template_snapshots"
     __table_args__ = (
         UniqueConstraint("template_id", "content_hash"),
+        UniqueConstraint("id", "organization_id"),  # bulk runs point at it (Phase 8)
         ForeignKeyConstraint(
             ["template_id", "organization_id"],
             ["meta_templates.id", "meta_templates.organization_id"],

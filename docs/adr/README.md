@@ -20,3 +20,4 @@ that supersedes it. Do not rewrite history.
 | [0012](0012-contacts-and-csv.md) | Contacts: phone-first records, final merges, background CSV jobs |
 | [0013](0013-inbox-and-live-updates.md) | Shared inbox: visibility in queries, conversation history, live hints over SSE |
 | [0014](0014-automation-rules.md) | Automation rules: fixed shapes, first match wins, one run per event |
+| [0015](0015-bulk-messaging.md) | Bulk messaging: versioned jobs, frozen runs, one message per recipient |

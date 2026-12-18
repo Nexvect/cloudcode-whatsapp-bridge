@@ -319,7 +319,11 @@ assign Sales") without writing code.
 
 ---
 
-## Phase 8: Bulk Messaging Jobs
+## Phase 8: Bulk Messaging Jobs ✅
+
+Built on its own branch on top of Phase 7; see ADR 0015. Differences from the plan below: the
+job editor is one page with an audience check rather than a multi-step wizard, and the
+auto-pause alert is an outbox event and audit entry until notifications arrive in Phase 9.
 
 **Goal:** saved, reusable campaigns that can never send twice to the same recipient in a run.
 

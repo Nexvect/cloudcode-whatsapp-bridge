@@ -23,6 +23,7 @@ TASK_MODULES = [
     "app.modules.webhooks.tasks",
     "app.modules.messaging.tasks",
     "app.modules.automation.tasks",
+    "app.modules.bulk.tasks",
 ]
 
 
@@ -91,6 +92,11 @@ def create_celery_app(settings: Settings) -> Celery:
                 "task": "contacts.sweep_jobs",
                 "schedule": 300.0,
                 "options": {"queue": QueueName.BULK.value, "expires": 120},
+            },
+            "bulk-tick": {
+                "task": "bulk.tick",
+                "schedule": settings.bulk_tick_interval_seconds,
+                "options": {"queue": QueueName.BULK.value, "expires": 30},
             },
             "automation-check-no-reply": {
                 "task": "automation.check_no_reply",

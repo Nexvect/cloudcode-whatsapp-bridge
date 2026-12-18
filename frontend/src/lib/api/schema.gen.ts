@@ -349,6 +349,253 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organization_id}/bulk/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List bulk jobs, newest first */
+        get: operations["list_jobs_api_v1_organizations__organization_id__bulk_jobs_get"];
+        put?: never;
+        /** Create a job (as a draft) */
+        post: operations["create_job_api_v1_organizations__organization_id__bulk_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/bulk/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a job with its latest settings */
+        get: operations["get_job_api_v1_organizations__organization_id__bulk_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete (archive) a job */
+        delete: operations["archive_job_api_v1_organizations__organization_id__bulk_jobs__job_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a job (send the revision you last read)
+         * @description New settings become a new version. Runs that already started are not changed.
+         */
+        patch: operations["update_job_api_v1_organizations__organization_id__bulk_jobs__job_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/bulk/jobs/{job_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a draft job ready to run */
+        post: operations["activate_job_api_v1_organizations__organization_id__bulk_jobs__job_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/bulk/jobs/{job_id}/clone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a job's latest settings into a new draft */
+        post: operations["clone_job_api_v1_organizations__organization_id__bulk_jobs__job_id__clone_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/bulk/jobs/{job_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a run of the job's latest version
+         * @description The run freezes its recipients, template and sender number. Send an Idempotency-Key header so a retried request cannot start a second run.
+         */
+        post: operations["create_run_api_v1_organizations__organization_id__bulk_jobs__job_id__runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/bulk/jobs/{job_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every saved version of a job's settings */
+        get: operations["list_versions_api_v1_organizations__organization_id__bulk_jobs__job_id__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/bulk/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Who these settings would reach now (changes nothing) */
+        post: operations["preview_api_v1_organizations__organization_id__bulk_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/bulk/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run history, newest first */
+        get: operations["list_runs_api_v1_organizations__organization_id__bulk_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/bulk/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A run with its progress */
+        get: operations["get_run_api_v1_organizations__organization_id__bulk_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/bulk/runs/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop the run; nobody else gets the message */
+        post: operations["cancel_run_api_v1_organizations__organization_id__bulk_runs__run_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/bulk/runs/{run_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What happened to a run, oldest first */
+        get: operations["list_run_events_api_v1_organizations__organization_id__bulk_runs__run_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/bulk/runs/{run_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause before the next batch */
+        post: operations["pause_run_api_v1_organizations__organization_id__bulk_runs__run_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/bulk/runs/{run_id}/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A run's recipients in send order */
+        get: operations["list_recipients_api_v1_organizations__organization_id__bulk_runs__run_id__recipients_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/bulk/runs/{run_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume a paused run */
+        post: operations["resume_run_api_v1_organizations__organization_id__bulk_runs__run_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organization_id}/contact-duplicates": {
         parameters: {
             query?: never;
@@ -1580,6 +1827,23 @@ export interface components {
             user_id: string;
         };
         /**
+         * Audience
+         * @description Contacts matching ANY of the selectors, minus anyone with an excluded tag.
+         */
+        Audience: {
+            /**
+             * All Contacts
+             * @default false
+             */
+            all_contacts: boolean;
+            /** Contact Ids */
+            contact_ids?: string[];
+            /** Exclude Tag Ids */
+            exclude_tag_ids?: string[];
+            /** Tag Ids */
+            tag_ids?: string[];
+        };
+        /**
          * AuditActorType
          * @enum {string}
          */
@@ -1728,6 +1992,20 @@ export interface components {
             status?: components["schemas"]["ContactStatus"] | null;
             /** Tag Id */
             tag_id?: string | null;
+        };
+        /**
+         * ContactNameVariable
+         * @description The contact's name; ``fallback`` when the contact has none. Without a fallback, a
+         *     contact with no name is left out of the run (reason ``missing_variable``).
+         */
+        ContactNameVariable: {
+            /** Fallback */
+            fallback?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "contact_name";
         };
         /** ContactRead */
         ContactRead: {
@@ -2074,6 +2352,21 @@ export interface components {
                 [key: string]: string | null;
             };
         };
+        /**
+         * CustomFieldVariable
+         * @description One of the contact's custom fields, by key; ``fallback`` when it is empty.
+         */
+        CustomFieldVariable: {
+            /** Fallback */
+            fallback?: string | null;
+            /** Key */
+            key: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "custom_field";
+        };
         /** CustomerRead */
         CustomerRead: {
             /**
@@ -2092,6 +2385,11 @@ export interface components {
             /** Profile Name */
             profile_name: string | null;
         };
+        /**
+         * Delivery
+         * @enum {string}
+         */
+        Delivery: "queued" | "accepted" | "sent" | "delivered" | "read" | "failed" | "not_sent" | "unknown";
         /** DownloadLink */
         DownloadLink: {
             /**
@@ -2440,6 +2738,121 @@ export interface components {
             /** Full Name */
             full_name: string;
             role: components["schemas"]["OrganizationRole"];
+        };
+        /** JobActivate */
+        JobActivate: {
+            /** Revision */
+            revision: number;
+        };
+        /** JobClone */
+        JobClone: {
+            /**
+             * Name
+             * @description Default: "Copy of <name>".
+             */
+            name?: string | null;
+        };
+        /** JobCreate */
+        JobCreate: {
+            definition: components["schemas"]["JobDefinition"];
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name: string;
+        };
+        /** JobDefinition */
+        JobDefinition: {
+            audience: components["schemas"]["Audience"];
+            /** @default opted_in_only */
+            opt_in_policy: components["schemas"]["OptInPolicy"];
+            /**
+             * Phone Number Id
+             * Format: uuid
+             */
+            phone_number_id: string;
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Variables */
+            variables?: (components["schemas"]["TextVariable"] | components["schemas"]["ContactNameVariable"] | components["schemas"]["CustomFieldVariable"])[];
+        };
+        /** JobRead */
+        JobRead: {
+            /** Archived At */
+            archived_at: string | null;
+            /** Cloned From Job Id */
+            cloned_from_job_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            definition: components["schemas"]["JobDefinition"];
+            /** Description */
+            description: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            last_run: components["schemas"]["RunSummary"] | null;
+            /** Latest Version */
+            latest_version: number;
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: number;
+            status: components["schemas"]["JobStatus"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * JobStatus
+         * @enum {string}
+         */
+        JobStatus: "draft" | "active" | "archived";
+        /**
+         * JobUpdate
+         * @description Send only what changes, plus the ``revision`` you last read. A new ``definition``
+         *     becomes a new version; runs that already started keep the version they started from.
+         */
+        JobUpdate: {
+            definition?: components["schemas"]["JobDefinition"] | null;
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Revision */
+            revision: number;
+        };
+        /** JobVersionRead */
+        JobVersionRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By User Id */
+            created_by_user_id: string | null;
+            definition: components["schemas"]["JobDefinition"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
         };
         /**
          * KeywordCondition
@@ -2907,6 +3320,11 @@ export interface components {
             start: string;
         };
         /**
+         * OptInPolicy
+         * @enum {string}
+         */
+        OptInPolicy: "opted_in_only" | "allow_unknown";
+        /**
          * OptInStatus
          * @description What the customer agreed to about marketing messages (spec 14). Bulk sends (Phase 8)
          *     skip ``opted_out``; ``unknown`` means nobody recorded an answer.
@@ -3117,6 +3535,26 @@ export interface components {
              */
             next_cursor?: string | null;
         };
+        /** Page[RecipientRead] */
+        Page_RecipientRead_: {
+            /** Items */
+            items: components["schemas"]["RecipientRead"][];
+            /**
+             * Next Cursor
+             * @description Pass as `after` to fetch the next page; null on the last page.
+             */
+            next_cursor?: string | null;
+        };
+        /** Page[RunSummary] */
+        Page_RunSummary_: {
+            /** Items */
+            items: components["schemas"]["RunSummary"][];
+            /**
+             * Next Cursor
+             * @description Pass as `after` to fetch the next page; null on the last page.
+             */
+            next_cursor?: string | null;
+        };
         /**
          * PauseScope
          * @enum {string}
@@ -3243,6 +3681,77 @@ export interface components {
          * @enum {string}
          */
         PlatformRole: "platform_super_admin" | "platform_admin_support";
+        /** PreviewExcluded */
+        PreviewExcluded: {
+            /**
+             * Contact Id
+             * Format: uuid
+             */
+            contact_id: string;
+            /** Display Name */
+            display_name: string | null;
+            /** E164 */
+            e164: string | null;
+            /** Reason */
+            reason: string;
+        };
+        /** PreviewRecipient */
+        PreviewRecipient: {
+            /** Body Parameters */
+            body_parameters: string[];
+            /**
+             * Contact Id
+             * Format: uuid
+             */
+            contact_id: string;
+            /** Display Name */
+            display_name: string | null;
+            /** E164 */
+            e164: string | null;
+        };
+        /** PreviewRequest */
+        PreviewRequest: {
+            definition: components["schemas"]["JobDefinition"];
+        };
+        /**
+         * PreviewResult
+         * @description Who the job would send to right now. Nothing is saved; a run checks again.
+         */
+        PreviewResult: {
+            /** Eligible */
+            eligible: number;
+            /**
+             * Excluded
+             * @description Left out, by reason.
+             */
+            excluded: {
+                [key: string]: number;
+            };
+            /** Excluded Sample */
+            excluded_sample: components["schemas"]["PreviewExcluded"][];
+            /** Max Recipients */
+            max_recipients: number;
+            /**
+             * Sample
+             * @description The first few who would get it.
+             */
+            sample: components["schemas"]["PreviewRecipient"][];
+            /**
+             * Template Problem
+             * @description Why the template or sender cannot be used now (null when they can).
+             */
+            template_problem: string | null;
+            /**
+             * Too Many
+             * @description More contacts match than one run may hold.
+             */
+            too_many: boolean;
+            /**
+             * Total
+             * @description Contacts the audience picked.
+             */
+            total: number;
+        };
         /** PreviewRow */
         PreviewRow: {
             /** Column */
@@ -3287,6 +3796,37 @@ export interface components {
              */
             status: "ok" | "error";
         };
+        /** RecipientRead */
+        RecipientRead: {
+            /** Contact Id */
+            contact_id: string | null;
+            delivery: components["schemas"]["Delivery"] | null;
+            /** Display Name */
+            display_name: string | null;
+            /** E164 */
+            e164: string | null;
+            /** Error Code */
+            error_code: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Message Id */
+            message_id: string | null;
+            /** Position */
+            position: number;
+            /** Reason */
+            reason: string | null;
+            state: components["schemas"]["RecipientState"];
+            /** Submitted At */
+            submitted_at: string | null;
+        };
+        /**
+         * RecipientState
+         * @enum {string}
+         */
+        RecipientState: "pending" | "excluded" | "submitted" | "failed" | "cancelled";
         /** RecoveryCodesResponse */
         RecoveryCodesResponse: {
             /**
@@ -3583,6 +4123,188 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** RunCreate */
+        RunCreate: {
+            /**
+             * Expected Version
+             * @description The job version you previewed. If the job changed since, the run is refused so you can look again.
+             */
+            expected_version: number;
+            /**
+             * Scheduled At
+             * @description Start at this time instead of straight away.
+             */
+            scheduled_at?: string | null;
+        };
+        /** RunEventRead */
+        RunEventRead: {
+            /** Actor User Id */
+            actor_user_id: string | null;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            } | null;
+            /** Event Type */
+            event_type: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Reason */
+            reason: string | null;
+        };
+        /** RunProgress */
+        RunProgress: {
+            /**
+             * Cancelled
+             * @default 0
+             */
+            cancelled: number;
+            /**
+             * Delivery
+             * @description Submitted messages by what happened to them (queued, sent, delivered, read, failed, ...).
+             */
+            delivery?: {
+                [key: string]: number;
+            };
+            /**
+             * Excluded
+             * @default 0
+             */
+            excluded: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            /**
+             * Pending
+             * @default 0
+             */
+            pending: number;
+            /**
+             * Submitted
+             * @default 0
+             */
+            submitted: number;
+        };
+        /** RunRead */
+        RunRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By User Id */
+            created_by_user_id: string | null;
+            /** Display Phone Number */
+            display_phone_number: string;
+            /** Eligible Recipients */
+            eligible_recipients: number;
+            /** Exclusion Counts */
+            exclusion_counts: {
+                [key: string]: number;
+            };
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Job Name */
+            job_name: string;
+            /** Job Version */
+            job_version: number;
+            /** Number */
+            number: number;
+            /**
+             * Phone Number Id
+             * Format: uuid
+             */
+            phone_number_id: string;
+            /** Prepared At */
+            prepared_at: string | null;
+            progress: components["schemas"]["RunProgress"];
+            /** Quality Baseline */
+            quality_baseline: string | null;
+            /** Scheduled At */
+            scheduled_at: string | null;
+            /** Started At */
+            started_at: string | null;
+            status: components["schemas"]["RunStatus"];
+            /** Status Reason */
+            status_reason: string | null;
+            /**
+             * Template Body
+             * @description The body text the run was started with.
+             */
+            template_body: string | null;
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /** Template Language */
+            template_language: string;
+            /** Template Name */
+            template_name: string;
+            /** Total Recipients */
+            total_recipients: number;
+        };
+        /**
+         * RunStatus
+         * @enum {string}
+         */
+        RunStatus: "preparing" | "queued" | "running" | "pause_requested" | "paused" | "cancel_requested" | "cancelled" | "completed" | "failed";
+        /** RunSummary */
+        RunSummary: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Eligible Recipients */
+            eligible_recipients: number;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Job Name */
+            job_name: string;
+            /** Job Version */
+            job_version: number;
+            /** Number */
+            number: number;
+            /** Scheduled At */
+            scheduled_at: string | null;
+            /** Started At */
+            started_at: string | null;
+            status: components["schemas"]["RunStatus"];
+            /** Status Reason */
+            status_reason: string | null;
+            /** Total Recipients */
+            total_recipients: number;
+        };
         /**
          * SignupConfig
          * @description What the browser needs to open Embedded Signup. All public values: no secrets.
@@ -3801,6 +4523,19 @@ export interface components {
              * @enum {string}
              */
             type: "text";
+        };
+        /**
+         * TextVariable
+         * @description The same words for everyone.
+         */
+        TextVariable: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source: "text";
+            /** Value */
+            value: string;
         };
         /** UnknownOutcomeResolve */
         UnknownOutcomeResolve: {
@@ -4662,6 +5397,583 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RuleTestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_jobs_api_v1_organizations__organization_id__bulk_jobs_get: {
+        parameters: {
+            query?: {
+                include_archived?: boolean;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_job_api_v1_organizations__organization_id__bulk_jobs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_job_api_v1_organizations__organization_id__bulk_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_job_api_v1_organizations__organization_id__bulk_jobs__job_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_job_api_v1_organizations__organization_id__bulk_jobs__job_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_job_api_v1_organizations__organization_id__bulk_jobs__job_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobActivate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clone_job_api_v1_organizations__organization_id__bulk_jobs__job_id__clone_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobClone"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_run_api_v1_organizations__organization_id__bulk_jobs__job_id__runs_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID) so a retried request is not applied twice. */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                job_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_versions_api_v1_organizations__organization_id__bulk_jobs__job_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobVersionRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_v1_organizations__organization_id__bulk_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_runs_api_v1_organizations__organization_id__bulk_runs_get: {
+        parameters: {
+            query?: {
+                job_id?: string | null;
+                status?: components["schemas"]["RunStatus"] | null;
+                limit?: number;
+                after?: string | null;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RunSummary_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_api_v1_organizations__organization_id__bulk_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_run_api_v1_organizations__organization_id__bulk_runs__run_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_run_events_api_v1_organizations__organization_id__bulk_runs__run_id__events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunEventRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_run_api_v1_organizations__organization_id__bulk_runs__run_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_recipients_api_v1_organizations__organization_id__bulk_runs__run_id__recipients_get: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["RecipientState"] | null;
+                delivery?: components["schemas"]["Delivery"] | null;
+                limit?: number;
+                after?: string | null;
+            };
+            header?: never;
+            path: {
+                run_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RecipientRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_run_api_v1_organizations__organization_id__bulk_runs__run_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunRead"];
                 };
             };
             /** @description Validation Error */
