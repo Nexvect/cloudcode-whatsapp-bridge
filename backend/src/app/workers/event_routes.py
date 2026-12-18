@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.modules.automation.tasks import RUN_MESSAGE_RULES
+from app.modules.bulk import RUN_CREATED
+from app.modules.bulk.tasks import PREPARE_RUN_CREATED
 from app.modules.contacts import CONTACTS_MERGED, EXPORT_REQUESTED, IMPORT_QUEUED
 from app.modules.contacts.tasks import RUN_EXPORT_REQUESTED, RUN_IMPORT_QUEUED
 from app.modules.identity import INVITATION_CREATED, PASSWORD_RESET_REQUESTED
@@ -56,4 +58,7 @@ EVENT_ROUTES: dict[str, tuple[EventRoute, ...]] = {
     MESSAGE_RECEIVED: (EventRoute(RUN_MESSAGE_RULES, QueueName.AUTOMATION),),
     # automation.notification_requested: no subscriber until notifications (Phase 9). The relay
     # logs a warning and marks it published; the request stays in the run's log.
+    RUN_CREATED: (EventRoute(PREPARE_RUN_CREATED, QueueName.BULK),),
+    # bulk.run_auto_paused: no subscriber until notifications (Phase 9); the pause is in the
+    # run's event log and the audit log.
 }

@@ -16,6 +16,7 @@ import app.infrastructure.audit.models
 import app.infrastructure.idempotency.models
 import app.infrastructure.outbox.models
 import app.modules.automation.models
+import app.modules.bulk.models
 import app.modules.contacts.models
 import app.modules.identity.models
 import app.modules.messaging.models

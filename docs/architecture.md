@@ -162,6 +162,23 @@ browser: POST …/inbox/stream-tickets ─▶ EventSource …/inbox/stream?ticke
 Who sees what is one SQL condition (`InboxScope.visible()`) used by every inbox query. Hints
 carry no content. ADR [0013](adr/0013-inbox-and-live-updates.md).
 
+## Bulk messaging
+
+```
+POST …/bulk/jobs (draft, version 1) ─▶ PATCH (new version) ─▶ /activate (template + variables checked)
+POST …/bulk/preview ─▶ eligibility rules, counts and samples, writes nothing
+POST …/bulk/jobs/{id}/runs (expected_version, Idempotency-Key)
+   ─▶ bulk_runs (PREPARING, template snapshot) + outbox ─▶ bulk queue: prepare
+         freeze recipients (one row each, reason if left out) ─▶ QUEUED
+   ─▶ bulk.process_batch (and beat bulk.tick every 5 s)
+         check sender quality, template, pauses ─▶ auto-pause or hold
+         take pending FOR UPDATE SKIP LOCKED ─▶ messaging.submit (correlation bulk:{recipient})
+         ─▶ outbound queue sends ─▶ delivery read back from messages
+```
+
+A recipient row is unique per number in a run and its message has a unique correlation key, so
+retries and duplicated batches never send twice. ADR [0015](adr/0015-bulk-messaging.md).
+
 ## Safe retries: API idempotency keys
 
 Clients send `Idempotency-Key` on POSTs that create things. The first request claims the key and

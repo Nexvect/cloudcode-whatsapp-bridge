@@ -3,7 +3,7 @@
 Read this first if you are a new session (human or AI) picking up the work. Then read
 `docs/roadmap.md` (the 10-phase plan), `docs/architecture.md`, and `docs/adr/`.
 
-Last updated: 2026-12-17.
+Last updated: 2026-12-18.
 
 ## 1. What this project is
 
@@ -83,9 +83,10 @@ and docs.
 | 5 | Contacts and CSV import/export | ✅ on `main` (PR #4) |
 | 6 | Shared inbox and live updates | ✅ on `main` (PR #5) |
 | 7 | Automation rules | ✅ draft PR, branch `claude/phase7-automation` |
-| 8–10 | Bulk, Reports/ops, Hardening | planned in `docs/roadmap.md` |
+| 8 | Bulk messaging | ✅ draft PR, branch `claude/phase8`, built on top of Phase 7 |
+| 9–10 | Reports/ops, Hardening | planned in `docs/roadmap.md` |
 
-At the time of writing, Phase 7 passes 447 backend tests and 72 frontend tests. Phase 6 passed 389 backend tests and 59 frontend tests (Phase 5: 358
+At the time of writing, Phase 8 passes 480 backend tests and 85 frontend tests. Phase 7 passed 447 backend tests and 72 frontend tests. Phase 6 passed 389 backend tests and 59 frontend tests (Phase 5: 358
 backend, 44 frontend) (Phase 4b: 292
 backend tests; Phase 4 alone: 229). Phase 3 passed:
 - backend: ruff, mypy, lint-imports, `alembic check`, 184 pytest tests;
@@ -271,6 +272,45 @@ Choices made without the spec (check with the owner):
 - reordering uses up/down buttons, not drag;
 - agents can read rules and the run log (`automation.read`); only roles with
   `automation.manage` change them; logs keep no message text.
+
+## 5f. Phase 8: bulk messaging
+
+Design and reasons: ADR [0015](adr/0015-bulk-messaging.md). Code: `modules/bulk`
+(`definition.py` job shapes, `eligibility.py` who may be sent to, `runner.py` preparing and
+sending batches, `service.py` and `routes.py` the API under `/organizations/{id}/bulk`,
+`tasks.py`), `modules/contacts/audience.py` (the audience query), `modules/messaging/bulk_support.py`
+(delivery read back from messages) and template snapshots in
+`modules/whatsapp_accounts/directory.py`. Migration `5b92008f52ce` adds `bulk_jobs`,
+`bulk_job_versions`, `bulk_runs`, `bulk_run_recipients` and `bulk_run_events` with RLS. Settings:
+`BULK_BATCH_SIZE` (100), `BULK_MAX_IN_FLIGHT` (200), `BULK_TICK_INTERVAL_SECONDS` (5) and
+`BULK_MAX_RECIPIENTS_PER_RUN` (50,000). Frontend: `features/bulk`, `/bulk-messaging/`,
+`/bulk-messaging/edit/?id=`, `/bulk-messaging/run/?id=` and `/bulk-messaging/runs/`.
+
+Choices made without the spec (check with the owner):
+- jobs send only to contacts who opted in, unless the job allows unknown consent; opted-out and
+  suppressed numbers are never sent to;
+- a contact is reached on their primary number (otherwise their oldest one); the same number in
+  two contacts is sent to once;
+- variables come from fixed text, the contact name or a contact field; an empty value uses the
+  fallback, or leaves the contact out; values have new lines and repeated spaces collapsed
+  because Meta refuses them, and may be at most 1024 characters;
+- audiences are all contacts, any of up to 50 tags, or up to 1000 contact ids, minus excluded
+  tags; one run holds at most 50,000 recipients and a bigger audience fails the run;
+- one unfinished run per job; starting needs the version the person previewed;
+- runs can be scheduled up to 30 days ahead; a time in the past starts now;
+- batches of 100, at most 200 messages waiting to send at once, checked every 5 seconds;
+- the run pauses itself when the number's quality drops below its rating at the start (unknown
+  counts as green), the number can no longer send, the template's content changed in Meta, or
+  the template or organization can no longer be used; a red number cannot start or resume a run;
+- a kill switch or number pause holds the run without failing anyone, and it carries on by
+  itself when sending is allowed again;
+- resuming after a template change is refused: start a new run so the new wording is reviewed;
+- pause and cancel take effect at the next batch; messages already queued still go out;
+- the auto-pause alert is a `bulk.run_auto_paused` outbox event plus a system audit entry;
+  nothing delivers it until notifications in Phase 9;
+- a run stuck preparing for over 2 minutes is prepared again;
+- admins and managers can use bulk messaging (`bulk.manage`, `bulk.reports.read`); agents cannot;
+- the job editor is one page with an audience check, not a multi-step wizard.
 
 ## 6. What the owner must supply for real Meta (later)
 
