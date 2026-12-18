@@ -1,9 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
-import { Button, FormError, SelectField, TextField } from "@/components/ui/form";
+import { Badge } from "@/components/ui/badge";
+import { SectionCard } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useConfirm } from "@/components/ui/confirm";
+import { Button, ErrorSummary, FormError, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
 import {
@@ -17,6 +21,9 @@ import {
 import { ContactsNav, formatDate, STATUS_LABELS, TagChip } from "@/features/contacts/shared";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { email, maxLength, pattern, phone, phoneDigits, required } from "@/lib/forms/rules";
+import { useFormValidation, type FieldSpec } from "@/lib/forms/use-form-validation";
+import { useUnsavedChanges } from "@/lib/forms/use-unsaved-changes";
 
 export function ContactDetail({ contactId }: { contactId: string | null }) {
   return (
@@ -45,11 +52,15 @@ function Detail({ organizationId, contactId }: { organizationId: string; contact
 
   return (
     <div className="max-w-4xl space-y-6">
-      <PageHeader title={data.display_name ?? "No name"} />
+      <PageHeader title={data.display_name ?? "No name"}>
+        <Badge tone={data.status === "active" ? "success" : "neutral"} dot>
+          {STATUS_LABELS[data.status]}
+        </Badge>
+      </PageHeader>
       <ContactsNav current="" />
       {data.status === "merged" && data.merged_into_id ? (
-        <p className="bg-warning-subtle text-warning-fg rounded px-3 py-2 text-sm">
-          This contact was merged on {formatDate(data.merged_at)}.{" "}
+        <p className="border-warning-line bg-warning-subtle text-warning-fg rounded-lg border px-3 py-2 text-sm">
+          This contact was merged on {formatDate(data.merged_at)}, so it can&apos;t be changed.{" "}
           <Link className="underline" href={`/contacts/view/?id=${data.merged_into_id}`}>
             Open the contact it was merged into
           </Link>
@@ -60,9 +71,8 @@ function Detail({ organizationId, contactId }: { organizationId: string; contact
       <Tags organizationId={organizationId} contact={data} canEdit={canEdit} />
       <CustomFields organizationId={organizationId} contact={data} canEdit={canEdit} />
       {data.identities.length > 0 ? (
-        <section className="border-line space-y-2 rounded border p-4">
-          <h2 className="font-medium">WhatsApp</h2>
-          <ul className="text-sm">
+        <SectionCard title="WhatsApp" description="How this contact is known on WhatsApp.">
+          <ul className="space-y-1 text-sm">
             {data.identities.map((identity) => (
               <li key={identity.id}>
                 {identity.identifier_type === "wa_id" ? "Number" : "Business-scoped ID"}:{" "}
@@ -71,7 +81,7 @@ function Detail({ organizationId, contactId }: { organizationId: string; contact
               </li>
             ))}
           </ul>
-        </section>
+        </SectionCard>
       ) : null}
     </div>
   );
@@ -88,59 +98,89 @@ function Details({
 }) {
   const { update } = useContactMutations(organizationId);
   const [name, setName] = useState(contact.display_name ?? "");
-  const [email, setEmail] = useState(contact.email ?? "");
+  const [emailAddress, setEmailAddress] = useState(contact.email ?? "");
+  const dirty =
+    canEdit && (name !== (contact.display_name ?? "") || emailAddress !== (contact.email ?? ""));
+  useUnsavedChanges(dirty);
+  const v = useFormValidation({
+    fields: {
+      display_name: { label: "Name", rules: [maxLength(200)] },
+      email: { label: "Email", rules: [email()] },
+    },
+    serverError: update.error,
+  });
+  const archiving = update.isPending && update.variables?.status !== undefined;
 
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
+  const onSubmit = v.handleSubmit(() =>
     update.mutate({
       contactId: contact.id,
       display_name: name.trim() || null,
-      email: email.trim() || null,
-    });
+      email: emailAddress.trim() || null,
+    }),
+  );
+
+  const discard = () => {
+    setName(contact.display_name ?? "");
+    setEmailAddress(contact.email ?? "");
+    v.reset();
   };
 
   return (
-    <section aria-label="Details" className="border-line space-y-3 rounded border p-4">
-      <h2 className="font-medium">Details</h2>
-      <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
-        <TextField
-          label="Name"
-          value={name}
-          disabled={!canEdit}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <TextField
-          label="Email"
-          type="email"
-          value={email}
-          disabled={!canEdit}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-        {canEdit ? (
-          <Button type="submit" busy={update.isPending}>
-            Save
+    <SectionCard
+      title="Details"
+      description={`Added ${formatDate(contact.created_at)}.`}
+      actions={
+        canEdit ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            busy={archiving}
+            onClick={() =>
+              update.mutate({
+                contactId: contact.id,
+                status: contact.status === "archived" ? "active" : "archived",
+              })
+            }
+          >
+            {contact.status === "archived" ? "Restore" : "Archive"}
           </Button>
+        ) : null
+      }
+    >
+      <form {...v.formProps} onSubmit={onSubmit} className="space-y-4">
+        <ErrorSummary problems={v.problems} focusKey={v.focusKey} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField
+            label="Name"
+            value={name}
+            disabled={!canEdit}
+            onChange={(event) => setName(event.target.value)}
+            {...v.field("display_name")}
+          />
+          <TextField
+            label="Email"
+            type="email"
+            value={emailAddress}
+            disabled={!canEdit}
+            onChange={(event) => setEmailAddress(event.target.value)}
+            {...v.field("email")}
+          />
+        </div>
+        <FormError error={v.otherError} />
+        {canEdit ? (
+          <div className="flex gap-2">
+            <Button type="submit" busy={update.isPending && !archiving}>
+              Save details
+            </Button>
+            {dirty ? (
+              <Button variant="ghost" onClick={discard}>
+                Discard changes
+              </Button>
+            ) : null}
+          </div>
         ) : null}
       </form>
-      <p className="text-fg-muted text-sm">
-        Status: {STATUS_LABELS[contact.status]} · Added {formatDate(contact.created_at)}
-      </p>
-      {canEdit ? (
-        <Button
-          variant="secondary"
-          busy={update.isPending}
-          onClick={() =>
-            update.mutate({
-              contactId: contact.id,
-              status: contact.status === "archived" ? "active" : "archived",
-            })
-          }
-        >
-          {contact.status === "archived" ? "Restore" : "Archive"}
-        </Button>
-      ) : null}
-      <FormError error={update.error} />
-    </section>
+    </SectionCard>
   );
 }
 
@@ -160,15 +200,26 @@ function Phones({
   canEdit: boolean;
 }) {
   const { addPhone, updatePhone, removePhone } = useContactMutations(organizationId);
+  const confirm = useConfirm();
   const [number, setNumber] = useState("");
   const [label, setLabel] = useState("");
+  useUnsavedChanges(canEdit && (number.trim() !== "" || label.trim() !== ""));
+  const v = useFormValidation({
+    fields: {
+      number: {
+        label: "New number",
+        rules: [required("Enter the phone number to add."), phone()],
+      },
+      label: { label: "Label", rules: [maxLength(50)] },
+    },
+    serverError: addPhone.error,
+  });
 
-  const onAdd = (event: FormEvent) => {
-    event.preventDefault();
+  const onAdd = v.handleSubmit(() =>
     addPhone.mutate(
       {
         contactId: contact.id,
-        number: number.trim(),
+        number: phoneDigits(number),
         label: label.trim() || null,
         is_primary: contact.phones.length === 0,
         opt_in_status: "unknown",
@@ -177,107 +228,140 @@ function Phones({
         onSuccess: () => {
           setNumber("");
           setLabel("");
+          v.reset();
         },
       },
-    );
+    ),
+  );
+
+  const remove = async (item: Phone) => {
+    const ok = await confirm({
+      title: `Remove ${item.e164} from this contact?`,
+      description: item.is_primary
+        ? "It's the primary number, so messages will go to another number if there is one."
+        : "You can add it again later.",
+      confirmLabel: "Remove number",
+      tone: "danger",
+    });
+    if (ok) removePhone.mutate({ contactId: contact.id, phoneId: item.id });
   };
 
   return (
-    <section aria-label="Phone numbers" className="border-line space-y-3 rounded border p-4">
-      <h2 className="font-medium">Phone numbers</h2>
-      <ul className="divide-line-subtle divide-y text-sm">
-        {contact.phones.map((phone) => (
-          <li key={phone.id} className="flex flex-wrap items-center gap-3 py-2">
-            <span className="font-mono">{phone.e164}</span>
-            {phone.label ? <span className="text-fg-muted">{phone.label}</span> : null}
-            {phone.is_primary ? (
-              <span className="bg-muted rounded px-2 py-0.5 text-xs">Primary</span>
-            ) : null}
-            {phone.suppressed_at ? (
-              <span className="bg-danger-subtle text-danger-fg rounded px-2 py-0.5 text-xs">
-                No bulk messages
-              </span>
-            ) : null}
-            {canEdit ? (
-              <>
-                <SelectField
-                  label="Opt-in"
-                  value={phone.opt_in_status}
-                  onChange={(event) =>
-                    updatePhone.mutate({
-                      contactId: contact.id,
-                      phoneId: phone.id,
-                      opt_in_status: event.target.value as Phone["opt_in_status"],
-                    })
-                  }
-                >
-                  {Object.entries(OPT_IN_LABELS).map(([value, text]) => (
-                    <option key={value} value={value}>
-                      {text}
-                    </option>
-                  ))}
-                </SelectField>
-                {!phone.is_primary ? (
-                  <Button
-                    variant="secondary"
-                    onClick={() =>
-                      updatePhone.mutate({
-                        contactId: contact.id,
-                        phoneId: phone.id,
-                        is_primary: true,
-                      })
-                    }
-                  >
-                    Make primary
-                  </Button>
-                ) : null}
-                <Button
-                  variant="secondary"
-                  onClick={() =>
-                    updatePhone.mutate({
-                      contactId: contact.id,
-                      phoneId: phone.id,
-                      suppressed: !phone.suppressed_at,
-                    })
-                  }
-                >
-                  {phone.suppressed_at ? "Allow bulk messages" : "Stop bulk messages"}
-                </Button>
-                <Button
-                  variant="danger"
-                  onClick={() => removePhone.mutate({ contactId: contact.id, phoneId: phone.id })}
-                >
-                  Remove
-                </Button>
-              </>
-            ) : (
-              <span className="text-fg-muted">{OPT_IN_LABELS[phone.opt_in_status]}</span>
-            )}
-          </li>
-        ))}
-      </ul>
-      {canEdit ? (
-        <form onSubmit={onAdd} className="flex flex-wrap items-end gap-3">
-          <TextField
-            label="New number"
-            placeholder="+923001234567"
-            required
-            value={number}
-            onChange={(event) => setNumber(event.target.value)}
-          />
-          <TextField
-            label="Label"
-            placeholder="Work"
-            value={label}
-            onChange={(event) => setLabel(event.target.value)}
-          />
-          <Button type="submit" busy={addPhone.isPending}>
-            Add number
-          </Button>
-        </form>
-      ) : null}
-      <FormError error={addPhone.error ?? updatePhone.error ?? removePhone.error} />
-    </section>
+    <SectionCard title="Phone numbers" description="Messages go to the primary number.">
+      <div className="space-y-4">
+        {contact.phones.length === 0 ? (
+          <p className="text-fg-muted text-sm">No numbers yet.</p>
+        ) : (
+          <ul className="divide-line-subtle divide-y text-sm">
+            {contact.phones.map((item) => (
+              <li key={item.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0">
+                <span className="font-mono">{item.e164}</span>
+                {item.label ? <span className="text-fg-muted">{item.label}</span> : null}
+                {item.is_primary ? <Badge tone="info">Primary</Badge> : null}
+                {item.suppressed_at ? <Badge tone="danger">No bulk messages</Badge> : null}
+                {canEdit ? (
+                  <div className="ml-auto flex flex-wrap items-end gap-2">
+                    <SelectField
+                      label="Opt-in"
+                      className="w-40"
+                      value={item.opt_in_status}
+                      onChange={(event) =>
+                        updatePhone.mutate({
+                          contactId: contact.id,
+                          phoneId: item.id,
+                          opt_in_status: event.target.value as Phone["opt_in_status"],
+                        })
+                      }
+                    >
+                      {Object.entries(OPT_IN_LABELS).map(([value, text]) => (
+                        <option key={value} value={value}>
+                          {text}
+                        </option>
+                      ))}
+                    </SelectField>
+                    {!item.is_primary ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() =>
+                          updatePhone.mutate({
+                            contactId: contact.id,
+                            phoneId: item.id,
+                            is_primary: true,
+                          })
+                        }
+                      >
+                        Make primary
+                      </Button>
+                    ) : null}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() =>
+                        updatePhone.mutate({
+                          contactId: contact.id,
+                          phoneId: item.id,
+                          suppressed: !item.suppressed_at,
+                        })
+                      }
+                    >
+                      {item.suppressed_at ? "Allow bulk messages" : "Stop bulk messages"}
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      busy={removePhone.isPending && removePhone.variables?.phoneId === item.id}
+                      onClick={() => void remove(item)}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                ) : (
+                  <span className="text-fg-muted">{OPT_IN_LABELS[item.opt_in_status]}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <FormError error={updatePhone.error ?? removePhone.error} />
+        {canEdit ? (
+          <form
+            {...v.formProps}
+            onSubmit={onAdd}
+            aria-label="Add a number"
+            className="border-line-subtle space-y-3 border-t pt-4"
+          >
+            <ErrorSummary problems={v.problems} focusKey={v.focusKey} />
+            <div className="flex flex-wrap items-start gap-3">
+              <TextField
+                label="New number"
+                type="tel"
+                inputMode="tel"
+                placeholder="+92 300 1234567"
+                hint="Include the country code."
+                className="min-w-56 flex-1"
+                value={number}
+                onChange={(event) => setNumber(event.target.value)}
+                {...v.field("number")}
+              />
+              <TextField
+                label="Label"
+                placeholder="Work"
+                hint="Optional."
+                className="w-40"
+                value={label}
+                onChange={(event) => setLabel(event.target.value)}
+                {...v.field("label")}
+              />
+            </div>
+            <FormError error={v.otherError} />
+            <Button type="submit" variant="secondary" busy={addPhone.isPending}>
+              Add number
+            </Button>
+          </form>
+        ) : null}
+      </div>
+    </SectionCard>
   );
 }
 
@@ -302,38 +386,44 @@ function Tags({
   };
 
   return (
-    <section aria-label="Tags" className="border-line space-y-3 rounded border p-4">
-      <h2 className="font-medium">Tags</h2>
+    <SectionCard title="Tags" description={canEdit ? "Changes save straight away." : undefined}>
       {canEdit ? (
-        <div className="flex flex-wrap gap-3 text-sm">
+        <fieldset className="flex flex-wrap gap-x-5 gap-y-2">
+          <legend className="sr-only">Tags on this contact</legend>
           {tags.data?.map((tag) => (
-            <label key={tag.id} className="flex items-center gap-1">
-              <input
-                type="checkbox"
-                checked={current.has(tag.id)}
-                disabled={setTags.isPending}
-                onChange={() => toggle(tag.id)}
-              />
-              {tag.name}
-            </label>
+            <Checkbox
+              key={tag.id}
+              label={tag.name}
+              checked={current.has(tag.id)}
+              disabled={setTags.isPending}
+              onChange={() => toggle(tag.id)}
+            />
           ))}
           {tags.data?.length === 0 ? (
-            <span className="text-fg-muted">
-              No tags yet. <Link href="/contacts/fields/">Create one</Link>
+            <span className="text-fg-muted text-sm">
+              No tags yet.{" "}
+              <Link className="underline" href="/contacts/fields/">
+                Create one
+              </Link>
             </span>
           ) : null}
-        </div>
-      ) : (
+        </fieldset>
+      ) : contact.tags.length > 0 ? (
         <div className="flex flex-wrap gap-1">
           {contact.tags.map((tag) => (
             <TagChip key={tag.id} tag={tag} />
           ))}
         </div>
+      ) : (
+        <p className="text-fg-muted text-sm">No tags.</p>
       )}
       <FormError error={setTags.error} />
-    </section>
+    </SectionCard>
   );
 }
+
+const NUMBER = /^-?\d+(\.\d+)?$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function CustomFields({
   organizationId,
@@ -348,43 +438,93 @@ function CustomFields({
   const { setCustomFields } = useContactMutations(organizationId);
   const [values, setValues] = useState<Record<string, string>>(contact.custom_fields);
   const active = fields.data?.filter((field) => field.archived_at === null) ?? [];
+  const dirty =
+    canEdit &&
+    active.some((field) => (values[field.key] ?? "") !== (contact.custom_fields[field.key] ?? ""));
+  useUnsavedChanges(dirty);
+
+  const specs: Record<string, FieldSpec> = Object.fromEntries(
+    active.map((field) => [
+      field.key,
+      {
+        label: field.label,
+        serverKeys: [`values.${field.key}`],
+        rules:
+          field.field_type === "number"
+            ? [pattern(NUMBER, `${field.label} must be a number, like 42 or 3.5.`)]
+            : field.field_type === "date"
+              ? [pattern(DATE, `${field.label} must be a date.`)]
+              : [maxLength(1000)],
+      },
+    ]),
+  );
+  const v = useFormValidation({ fields: specs, serverError: setCustomFields.error });
+
   if (active.length === 0) return null;
 
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
+  const onSubmit = v.handleSubmit(() => {
     // An empty box clears the value.
     const body = Object.fromEntries(
       active.map((field) => [field.key, values[field.key]?.trim() || null]),
     );
     setCustomFields.mutate({ contactId: contact.id, values: body });
-  };
+  });
 
-  const inputType = { text: "text", number: "number", date: "date", boolean: "text" } as const;
+  const set = (key: string, value: string) => setValues({ ...values, [key]: value });
 
   return (
-    <section aria-label="Custom fields" className="border-line space-y-3 rounded border p-4">
-      <h2 className="font-medium">Custom fields</h2>
-      <form onSubmit={onSubmit} className="grid grid-cols-2 gap-3">
-        {active.map((field) => (
-          <TextField
-            key={field.id}
-            label={field.label}
-            type={inputType[field.field_type]}
-            hint={field.field_type === "boolean" ? "true or false" : undefined}
-            disabled={!canEdit}
-            value={values[field.key] ?? ""}
-            onChange={(event) => setValues({ ...values, [field.key]: event.target.value })}
-          />
-        ))}
+    <SectionCard title="Custom fields" description="Leave a box empty to clear it.">
+      <form {...v.formProps} onSubmit={onSubmit} className="space-y-4">
+        <ErrorSummary problems={v.problems} focusKey={v.focusKey} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          {active.map((field) =>
+            field.field_type === "boolean" ? (
+              <SelectField
+                key={field.id}
+                label={field.label}
+                disabled={!canEdit}
+                value={values[field.key] ?? ""}
+                onChange={(event) => set(field.key, event.target.value)}
+                {...v.field(field.key)}
+              >
+                <option value="">Not set</option>
+                <option value="true">Yes</option>
+                <option value="false">No</option>
+              </SelectField>
+            ) : (
+              <TextField
+                key={field.id}
+                label={field.label}
+                type={field.field_type === "date" ? "date" : "text"}
+                inputMode={field.field_type === "number" ? "decimal" : undefined}
+                disabled={!canEdit}
+                value={values[field.key] ?? ""}
+                onChange={(event) => set(field.key, event.target.value)}
+                {...v.field(field.key)}
+              />
+            ),
+          )}
+        </div>
+        <FormError error={v.otherError} />
         {canEdit ? (
-          <div className="col-span-2">
+          <div className="flex gap-2">
             <Button type="submit" busy={setCustomFields.isPending}>
               Save fields
             </Button>
+            {dirty ? (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setValues(contact.custom_fields);
+                  v.reset();
+                }}
+              >
+                Discard changes
+              </Button>
+            ) : null}
           </div>
         ) : null}
       </form>
-      <FormError error={setCustomFields.error} />
-    </section>
+    </SectionCard>
   );
 }

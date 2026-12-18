@@ -1,14 +1,21 @@
 "use client";
 
 import { MoreHorizontal, RotateCcw, UserMinus, UserPlus } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { Dialog } from "@/components/ui/dialog";
-import { Button, FormError, Notice, SelectField, TextField } from "@/components/ui/form";
+import {
+  Button,
+  ErrorSummary,
+  FormError,
+  Notice,
+  SelectField,
+  TextField,
+} from "@/components/ui/form";
 import { Menu, MenuItem } from "@/components/ui/menu";
 import { PageHeader } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
@@ -17,6 +24,8 @@ import { useMemberMutations, useMembers, type Member } from "@/features/settings
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { ROLE_LABELS } from "@/lib/auth/permissions";
+import { email as emailRule, maxLength, required } from "@/lib/forms/rules";
+import { useFormValidation } from "@/lib/forms/use-form-validation";
 import type { Schemas } from "@/lib/api/client";
 
 type Role = Schemas["OrganizationRole"];
@@ -234,11 +243,22 @@ function MemberRow({
 function InviteForm({ organizationId }: { organizationId: string }) {
   const { invite } = useMemberMutations(organizationId);
   const [invitedEmail, setInvitedEmail] = useState<string | null>(null);
+  const v = useFormValidation({
+    fields: {
+      email: {
+        label: "Email",
+        rules: [required("Enter the email address to send the invitation to."), emailRule()],
+      },
+      full_name: {
+        label: "Name",
+        rules: [required("Enter the person's name."), maxLength(200)],
+      },
+    },
+    serverError: invite.error,
+  });
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const onSubmit = v.handleSubmit((form, event) => {
     const formElement = event.currentTarget;
-    const form = new FormData(formElement);
     const email = String(form.get("email"));
     setInvitedEmail(null);
     invite.mutate(
@@ -246,24 +266,32 @@ function InviteForm({ organizationId }: { organizationId: string }) {
       {
         onSuccess: () => {
           setInvitedEmail(email);
+          // Cleared only after it worked, so a failed invite keeps what was typed.
           formElement.reset();
+          v.reset();
         },
       },
     );
-  }
+  });
 
   return (
-    <form className="space-y-4" onSubmit={onSubmit} aria-label="Invite a user">
-      <TextField label="Email" name="email" type="email" required />
-      <TextField label="Name" name="full_name" required maxLength={200} />
-      <SelectField label="Role" name="role" defaultValue="agent">
+    <form {...v.formProps} className="space-y-4" onSubmit={onSubmit} aria-label="Invite a user">
+      <ErrorSummary problems={v.problems} focusKey={v.focusKey} />
+      <TextField label="Email" type="email" autoComplete="off" {...v.field("email")} />
+      <TextField label="Name" autoComplete="off" {...v.field("full_name")} />
+      <SelectField
+        label="Role"
+        name="role"
+        defaultValue="agent"
+        hint="You can change it later from the user list."
+      >
         {ROLES.map((role) => (
           <option key={role} value={role}>
             {ROLE_LABELS[role]}
           </option>
         ))}
       </SelectField>
-      <FormError error={invite.error} />
+      <FormError error={v.otherError} />
       {invitedEmail ? <Notice>Invitation sent to {invitedEmail}.</Notice> : null}
       <div className="flex justify-end">
         <Button type="submit" busy={invite.isPending}>

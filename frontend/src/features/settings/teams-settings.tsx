@@ -21,7 +21,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Menu, MenuItem } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
-import { Button, FormError, SelectField, TextField } from "@/components/ui/form";
+import { Button, ErrorSummary, FormError, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
 import {
@@ -34,6 +34,8 @@ import {
 } from "@/features/settings/api";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { maxLength, required } from "@/lib/forms/rules";
+import { useFormValidation } from "@/lib/forms/use-form-validation";
 import type { Schemas } from "@/lib/api/client";
 
 export function TeamsSettings() {
@@ -54,9 +56,7 @@ function Teams({ organizationId }: { organizationId: string }) {
   const [renaming, setRenaming] = useState<Team | null>(null);
   const canManage = can("teams.manage");
 
-  function onCreate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const name = String(new FormData(event.currentTarget).get("name")).trim();
+  function onCreate(name: string) {
     mutations.create.mutate(
       { name, is_default: false },
       {
@@ -68,11 +68,9 @@ function Teams({ organizationId }: { organizationId: string }) {
     );
   }
 
-  function onRename(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function onRename(name: string) {
     if (!renaming) return;
-    const name = String(new FormData(event.currentTarget).get("name")).trim();
-    if (!name || name === renaming.name) {
+    if (name === renaming.name) {
       setRenaming(null);
       return;
     }
@@ -195,40 +193,72 @@ function Teams({ organizationId }: { organizationId: string }) {
       {canManage ? (
         <>
           <Dialog open={creating} onOpenChange={setCreating} title="Create a team">
-            <form className="space-y-4" onSubmit={onCreate} aria-label="Create a team">
-              <TextField label="Team name" name="name" required maxLength={100} />
-              <FormError error={mutations.create.error} />
-              <div className="flex justify-end">
-                <Button type="submit" busy={mutations.create.isPending}>
-                  Create team
-                </Button>
-              </div>
-            </form>
+            <TeamNameForm
+              formLabel="Create a team"
+              fieldLabel="Team name"
+              submitLabel="Create team"
+              busy={mutations.create.isPending}
+              error={mutations.create.error}
+              onSave={onCreate}
+            />
           </Dialog>
           <Dialog
             open={renaming !== null}
             onOpenChange={(open) => (open ? null : setRenaming(null))}
             title={renaming ? `Rename “${renaming.name}”` : "Rename team"}
           >
-            <form className="space-y-4" onSubmit={onRename} aria-label="Rename team">
-              <TextField
-                key={renaming?.id}
-                label="New team name"
-                name="name"
-                defaultValue={renaming?.name}
-                required
-                maxLength={100}
-              />
-              <div className="flex justify-end">
-                <Button type="submit" busy={mutations.update.isPending}>
-                  Save name
-                </Button>
-              </div>
-            </form>
+            <TeamNameForm
+              key={renaming?.id}
+              formLabel="Rename team"
+              fieldLabel="New team name"
+              submitLabel="Save name"
+              initial={renaming?.name}
+              busy={mutations.update.isPending}
+              error={mutations.update.error}
+              onSave={onRename}
+            />
           </Dialog>
         </>
       ) : null}
     </>
+  );
+}
+
+function TeamNameForm({
+  formLabel,
+  fieldLabel,
+  submitLabel,
+  initial,
+  busy,
+  error,
+  onSave,
+}: {
+  formLabel: string;
+  fieldLabel: string;
+  submitLabel: string;
+  initial?: string;
+  busy: boolean;
+  error: unknown;
+  onSave: (name: string) => void;
+}) {
+  const v = useFormValidation({
+    fields: {
+      name: { label: fieldLabel, rules: [required("Enter a name for the team."), maxLength(100)] },
+    },
+    serverError: error,
+  });
+  const onSubmit = v.handleSubmit((form) => onSave(String(form.get("name")).trim()));
+  return (
+    <form {...v.formProps} className="space-y-4" onSubmit={onSubmit} aria-label={formLabel}>
+      <ErrorSummary problems={v.problems} focusKey={v.focusKey} />
+      <TextField label={fieldLabel} defaultValue={initial} {...v.field("name")} />
+      <FormError error={v.otherError} />
+      <div className="flex justify-end">
+        <Button type="submit" busy={busy}>
+          {submitLabel}
+        </Button>
+      </div>
+    </form>
   );
 }
 

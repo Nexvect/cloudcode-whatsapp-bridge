@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CustomField } from "@/features/contacts/api";
+import { keyFromLabel } from "@/features/contacts/fields";
 import {
   buildMapping,
   formatBytes,
@@ -77,5 +78,14 @@ describe("formatBytes", () => {
     expect(formatBytes(512)).toBe("512 B");
     expect(formatBytes(2048)).toBe("2.0 KB");
     expect(formatBytes(3 * 1024 * 1024)).toBe("3.0 MB");
+  });
+});
+
+describe("keyFromLabel", () => {
+  it("turns a label into the key a new field gets", () => {
+    expect(keyFromLabel("Order count")).toBe("order_count");
+    expect(keyFromLabel("  2nd   Address! ")).toBe("nd_address");
+    expect(keyFromLabel("Café")).toBe("cafe");
+    expect(keyFromLabel("x".repeat(80))).toHaveLength(64);
   });
 });

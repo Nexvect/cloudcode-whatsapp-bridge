@@ -4,20 +4,26 @@
  * up the new look without edits; new code can use the pieces in `components/ui/*` directly.
  */
 import { CircleAlert, CircleCheck } from "lucide-react";
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type { ComponentProps, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 
 import { Field } from "@/components/ui/field";
-import { Input, NativeSelect, PasswordInput } from "@/components/ui/input";
+import { Input, NativeSelect, PasswordInput, Textarea } from "@/components/ui/input";
 import { errorMessage } from "@/lib/api/error-message";
 
 export { Button, type ButtonProps } from "@/components/ui/button";
 export { errorMessage };
+export { ErrorSummary } from "@/components/ui/error-summary";
 
-type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string };
+type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  hint?: ReactNode;
+  /** A message shown under the field, which also marks it invalid for assistive tech. */
+  error?: ReactNode;
+};
 
-export function TextField({ label, hint, id, className, ...input }: FieldProps) {
+export function TextField({ label, hint, error, id, className, ...input }: FieldProps) {
   return (
-    <Field label={label} hint={hint} id={id} className={className}>
+    <Field label={label} hint={hint} error={error} id={id} className={className}>
       {(control) =>
         input.type === "password" ? (
           <PasswordInput {...control} {...input} />
@@ -29,16 +35,49 @@ export function TextField({ label, hint, id, className, ...input }: FieldProps) 
   );
 }
 
-type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & { label: string };
+type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
+  label: string;
+  hint?: ReactNode;
+  error?: ReactNode;
+};
 
-export function SelectField({ label, id, className, children, ...select }: SelectProps) {
+export function SelectField({
+  label,
+  hint,
+  error,
+  id,
+  className,
+  children,
+  ...select
+}: SelectProps) {
   return (
-    <Field label={label} id={id} className={className}>
+    <Field label={label} hint={hint} error={error} id={id} className={className}>
       {(control) => (
         <NativeSelect {...control} {...select}>
           {children}
         </NativeSelect>
       )}
+    </Field>
+  );
+}
+
+type TextareaFieldProps = ComponentProps<typeof Textarea> & {
+  label: string;
+  hint?: ReactNode;
+  error?: ReactNode;
+};
+
+export function TextareaField({
+  label,
+  hint,
+  error,
+  id,
+  className,
+  ...textarea
+}: TextareaFieldProps) {
+  return (
+    <Field label={label} hint={hint} error={error} id={id} className={className}>
+      {(control) => <Textarea {...control} {...textarea} />}
     </Field>
   );
 }

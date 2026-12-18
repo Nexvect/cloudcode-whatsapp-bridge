@@ -1,6 +1,7 @@
 # Loading, feedback and forms roadmap: 3 phases
 
-Status: plan only, nothing built yet. Follows the UI revamp in [roadmap.md](roadmap.md), which is
+Status: Phase 1 is merged. Phase 2 is built (forms use `useFormValidation`, `ErrorSummary` and
+`useUnsavedChanges` in `src/lib/forms/`). Phase 3 is next. Follows the UI revamp in [roadmap.md](roadmap.md), which is
 merged. This plan is about how the app *behaves*: what people see while things load, what they
 see when something goes wrong, and how forms guide them. The backend does not change unless a
 step says "needs an API".

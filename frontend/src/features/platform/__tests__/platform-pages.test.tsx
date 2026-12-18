@@ -143,7 +143,14 @@ describe("platform operations page", () => {
     wrap(<PlatformOperations />);
     fireEvent.click(await screen.findByRole("button", { name: "Numbers" }));
     const change = await screen.findByRole("button", { name: "Change status" });
-    expect((change as HTMLButtonElement).disabled).toBe(true); // same status, no reason
+    // Never disabled to mean "incomplete": pressing it says what's missing instead.
+    expect((change as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(change);
+    const summary = await screen.findByRole("alert", { name: "Fix these to continue" });
+    expect(summary.textContent).toContain("It's already active. Pick another status.");
+    expect(summary.textContent).toContain("Say why, for the audit log.");
+    expect(document.activeElement).toBe(summary);
+    expect(called(fetchMock, "PUT", "/operations/organizations/org1/status")).toBe(false);
     fireEvent.change(screen.getByLabelText("Organization status"), {
       target: { value: "suspended" },
     });

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
 import { useConfirm } from "@/components/ui/confirm";
-import { Button, FormError, SelectField, TextField } from "@/components/ui/form";
+import { Button, ErrorSummary, FormError, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
 import {
@@ -15,6 +15,8 @@ import {
 import { ContactsNav, EmptyState, TagChip } from "@/features/contacts/shared";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { maxLength, pattern, required } from "@/lib/forms/rules";
+import { useFormValidation } from "@/lib/forms/use-form-validation";
 
 export function TagsAndFields() {
   return (
@@ -42,11 +44,27 @@ function TagList({ organizationId, canManage }: { organizationId: string; canMan
   const { createTag, deleteTag } = useContactMutations(organizationId);
   const confirm = useConfirm();
   const [name, setName] = useState("");
+  const v = useFormValidation({
+    fields: {
+      name: {
+        label: "New tag",
+        rules: [required("Enter a name for the tag."), maxLength(64)],
+      },
+    },
+    serverError: createTag.error,
+  });
 
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    createTag.mutate({ name: name.trim() }, { onSuccess: () => setName("") });
-  };
+  const onSubmit = v.handleSubmit(() =>
+    createTag.mutate(
+      { name: name.trim() },
+      {
+        onSuccess: () => {
+          setName("");
+          v.reset();
+        },
+      },
+    ),
+  );
 
   return (
     <section aria-label="Tags" className="border-line space-y-3 rounded border p-4">
@@ -83,22 +101,36 @@ function TagList({ organizationId, canManage }: { organizationId: string; canMan
         </ul>
       )}
       {canManage ? (
-        <form onSubmit={onSubmit} className="flex items-end gap-3">
-          <TextField
-            label="New tag"
-            required
-            maxLength={64}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <Button type="submit" busy={createTag.isPending}>
-            Add tag
-          </Button>
+        <form {...v.formProps} onSubmit={onSubmit} className="space-y-3">
+          <ErrorSummary problems={v.problems} focusKey={v.focusKey} />
+          <div className="flex items-start gap-3">
+            <TextField
+              label="New tag"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              {...v.field("name")}
+            />
+            <Button type="submit" busy={createTag.isPending} className="mt-6.5">
+              Add tag
+            </Button>
+          </div>
+          <FormError error={v.otherError} />
         </form>
       ) : null}
-      <FormError error={createTag.error ?? deleteTag.error} />
+      <FormError error={deleteTag.error} />
     </section>
   );
+}
+
+/** "Order count" → "order_count", the key a new field gets unless someone types their own. */
+export function keyFromLabel(label: string): string {
+  return label
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^[^a-z]+/, "")
+    .replace(/_+$/, "")
+    .slice(0, 64);
 }
 
 const TYPE_LABELS: Record<CustomField["field_type"], string> = {
@@ -113,20 +145,44 @@ function FieldList({ organizationId, canManage }: { organizationId: string; canM
   const { createField, archiveField } = useContactMutations(organizationId);
   const [label, setLabel] = useState("");
   const [key, setKey] = useState("");
+  // The key follows the label until someone types their own.
+  const [keyEdited, setKeyEdited] = useState(false);
   const [fieldType, setFieldType] = useState<CustomField["field_type"]>("text");
+  const shownKey = keyEdited ? key : keyFromLabel(label);
+  const v = useFormValidation({
+    fields: {
+      label: {
+        label: "Label",
+        rules: [required("Enter a label people will see."), maxLength(100)],
+      },
+      key: {
+        label: "Key",
+        rules: [
+          required("Enter a key, like order_count."),
+          pattern(
+            /^[a-z][a-z0-9_]*$/,
+            "Start with a letter and use only lower case letters, digits and _.",
+          ),
+          maxLength(64),
+        ],
+      },
+    },
+    serverError: createField.error,
+  });
 
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
+  const onSubmit = v.handleSubmit(() =>
     createField.mutate(
-      { key: key.trim(), label: label.trim(), field_type: fieldType },
+      { key: shownKey.trim(), label: label.trim(), field_type: fieldType },
       {
         onSuccess: () => {
           setLabel("");
           setKey("");
+          setKeyEdited(false);
+          v.reset();
         },
       },
-    );
-  };
+    ),
+  );
 
   return (
     <section aria-label="Custom fields" className="border-line space-y-3 rounded border p-4">
@@ -161,38 +217,45 @@ function FieldList({ organizationId, canManage }: { organizationId: string; canM
         </ul>
       )}
       {canManage ? (
-        <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
-          <TextField
-            label="Label"
-            required
-            value={label}
-            onChange={(event) => setLabel(event.target.value)}
-          />
-          <TextField
-            label="Key"
-            required
-            pattern="[a-z][a-z0-9_]*"
-            hint="Lower case letters, digits and _. Cannot be changed later."
-            value={key}
-            onChange={(event) => setKey(event.target.value)}
-          />
-          <SelectField
-            label="Type"
-            value={fieldType}
-            onChange={(event) => setFieldType(event.target.value as CustomField["field_type"])}
-          >
-            {Object.entries(TYPE_LABELS).map(([value, text]) => (
-              <option key={value} value={value}>
-                {text}
-              </option>
-            ))}
-          </SelectField>
-          <Button type="submit" busy={createField.isPending}>
-            Add field
-          </Button>
+        <form {...v.formProps} onSubmit={onSubmit} className="space-y-3">
+          <ErrorSummary problems={v.problems} focusKey={v.focusKey} />
+          <div className="flex flex-wrap items-start gap-3">
+            <TextField
+              label="Label"
+              placeholder="Order count"
+              value={label}
+              onChange={(event) => setLabel(event.target.value)}
+              {...v.field("label")}
+            />
+            <TextField
+              label="Key"
+              hint="Used in imports and templates. Can't be changed later."
+              value={shownKey}
+              onChange={(event) => {
+                setKeyEdited(true);
+                setKey(event.target.value);
+              }}
+              {...v.field("key")}
+            />
+            <SelectField
+              label="Type"
+              value={fieldType}
+              onChange={(event) => setFieldType(event.target.value as CustomField["field_type"])}
+            >
+              {Object.entries(TYPE_LABELS).map(([value, text]) => (
+                <option key={value} value={value}>
+                  {text}
+                </option>
+              ))}
+            </SelectField>
+            <Button type="submit" busy={createField.isPending} className="mt-6.5">
+              Add field
+            </Button>
+          </div>
+          <FormError error={v.otherError} />
         </form>
       ) : null}
-      <FormError error={createField.error ?? archiveField.error} />
+      <FormError error={archiveField.error} />
     </section>
   );
 }

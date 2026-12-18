@@ -219,3 +219,149 @@ export const REASON_LABELS: Record<string, string> = {
   template_not_found: "The template no longer exists",
   not_in_team: "The person is not in the conversation's team",
 };
+
+/** What the rule editor holds before it becomes a request. */
+export type RuleDraftCheck = {
+  name: string;
+  trigger: Trigger;
+  noReplyMinutes: string;
+  cooldownSeconds: string;
+  conditions: Condition[];
+  actions: Action[];
+};
+
+export type RuleProblem = { key: string; message: string; fieldId: string };
+
+export const RULE_NAME_ID = "rule-name";
+export const RULE_NO_REPLY_ID = "rule-no-reply-minutes";
+export const RULE_COOLDOWN_ID = "rule-cooldown";
+export const RULE_ACTIONS_ID = "rule-actions";
+export const conditionId = (index: number) => `rule-condition-${index}`;
+export const actionId = (index: number) => `rule-action-${index}`;
+
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function wholeNumberIn(text: string, min: number, max: number): boolean {
+  if (!/^\d+$/.test(text.trim())) return false;
+  const value = Number(text);
+  return value >= min && value <= max;
+}
+
+function conditionProblem(condition: Condition, validZone: (name: string) => boolean) {
+  switch (condition.type) {
+    case "keywords":
+      return condition.keywords.some((keyword) => keyword.trim())
+        ? null
+        : "add at least one keyword.";
+    case "regex":
+      return condition.pattern.trim() ? null : "enter a pattern.";
+    case "business_hours":
+      if (!condition.timezone.trim() || !validZone(condition.timezone))
+        return "choose a time zone from the list, like Asia/Karachi.";
+      for (const window of condition.windows) {
+        if (window.days.length === 0) return "tick at least one day for each set of hours.";
+        if (!TIME.test(window.start) || !TIME.test(window.end))
+          return "enter opening and closing times like 09:00.";
+        if (window.start === window.end) return "opening and closing times must differ.";
+      }
+      return null;
+    case "contact_tags":
+      return condition.tag_ids.length ? null : "tick at least one tag.";
+    case "message_type":
+      return condition.message_types.length ? null : "name at least one message type.";
+    case "first_message":
+      return null;
+  }
+}
+
+function actionProblem(action: Action) {
+  switch (action.type) {
+    case "reply_text":
+      return action.text.trim() ? null : "write the reply.";
+    case "reply_template":
+      return action.template_id ? null : "choose a template.";
+    case "assign_team":
+      return action.team_id ? null : "choose a team.";
+    case "assign_user":
+      return action.user_id ? null : "choose a person.";
+    case "add_tags":
+      return action.tag_ids.length ? null : "tick at least one tag.";
+    case "add_note":
+      return action.text.trim() ? null : "write the note.";
+    case "notify":
+      if (!action.message.trim()) return "write the message.";
+      return (action.user_ids ?? []).length + (action.team_ids ?? []).length
+        ? null
+        : "tick at least one person or team to tell.";
+  }
+}
+
+/**
+ * Everything that stops a rule from saving, in page order, each pointing at the part to fix.
+ * It mirrors the server's checks so most mistakes show before anything is sent.
+ */
+export function ruleProblems(
+  draft: RuleDraftCheck,
+  validZone: (name: string) => boolean = () => true,
+): RuleProblem[] {
+  const problems: RuleProblem[] = [];
+  if (!draft.name.trim())
+    problems.push({ key: "name", message: "Give the rule a name.", fieldId: RULE_NAME_ID });
+  if (draft.trigger === "no_reply" && !wholeNumberIn(draft.noReplyMinutes, 1, 10080))
+    problems.push({
+      key: "noReplyMinutes",
+      message: "Enter how many minutes to wait, from 1 to 10080 (a week).",
+      fieldId: RULE_NO_REPLY_ID,
+    });
+  draft.conditions.forEach((condition, index) => {
+    const problem = conditionProblem(condition, validZone);
+    if (problem)
+      problems.push({
+        key: `condition-${index}`,
+        message: `Condition ${index + 1} (${CONDITION_LABELS[condition.type]}): ${problem}`,
+        fieldId: conditionId(index),
+      });
+  });
+  if (draft.actions.length === 0)
+    problems.push({
+      key: "actions",
+      message: "Add at least one action.",
+      fieldId: RULE_ACTIONS_ID,
+    });
+  draft.actions.forEach((action, index) => {
+    const problem = actionProblem(action);
+    if (problem)
+      problems.push({
+        key: `action-${index}`,
+        message: `Action ${index + 1} (${ACTION_LABELS[action.type]}): ${problem}`,
+        fieldId: actionId(index),
+      });
+  });
+  const count = (types: ActionType[]) =>
+    draft.actions.filter((action) => types.includes(action.type)).length;
+  if (count(["reply_text", "reply_template"]) > 1)
+    problems.push({
+      key: "oneReply",
+      message: "A rule can send one reply at most. Remove the extra reply.",
+      fieldId: RULE_ACTIONS_ID,
+    });
+  if (count(["assign_team"]) > 1)
+    problems.push({
+      key: "oneTeam",
+      message: "A rule can assign one team at most.",
+      fieldId: RULE_ACTIONS_ID,
+    });
+  if (count(["assign_user"]) > 1)
+    problems.push({
+      key: "oneUser",
+      message: "A rule can assign one person at most.",
+      fieldId: RULE_ACTIONS_ID,
+    });
+  if (!wholeNumberIn(draft.cooldownSeconds, 0, 86400))
+    problems.push({
+      key: "cooldown",
+      message: "Enter a wait from 0 to 86400 seconds (a day).",
+      fieldId: RULE_COOLDOWN_ID,
+    });
+  return problems;
+}

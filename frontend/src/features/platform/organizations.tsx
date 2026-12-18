@@ -5,14 +5,17 @@
  * Health, kill switches and support access are on the Operations page.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
-import { Button, FormError, Notice, TextField } from "@/components/ui/form";
+import { Button, ErrorSummary, FormError, Notice, TextField } from "@/components/ui/form";
 import { Loading, PageHeader, PermissionDenied } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
 import { apiFetch, type OrganizationRead, type Schemas } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { hasPlatformPermission } from "@/lib/auth/permissions";
+import { email as emailRule, maxLength, minLength, pattern, required } from "@/lib/forms/rules";
+import { useFormValidation } from "@/lib/forms/use-form-validation";
+import { timeZoneRule, timeZones } from "@/lib/time-zones";
 
 const KEY = ["platform", "organizations"] as const;
 
@@ -64,43 +67,73 @@ function CreateOrganization() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
   });
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const v = useFormValidation({
+    fields: {
+      name: { label: "Name", rules: [required("Enter the organization's name."), maxLength(200)] },
+      slug: {
+        label: "Slug",
+        rules: [
+          required("Enter a slug, like acme-foods."),
+          minLength(3, "Use at least 3 characters."),
+          maxLength(63),
+          pattern(/^[a-z0-9-]+$/, "Use only lower case letters, digits and dashes."),
+        ],
+      },
+      timezone: { label: "Time zone", rules: [timeZoneRule()] },
+    },
+    serverError: create.error,
+  });
+
+  const onSubmit = v.handleSubmit((form, event) => {
     const formElement = event.currentTarget;
-    const form = new FormData(formElement);
     create.mutate(
       {
         name: String(form.get("name")),
         slug: String(form.get("slug")),
         timezone: String(form.get("timezone")) || "UTC",
       },
-      { onSuccess: () => formElement.reset() },
+      {
+        onSuccess: () => {
+          formElement.reset();
+          v.reset();
+        },
+      },
     );
-  }
+  });
 
   return (
     <form
-      className="border-line mb-6 grid max-w-3xl grid-cols-[1fr_1fr_10rem_auto] items-end gap-3 rounded border p-4"
+      {...v.formProps}
+      className="border-line mb-6 max-w-3xl space-y-3 rounded border p-4"
       onSubmit={onSubmit}
       aria-label="Create an organization"
     >
-      <TextField label="Name" name="name" required maxLength={200} />
-      <TextField
-        label="Slug"
-        name="slug"
-        required
-        minLength={3}
-        maxLength={63}
-        pattern="[a-z0-9\-]+"
-        hint="Lowercase letters, digits and dashes."
-      />
-      <TextField label="Time zone" name="timezone" placeholder="UTC" />
-      <Button type="submit" busy={create.isPending}>
-        Create
-      </Button>
-      <div className="col-span-4 empty:hidden">
-        <FormError error={create.error} />
+      <ErrorSummary problems={v.problems} focusKey={v.focusKey} />
+      <div className="grid grid-cols-[1fr_1fr_12rem_auto] items-start gap-3">
+        <TextField label="Name" {...v.field("name")} />
+        <TextField
+          label="Slug"
+          hint="Lower case letters, digits and dashes."
+          {...v.field("slug")}
+        />
+        <TextField
+          label="Time zone"
+          placeholder="UTC"
+          hint="Empty means UTC."
+          list={`${v.idFor("timezone")}-options`}
+          autoComplete="off"
+          {...v.field("timezone")}
+        />
+        <Button type="submit" busy={create.isPending} className="mt-6.5">
+          Create
+        </Button>
       </div>
+      <datalist id={`${v.idFor("timezone")}-options`}>
+        {timeZones().map((zone) => (
+          <option key={zone} value={zone} />
+        ))}
+      </datalist>
+      <FormError error={v.otherError} />
     </form>
   );
 }
@@ -121,9 +154,21 @@ function OrganizationRow({
   });
   const canInvite = canManage && hasPlatformPermission(me, "platform.organization_users.manage");
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
+  const v = useFormValidation({
+    fields: {
+      email: {
+        label: "Admin email",
+        rules: [required("Enter the admin's email address."), emailRule()],
+      },
+      full_name: {
+        label: "Admin name",
+        rules: [required("Enter the admin's name."), maxLength(200)],
+      },
+    },
+    serverError: invite.error,
+  });
+
+  const onSubmit = v.handleSubmit((form) => {
     const email = String(form.get("email"));
     invite.mutate(
       { email, full_name: String(form.get("full_name")), role: "client_admin" },
@@ -134,7 +179,7 @@ function OrganizationRow({
         },
       },
     );
-  }
+  });
 
   return (
     <li className="space-y-2 p-3">
@@ -152,21 +197,25 @@ function OrganizationRow({
       {sentTo ? <Notice>Admin invitation sent to {sentTo}.</Notice> : null}
       {inviting ? (
         <form
-          className="flex items-end gap-3"
+          {...v.formProps}
+          className="space-y-3"
           onSubmit={onSubmit}
           aria-label={`Invite an admin to ${organization.name}`}
         >
-          <TextField label="Admin email" name="email" type="email" required />
-          <TextField label="Admin name" name="full_name" required />
-          <Button type="submit" busy={invite.isPending}>
-            Send invitation
-          </Button>
-          <Button variant="secondary" onClick={() => setInviting(false)}>
-            Cancel
-          </Button>
+          <ErrorSummary problems={v.problems} focusKey={v.focusKey} />
+          <div className="flex items-start gap-3">
+            <TextField label="Admin email" type="email" {...v.field("email")} />
+            <TextField label="Admin name" {...v.field("full_name")} />
+            <Button type="submit" busy={invite.isPending} className="mt-6.5">
+              Send invitation
+            </Button>
+            <Button variant="secondary" onClick={() => setInviting(false)} className="mt-6.5">
+              Cancel
+            </Button>
+          </div>
+          <FormError error={v.otherError} />
         </form>
       ) : null}
-      <FormError error={invite.error} />
     </li>
   );
 }

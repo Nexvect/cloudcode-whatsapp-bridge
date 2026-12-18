@@ -4,9 +4,16 @@
  * Platform console: health across organizations, the number kill switch, dead background
  * events, webhooks that need a look, and read-only support access.
  */
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
-import { Button, FormError, Notice, SelectField, TextField } from "@/components/ui/form";
+import {
+  Button,
+  ErrorSummary,
+  FormError,
+  Notice,
+  SelectField,
+  TextField,
+} from "@/components/ui/form";
 import { Loading, PageHeader, PermissionDenied } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
 import {
@@ -25,6 +32,8 @@ import { formatDuration } from "@/features/reports/api";
 import { describeCounts } from "@/features/reports/reports";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { hasPlatformPermission } from "@/lib/auth/permissions";
+import { minLength, required } from "@/lib/forms/rules";
+import { useFormValidation } from "@/lib/forms/use-form-validation";
 
 export function PlatformOperations() {
   const { me } = useAuth();
@@ -193,42 +202,74 @@ function OrganizationStatusControl({ organization }: { organization: Organizatio
   const [status, setStatus] = useState<OrganizationStatus>(organization.status);
   const [reason, setReason] = useState("");
   const chosen = STATUS_ACTIONS.find((action) => action.status === status);
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
+  const v = useFormValidation({
+    fields: {
+      status: {
+        label: "Organization status",
+        onSubmitOnly: true,
+        rules: [
+          (value) =>
+            value === organization.status
+              ? `It's already ${chosen?.label.toLowerCase()}. Pick another status.`
+              : null,
+        ],
+      },
+      reason: {
+        label: "Reason",
+        rules: [
+          required("Say why, for the audit log."),
+          minLength(3, "Write a few words, so the audit log explains it."),
+        ],
+      },
+    },
+    serverError: setOrganizationStatus.error,
+  });
+  const submit = v.handleSubmit(() =>
     setOrganizationStatus.mutate(
       { organizationId: organization.id, status, reason },
-      { onSuccess: () => setReason("") },
-    );
-  };
+      {
+        onSuccess: () => {
+          setReason("");
+          v.reset();
+        },
+      },
+    ),
+  );
   return (
-    <form onSubmit={submit} className="mb-4 flex flex-wrap items-end gap-3 text-sm">
-      <SelectField
-        label="Organization status"
-        value={status}
-        onChange={(event) => setStatus(event.target.value as OrganizationStatus)}
-      >
-        {STATUS_ACTIONS.map((action) => (
-          <option key={action.status} value={action.status}>
-            {action.label}
-          </option>
-        ))}
-      </SelectField>
-      <TextField
-        label="Reason (kept in the audit log)"
-        value={reason}
-        onChange={(event) => setReason(event.target.value)}
-        className="max-w-md"
-      />
-      <Button
-        type="submit"
-        variant={status === "active" ? "secondary" : "danger"}
-        busy={setOrganizationStatus.isPending}
-        disabled={status === organization.status || reason.trim().length < 3}
-      >
-        Change status
-      </Button>
-      {chosen ? <p className="text-fg-muted w-full">{chosen.hint}</p> : null}
-      <FormError error={setOrganizationStatus.error} />
+    <form {...v.formProps} onSubmit={submit} className="mb-4 space-y-3 text-sm">
+      <ErrorSummary problems={v.problems} focusKey={v.focusKey} />
+      <div className="flex flex-wrap items-start gap-3">
+        <SelectField
+          label="Organization status"
+          value={status}
+          onChange={(event) => setStatus(event.target.value as OrganizationStatus)}
+          hint={chosen?.hint}
+          className="max-w-xs"
+          {...v.field("status")}
+        >
+          {STATUS_ACTIONS.map((action) => (
+            <option key={action.status} value={action.status}>
+              {action.label}
+            </option>
+          ))}
+        </SelectField>
+        <TextField
+          label="Reason (kept in the audit log)"
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          className="max-w-md flex-1"
+          {...v.field("reason")}
+        />
+        <Button
+          type="submit"
+          variant={status === "active" ? "secondary" : "danger"}
+          busy={setOrganizationStatus.isPending}
+          className="mt-6.5"
+        >
+          Change status
+        </Button>
+      </div>
+      <FormError error={v.otherError} />
     </form>
   );
 }
@@ -405,13 +446,34 @@ function SupportAccess() {
   const [minutes, setMinutes] = useState("60");
   const names = new Map((health.data?.items ?? []).map((o) => [o.id, o.name]));
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
+  const v = useFormValidation({
+    fields: {
+      organization_id: {
+        label: "Organization",
+        rules: [required("Choose the organization to open.")],
+      },
+      reason: {
+        label: "Reason",
+        rules: [
+          required("Say why you need access. The organization sees this."),
+          minLength(10, "Write at least 10 characters, so the organization knows why."),
+        ],
+      },
+    },
+    serverError: open.error,
+  });
+
+  const submit = v.handleSubmit(() =>
     open.mutate(
       { organization_id: organizationId, reason, minutes: Number(minutes) },
-      { onSuccess: () => setReason("") },
-    );
-  }
+      {
+        onSuccess: () => {
+          setReason("");
+          v.reset();
+        },
+      },
+    ),
+  );
 
   return (
     <section className="mb-8">
@@ -420,43 +482,47 @@ function SupportAccess() {
         Opens read-only access to one organization for a limited time. The organization can see the
         reason and end it at any time.
       </Notice>
-      <form onSubmit={submit} className="my-3 flex flex-wrap items-end gap-3">
-        <SelectField
-          label="Organization"
-          value={organizationId}
-          onChange={(event) => setOrganizationId(event.target.value)}
-          required
-        >
-          <option value="">Choose…</option>
-          {(health.data?.items ?? []).map((organization) => (
-            <option key={organization.id} value={organization.id}>
-              {organization.name}
-            </option>
-          ))}
-        </SelectField>
-        <TextField
-          label="Reason"
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-          minLength={10}
-          required
-          className="min-w-72"
-        />
-        <SelectField
-          label="For"
-          value={minutes}
-          onChange={(event) => setMinutes(event.target.value)}
-        >
-          <option value="30">30 minutes</option>
-          <option value="60">1 hour</option>
-          <option value="120">2 hours</option>
-          <option value="240">4 hours</option>
-        </SelectField>
-        <Button type="submit" busy={open.isPending}>
-          Open access
-        </Button>
+      <form {...v.formProps} onSubmit={submit} className="my-3 space-y-3">
+        <ErrorSummary problems={v.problems} focusKey={v.focusKey} />
+        <div className="flex flex-wrap items-start gap-3">
+          <SelectField
+            label="Organization"
+            value={organizationId}
+            onChange={(event) => setOrganizationId(event.target.value)}
+            {...v.field("organization_id")}
+          >
+            <option value="">Choose…</option>
+            {(health.data?.items ?? []).map((organization) => (
+              <option key={organization.id} value={organization.id}>
+                {organization.name}
+              </option>
+            ))}
+          </SelectField>
+          <TextField
+            label="Reason"
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            hint="The organization sees this."
+            className="min-w-72"
+            {...v.field("reason")}
+          />
+          <SelectField
+            label="For"
+            value={minutes}
+            onChange={(event) => setMinutes(event.target.value)}
+          >
+            <option value="30">30 minutes</option>
+            <option value="60">1 hour</option>
+            <option value="120">2 hours</option>
+            <option value="240">4 hours</option>
+          </SelectField>
+          <Button type="submit" busy={open.isPending} className="mt-6.5">
+            Open access
+          </Button>
+        </div>
+        <FormError error={v.otherError} />
       </form>
-      <FormError error={open.error ?? end.error} />
+      <FormError error={end.error} />
       {grants.isPending ? (
         <Loading shape="list" rows={3} />
       ) : grants.isError ? (
