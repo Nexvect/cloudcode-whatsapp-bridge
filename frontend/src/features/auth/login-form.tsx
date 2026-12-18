@@ -18,6 +18,7 @@ import { login, verifyMfa } from "@/features/auth/api";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { email, required, sixDigitCode } from "@/lib/forms/rules";
 import { useFormValidation } from "@/lib/forms/use-form-validation";
+import { AuthHeading } from "@/features/auth/auth-heading";
 
 /** Only allow same-site paths, so `?next=https://evil.example` cannot redirect users away. */
 export function safeNextPath(next: string | null): string {
@@ -91,7 +92,11 @@ export function LoginForm() {
   if (mfaToken) {
     return (
       <>
-        <h1 className="text-2xl font-semibold">Two-step verification</h1>
+        <AuthHeading title="Two-step verification">
+          {useRecoveryCode
+            ? "Enter one of the recovery codes you saved."
+            : "Open your authenticator app and enter the code it shows for CloudCode."}
+        </AuthHeading>
         <form className="space-y-4" {...verify.formProps} onSubmit={onCode}>
           <ErrorSummary problems={verify.problems} focusKey={verify.focusKey} />
           <TextField
@@ -106,7 +111,7 @@ export function LoginForm() {
             }
           />
           <FormError error={verify.otherError} />
-          <Button type="submit" busy={busy} className="w-full">
+          <Button type="submit" size="lg" busy={busy} className="w-full">
             Verify
           </Button>
         </form>
@@ -138,7 +143,7 @@ export function LoginForm() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Sign in</h1>
+      <AuthHeading title="Welcome back">Sign in to your team inbox.</AuthHeading>
       <form className="space-y-4" {...signIn.formProps} onSubmit={onPassword}>
         <ErrorSummary problems={signIn.problems} focusKey={signIn.focusKey} />
         <TextField label="Email" type="email" autoComplete="email" {...signIn.field("email")} />
@@ -149,7 +154,7 @@ export function LoginForm() {
           {...signIn.field("password")}
         />
         <FormError error={signIn.otherError} />
-        <Button type="submit" busy={busy} className="w-full">
+        <Button type="submit" size="lg" busy={busy} className="w-full">
           Sign in
         </Button>
       </form>

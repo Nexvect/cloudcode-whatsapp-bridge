@@ -17,6 +17,7 @@ import { useHashToken } from "@/features/auth/use-hash-token";
 import { ApiError } from "@/lib/api/client";
 import { minLength, required } from "@/lib/forms/rules";
 import { useFormValidation } from "@/lib/forms/use-form-validation";
+import { AuthHeading } from "@/features/auth/auth-heading";
 
 export function AcceptInvitationForm() {
   const token = useHashToken();
@@ -63,7 +64,7 @@ export function AcceptInvitationForm() {
   if (acceptedEmail) {
     return (
       <>
-        <h1 className="text-2xl font-semibold">You are in</h1>
+        <AuthHeading title="You're in" />
         <Notice>Invitation accepted. Sign in as {acceptedEmail} to continue.</Notice>
         <Link href="/login/" className="text-link block text-sm underline">
           Sign in
@@ -80,12 +81,15 @@ export function AcceptInvitationForm() {
   }
   return (
     <>
-      <h1 className="text-2xl font-semibold">Accept invitation</h1>
+      <AuthHeading title="Join your team">
+        {needsAccount
+          ? "Set up your account to start answering your team's WhatsApp chats."
+          : "You've been invited to an organization on CloudCode."}
+      </AuthHeading>
       <form className="space-y-4" {...v.formProps} onSubmit={onSubmit}>
         <ErrorSummary problems={v.problems} focusKey={v.focusKey} />
         {needsAccount ? (
           <>
-            <p className="text-fg-muted text-sm">Create your account to join.</p>
             <TextField label="Your name" autoComplete="name" {...v.field("full_name")} />
             <TextField
               label="Choose a password"
@@ -95,11 +99,9 @@ export function AcceptInvitationForm() {
               {...v.field("password")}
             />
           </>
-        ) : (
-          <p className="text-fg-muted text-sm">You were invited to join an organization.</p>
-        )}
+        ) : null}
         <FormError error={v.otherError} />
-        <Button type="submit" busy={busy} className="w-full">
+        <Button type="submit" size="lg" busy={busy} className="w-full">
           {needsAccount ? "Create account and join" : "Accept invitation"}
         </Button>
       </form>

@@ -9,6 +9,7 @@ import { forgotPassword, resetPassword } from "@/features/auth/api";
 import { useHashToken } from "@/features/auth/use-hash-token";
 import { email, matches, minLength, required } from "@/lib/forms/rules";
 import { useFormValidation } from "@/lib/forms/use-form-validation";
+import { AuthHeading } from "@/features/auth/auth-heading";
 
 const MIN_PASSWORD = 12;
 
@@ -38,7 +39,9 @@ export function ForgotPasswordForm() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Forgot password</h1>
+      <AuthHeading title="Reset your password">
+        We&apos;ll email you a link to choose a new one.
+      </AuthHeading>
       {sent ? (
         // Same message whether or not the account exists: the page must not reveal who has one.
         <Notice>If an account exists for that email, a reset link is on its way.</Notice>
@@ -47,7 +50,7 @@ export function ForgotPasswordForm() {
           <ErrorSummary problems={v.problems} focusKey={v.focusKey} />
           <TextField label="Email" type="email" autoComplete="email" {...v.field("email")} />
           <FormError error={v.otherError} />
-          <Button type="submit" busy={busy} className="w-full">
+          <Button type="submit" size="lg" busy={busy} className="w-full">
             Send reset link
           </Button>
         </form>
@@ -102,7 +105,9 @@ export function ResetPasswordForm() {
   if (token === null) return <Loading shape="form" rows={2} />;
   return (
     <>
-      <h1 className="text-2xl font-semibold">Choose a new password</h1>
+      <AuthHeading title="Choose a new password">
+        Once it is saved, you are signed out on your other devices.
+      </AuthHeading>
       {done ? (
         <Notice>Your password was changed and you were signed out everywhere.</Notice>
       ) : token === "" ? (
@@ -126,7 +131,7 @@ export function ResetPasswordForm() {
             {...v.field("confirm")}
           />
           <FormError error={v.otherError} />
-          <Button type="submit" busy={busy} className="w-full">
+          <Button type="submit" size="lg" busy={busy} className="w-full">
             Change password
           </Button>
         </form>

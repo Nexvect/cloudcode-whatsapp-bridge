@@ -11,6 +11,7 @@ import axe from "axe-core";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import AuthLayout from "@/app/(auth)/layout";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { LoginForm } from "@/features/auth/login-form";
 import { RuleEditor } from "@/features/automation/rule-editor";
@@ -159,7 +160,15 @@ async function seriousFindings(container: Element) {
 }
 
 const SCREENS: Array<[string, () => ReactElement, string]> = [
-  ["sign in", () => <LoginForm />, "Sign in"],
+  [
+    "sign in",
+    () => (
+      <AuthLayout params={Promise.resolve({})}>
+        <LoginForm />
+      </AuthLayout>
+    ),
+    "Sign in",
+  ],
   ["home", () => <Home />, "Welcome, Basil"],
   ["contacts", () => <ContactList />, "Ali Khan"],
   ["automations", () => <AutomationRules />, "Pricing"],
