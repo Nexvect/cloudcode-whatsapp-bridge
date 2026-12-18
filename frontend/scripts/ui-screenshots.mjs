@@ -648,17 +648,42 @@ async function shoot(tab, name, waitFor) {
 }
 
 for (const theme of ["light", "dark"]) {
-  for (const [name, path, ready, width, height] of [
-    ["01-sign-in", "/login/", "Sign in", 1440, 900],
-    ["02-sign-in-laptop", "/login/", "Sign in", 1280, 800],
-    ["03-forgot-password", "/forgot-password/", "Reset your password", 1440, 900],
-    ["04-sign-in-phone", "/login/", "Sign in", 390, 844],
-  ]) {
-    const tab = await newPage(theme, { signedIn: false, width, height });
-    await tab.goto(`${BASE}${path}`);
-    await shoot(tab, `${name}-${theme}`, ready);
-    await tab.context().close();
-  }
+  // Sign in, full page.
+  const signIn = await newPage(theme, { signedIn: false });
+  await signIn.goto(`${BASE}/login/`);
+  await shoot(signIn, `01-sign-in-${theme}`, "Sign in");
+  // The picture on its own.
+  await signIn.locator("aside").screenshot({ path: join(SHOTS, `00-picture-${theme}.png`) });
+  console.log(`saved 00-picture-${theme}.png`);
+  await signIn.context().close();
+
+  // Sign up: an invitation for someone without an account yet.
+  const signUp = await newPage(theme, { signedIn: false });
+  await signUp.route("**/api/v1/auth/accept-invitation", (route) =>
+    route.fulfill({
+      status: 400,
+      json: {
+        error: {
+          code: "PASSWORD_REQUIRED",
+          message: "Choose a password",
+          details: {},
+          request_id: null,
+        },
+      },
+    }),
+  );
+  await signUp.goto(`${BASE}/accept-invitation/#token=screenshot`);
+  await signUp
+    .getByRole("button", { name: "Accept invitation" })
+    .click({ timeout: 15_000 })
+    .catch(() => problems.push("sign up: no Accept invitation button"));
+  await shoot(signUp, `02-sign-up-${theme}`, "Your name");
+  await signUp.context().close();
+
+  const phone = await newPage(theme, { signedIn: false, width: 390, height: 844 });
+  await phone.goto(`${BASE}/login/`);
+  await shoot(phone, `03-sign-in-phone-${theme}`, "Sign in");
+  await phone.context().close();
 }
 
 await browser.close();
