@@ -8,6 +8,7 @@ import {
   moveRule,
   newAction,
   newCondition,
+  ruleProblems,
   splitList,
   type Names,
 } from "@/features/automation/rule-form";
@@ -86,5 +87,81 @@ describe("describeRule", () => {
     ).toBe(
       "When a customer waits without a reply for 30 minutes and all 2 conditions hold, do nothing yet.",
     );
+  });
+});
+
+describe("ruleProblems", () => {
+  const draft = {
+    name: "Welcome",
+    trigger: "message_received" as const,
+    noReplyMinutes: "",
+    cooldownSeconds: "600",
+    conditions: [],
+    actions: [{ type: "reply_text" as const, text: "Hi" }],
+  };
+
+  it("finds nothing wrong with a complete rule", () => {
+    expect(ruleProblems(draft)).toEqual([]);
+  });
+
+  it("lists every problem in page order, each pointing at what to fix", () => {
+    const problems = ruleProblems(
+      {
+        ...draft,
+        name: " ",
+        trigger: "no_reply",
+        noReplyMinutes: "0",
+        cooldownSeconds: "-1",
+        conditions: [newCondition("keywords"), { type: "contact_tags", tag_ids: [], match: "any" }],
+        actions: [
+          { type: "reply_text", text: "" },
+          { type: "reply_template", template_id: "t1", body_parameters: [] },
+          { type: "notify", message: "Look", user_ids: [], team_ids: [] },
+        ],
+      },
+      () => true,
+    );
+    expect(problems.map((problem) => problem.fieldId)).toEqual([
+      "rule-name",
+      "rule-no-reply-minutes",
+      "rule-condition-0",
+      "rule-condition-1",
+      "rule-action-0",
+      "rule-action-2",
+      "rule-actions",
+      "rule-cooldown",
+    ]);
+    expect(problems[2]?.message).toBe(
+      "Condition 1 (Message has keywords): add at least one keyword.",
+    );
+    expect(problems[6]?.message).toMatch(/one reply at most/);
+  });
+
+  it("checks opening hours like the server does", () => {
+    const hours = (timezone: string, start: string, end: string) =>
+      ruleProblems(
+        {
+          ...draft,
+          conditions: [
+            {
+              type: "business_hours",
+              timezone,
+              windows: [{ days: ["mon"], start, end }],
+              inside: true,
+            },
+          ],
+        },
+        (name) => name === "Asia/Karachi",
+      );
+    expect(hours("Asia/Karachi", "09:00", "17:00")).toEqual([]);
+    expect(hours("Mars/Base", "09:00", "17:00")[0]?.message).toMatch(/time zone/);
+    expect(hours("Asia/Karachi", "09:00", "09:00")[0]?.message).toMatch(/must differ/);
+    expect(hours("Asia/Karachi", "9:00", "17:00")[0]?.message).toMatch(/like 09:00/);
+  });
+
+  it("asks for at least one action", () => {
+    expect(ruleProblems({ ...draft, actions: [] })).toEqual([
+      expect.objectContaining({ key: "actions", message: "Add at least one action." }),
+    ]);
   });
 });

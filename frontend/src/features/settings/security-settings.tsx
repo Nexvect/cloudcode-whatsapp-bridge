@@ -9,12 +9,14 @@
  * The secret is not saved as "enabled" until a correct code proves the app was set up.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
-import { Button, FormError, Notice, TextField } from "@/components/ui/form";
+import { Button, ErrorSummary, FormError, Notice, TextField } from "@/components/ui/form";
 import { PageHeader } from "@/components/ui/page";
 import { confirmMfaSetup, disableMfa, startMfaSetup } from "@/features/auth/api";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { required, sixDigitCode } from "@/lib/forms/rules";
+import { useFormValidation } from "@/lib/forms/use-form-validation";
 import type { Schemas } from "@/lib/api/client";
 
 export function SecuritySettings() {
@@ -39,28 +41,45 @@ export function SecuritySettings() {
     }
   }
 
+  const confirmForm = useFormValidation({
+    fields: {
+      code: {
+        label: "6-digit code",
+        rules: [required("Enter the 6-digit code your app shows."), sixDigitCode()],
+      },
+    },
+    serverError: error,
+  });
+  const disableForm = useFormValidation({
+    fields: {
+      password: { label: "Password", rules: [required("Enter your password.")] },
+      code: {
+        label: "Current 6-digit code",
+        rules: [required("Enter the 6-digit code your app shows now."), sixDigitCode()],
+      },
+    },
+    serverError: error,
+  });
+
   const reloadMe = () => queryClient.invalidateQueries({ queryKey: ["me"] });
 
-  function onConfirm(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const code = String(new FormData(event.currentTarget).get("code")).trim();
+  const onConfirm = confirmForm.handleSubmit((form) => {
+    const code = String(form.get("code")).replace(/\s/g, "");
     void run(async () => {
       const result = await confirmMfaSetup(code);
       setSetup(null);
       setRecoveryCodes(result.recovery_codes);
       await reloadMe();
     });
-  }
+  });
 
-  function onDisable(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
+  const onDisable = disableForm.handleSubmit((form) => {
     void run(async () => {
-      await disableMfa(String(form.get("password")), String(form.get("code")).trim());
+      await disableMfa(String(form.get("password")), String(form.get("code")).replace(/\s/g, ""));
       setNotice("Two-step verification is off.");
       await reloadMe();
     });
-  }
+  });
 
   const enabled = me?.user.mfa_enabled ?? false;
   return (
@@ -86,32 +105,38 @@ export function SecuritySettings() {
         </div>
       ) : enabled ? (
         <form
+          {...disableForm.formProps}
           className="space-y-3"
           onSubmit={onDisable}
           aria-label="Turn off two-step verification"
         >
           <p className="text-success-fg text-sm">On. Sign-in asks for a code from your app.</p>
+          <ErrorSummary problems={disableForm.problems} focusKey={disableForm.focusKey} />
           <TextField
             label="Password"
-            name="password"
             type="password"
             autoComplete="current-password"
-            required
+            {...disableForm.field("password")}
           />
           <TextField
             label="Current 6-digit code"
-            name="code"
             inputMode="numeric"
             autoComplete="one-time-code"
-            required
+            {...disableForm.field("code")}
           />
-          <FormError error={error} />
+          <FormError error={disableForm.otherError} />
           <Button type="submit" variant="danger" busy={busy}>
             Turn off
           </Button>
         </form>
       ) : setup ? (
-        <form className="space-y-3" onSubmit={onConfirm} aria-label="Confirm two-step verification">
+        <form
+          {...confirmForm.formProps}
+          className="space-y-3"
+          onSubmit={onConfirm}
+          aria-label="Confirm two-step verification"
+        >
+          <ErrorSummary problems={confirmForm.problems} focusKey={confirmForm.focusKey} />
           <p className="text-sm">
             In your authenticator app (Google Authenticator, 1Password, Authy…), add an account with
             this key, then enter the 6-digit code it shows.
@@ -125,13 +150,11 @@ export function SecuritySettings() {
           </details>
           <TextField
             label="6-digit code"
-            name="code"
             inputMode="numeric"
-            pattern="\d{6}"
             autoComplete="one-time-code"
-            required
+            {...confirmForm.field("code")}
           />
-          <FormError error={error} />
+          <FormError error={confirmForm.otherError} />
           <Button type="submit" busy={busy}>
             Confirm and turn on
           </Button>

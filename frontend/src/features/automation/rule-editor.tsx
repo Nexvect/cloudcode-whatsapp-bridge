@@ -1,14 +1,14 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, CircleAlert, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 
 import { buttonClasses } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { cn } from "@/components/ui/cn";
-import { Button, FormError, SelectField, TextField } from "@/components/ui/form";
+import { Button, ErrorSummary, FormError, SelectField, TextField } from "@/components/ui/form";
 import { Menu, MenuItem } from "@/components/ui/menu";
 import { Loading, PageHeader, PermissionDenied } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
@@ -22,13 +22,20 @@ import {
 } from "@/features/automation/api";
 import {
   ACTION_LABELS,
+  actionId,
   CONDITION_LABELS,
+  conditionId,
   conditionTypesFor,
   describeRule,
   MAX_ACTIONS,
   MAX_CONDITIONS,
   newAction,
   newCondition,
+  RULE_ACTIONS_ID,
+  RULE_COOLDOWN_ID,
+  RULE_NAME_ID,
+  RULE_NO_REPLY_ID,
+  ruleProblems,
   splitList,
   TRIGGER_LABELS,
   triggerNoun,
@@ -42,6 +49,8 @@ import { useMembers, useTeams } from "@/features/settings/api";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useTemplates } from "@/features/whatsapp/api";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { useUnsavedChanges } from "@/lib/forms/use-unsaved-changes";
+import { knownTimeZone } from "@/lib/time-zones";
 
 export function RuleEditor({ ruleId }: { ruleId: string | null }) {
   return (
@@ -93,12 +102,28 @@ function Editor({ organizationId, rule }: { organizationId: string; rule: Rule |
   const router = useRouter();
   const { create, update } = useRuleMutations(organizationId);
   const phoneNumbers = usePhoneNumbers(organizationId);
-  const [draft, setDraft] = useState<Draft>(() => draftOf(rule));
+  const [initial] = useState<Draft>(() => draftOf(rule));
+  const [draft, setDraft] = useState<Draft>(initial);
   const set = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
   const conditionTypes = conditionTypesFor(draft.trigger);
+  // Problems show once someone tries to save, then update as they fix them.
+  const [tried, setTried] = useState(false);
+  const [problemFocus, setProblemFocus] = useState(0);
+  const problems = useMemo(() => ruleProblems(draft, knownTimeZone), [draft]);
+  const shown = tried ? problems : [];
+  const problemFor = (fieldId: string) =>
+    shown.find((problem) => problem.fieldId === fieldId)?.message;
+  const saving = create.isPending || update.isPending;
+  const saved = create.isSuccess || update.isSuccess;
+  useUnsavedChanges(!saving && !saved && JSON.stringify(draft) !== JSON.stringify(initial));
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
+    setTried(true);
+    if (problems.length > 0) {
+      setProblemFocus((key) => key + 1);
+      return;
+    }
     const changes = {
       name: draft.name.trim(),
       description: draft.description.trim() || null,
@@ -145,19 +170,22 @@ function Editor({ organizationId, rule }: { organizationId: string; rule: Rule |
         </Link>
       </PageHeader>
 
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
+        <ErrorSummary problems={shown} focusKey={problemFocus} title="Fix these to save the rule" />
         <SectionCard title="About this rule">
           <div className="grid gap-3 sm:grid-cols-2">
             <TextField
+              id={RULE_NAME_ID}
               label="Name"
               required
-              maxLength={120}
+              maxLength={100}
+              error={problemFor(RULE_NAME_ID)}
               value={draft.name}
               onChange={(event) => set({ name: event.target.value })}
             />
             <TextField
               label="Description"
-              maxLength={500}
+              maxLength={1000}
               value={draft.description}
               onChange={(event) => set({ description: event.target.value })}
             />
@@ -192,11 +220,15 @@ function Editor({ organizationId, rule }: { organizationId: string; rule: Rule |
             ) : null}
             {draft.trigger === "no_reply" ? (
               <TextField
+                id={RULE_NO_REPLY_ID}
                 label="Minutes the customer waits without a reply"
                 type="number"
+                inputMode="numeric"
                 required
                 min={1}
                 max={10080}
+                hint="Up to 10080 minutes (a week)."
+                error={problemFor(RULE_NO_REPLY_ID)}
                 value={draft.noReplyMinutes}
                 onChange={(event) => set({ noReplyMinutes: event.target.value })}
               />
@@ -242,6 +274,8 @@ function Editor({ organizationId, rule }: { organizationId: string; rule: Rule |
                 <li key={`${index}-${condition.type}`}>
                   {index > 0 ? <Connector word="and" /> : null}
                   <Item
+                    id={conditionId(index)}
+                    problem={problemFor(conditionId(index))}
                     title={CONDITION_LABELS[condition.type]}
                     onRemove={() =>
                       set({ conditions: draft.conditions.filter((_, other) => other !== index) })
@@ -284,6 +318,16 @@ function Editor({ organizationId, rule }: { organizationId: string; rule: Rule |
             />
           }
         >
+          {problemFor(RULE_ACTIONS_ID) ? (
+            <p
+              id={RULE_ACTIONS_ID}
+              tabIndex={-1}
+              className="text-danger-fg mb-3 flex items-start gap-1.5 text-sm outline-none"
+            >
+              <CircleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+              {problemFor(RULE_ACTIONS_ID)}
+            </p>
+          ) : null}
           {draft.actions.length === 0 ? (
             <p className="text-fg-muted text-sm">Add at least one action.</p>
           ) : (
@@ -292,6 +336,8 @@ function Editor({ organizationId, rule }: { organizationId: string; rule: Rule |
                 <li key={`${index}-${action.type}`}>
                   {index > 0 ? <Connector word="then" /> : null}
                   <Item
+                    id={actionId(index)}
+                    problem={problemFor(actionId(index))}
                     number={index + 1}
                     title={ACTION_LABELS[action.type]}
                     onRemove={() =>
@@ -323,10 +369,14 @@ function Editor({ organizationId, rule }: { organizationId: string; rule: Rule |
         <SectionCard title="Safety">
           <div className="space-y-3">
             <TextField
+              id={RULE_COOLDOWN_ID}
               label="Wait before acting on the same conversation again (seconds)"
               type="number"
+              inputMode="numeric"
               min={0}
               max={86400}
+              hint="Stops the rule answering the same chat over and over. 600 is ten minutes."
+              error={problemFor(RULE_COOLDOWN_ID)}
               value={draft.cooldownSeconds}
               onChange={(event) => set({ cooldownSeconds: event.target.value })}
             />
@@ -344,7 +394,7 @@ function Editor({ organizationId, rule }: { organizationId: string; rule: Rule |
           <Link href="/automations/" className={buttonClasses({ variant: "ghost" })}>
             Cancel
           </Link>
-          <Button type="submit" busy={create.isPending || update.isPending}>
+          <Button type="submit" busy={saving}>
             Save rule
           </Button>
         </div>
@@ -448,6 +498,8 @@ function AddMenu({
 }
 
 function Item({
+  id,
+  problem,
   title,
   number,
   onRemove,
@@ -455,6 +507,8 @@ function Item({
   onMoveDown,
   children,
 }: {
+  id: string;
+  problem?: string;
   title: string;
   number?: number;
   onRemove: () => void;
@@ -463,7 +517,15 @@ function Item({
   children: ReactNode;
 }) {
   return (
-    <fieldset className="border-line bg-surface-raised space-y-3 rounded-lg border p-3">
+    <fieldset
+      id={id}
+      tabIndex={-1}
+      aria-describedby={problem ? `${id}-problem` : undefined}
+      className={cn(
+        "bg-surface-raised space-y-3 rounded-lg border p-3 outline-none",
+        problem ? "border-danger-line" : "border-line",
+      )}
+    >
       <div className="flex items-center justify-between gap-2">
         <legend className="flex items-center gap-2 text-sm font-medium">
           {number ? (
@@ -505,6 +567,12 @@ function Item({
         </div>
       </div>
       {children}
+      {problem ? (
+        <p id={`${id}-problem`} className="text-danger-fg flex items-start gap-1.5 text-sm">
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+          {problem}
+        </p>
+      ) : null}
     </fieldset>
   );
 }

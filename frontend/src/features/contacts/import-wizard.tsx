@@ -1,11 +1,19 @@
 "use client";
 
 import { Download } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { cn } from "@/components/ui/cn";
-import { Button, FormError, Notice, SelectField, TextField } from "@/components/ui/form";
+import { Field } from "@/components/ui/field";
+import {
+  Button,
+  ErrorSummary,
+  FormError,
+  Notice,
+  SelectField,
+  TextField,
+} from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
 import { Stepper } from "@/components/ui/stepper";
@@ -33,6 +41,10 @@ import { ContactsNav, EmptyState, formatDate } from "@/features/contacts/shared"
 import { downloadCsv } from "@/lib/csv";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { ApiError } from "@/lib/api/client";
+import { required } from "@/lib/forms/rules";
+import { useFormValidation } from "@/lib/forms/use-form-validation";
+
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 export function ImportWizard() {
   return (
@@ -109,14 +121,38 @@ function Upload({
   const duplicate =
     upload.error instanceof ApiError && upload.error.code === "IMPORT_DUPLICATE_FILE";
 
+  const v = useFormValidation({
+    fields: {
+      file: {
+        label: "CSV file",
+        value: file?.name ?? "",
+        rules: [
+          required("Choose the CSV file to upload."),
+          () =>
+            file && !/\.csv$/i.test(file.name) && file.type !== "text/csv"
+              ? "Choose a .csv file. In Excel or Google Sheets, use Save as or Download as CSV."
+              : null,
+          () =>
+            file && file.size > MAX_UPLOAD_BYTES
+              ? "This file is over 10 MB. Split it into smaller files and import each one."
+              : null,
+        ],
+      },
+    },
+    serverError: duplicate ? null : upload.error,
+  });
+
+  // The file is the field's value, so check it as soon as one is picked.
+  const { touch } = v;
+  useEffect(() => {
+    if (file) touch("file");
+  }, [file, touch]);
+
   const send = (allowDuplicate: boolean) => {
     if (file) upload.mutate({ file, allowDuplicate }, { onSuccess: onUploaded });
   };
 
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    send(false);
-  };
+  const onSubmit = v.handleSubmit(() => send(false));
 
   return (
     <section aria-label="Upload a CSV file" className={STEP_CARD}>
@@ -125,24 +161,24 @@ function Upload({
         The first line must name the columns. One column must hold phone numbers. UTF-8, up to 10 MB
         and 50,000 rows. Nothing is imported until you check the preview and start.
       </p>
-      <form onSubmit={onSubmit} className="flex items-end gap-3">
-        <div>
-          <label htmlFor="csv-file" className="block text-sm font-medium">
-            CSV file
-          </label>
-          <input
-            id="csv-file"
-            type="file"
-            accept=".csv,text/csv"
-            className="mt-1 text-sm"
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-          />
-        </div>
-        <Button type="submit" disabled={!file} busy={upload.isPending}>
+      <form {...v.formProps} onSubmit={onSubmit} className="space-y-3">
+        <ErrorSummary problems={v.problems} focusKey={v.focusKey} />
+        <Field label="CSV file" id={v.idFor("file")} error={v.error("file")}>
+          {(control) => (
+            <input
+              {...control}
+              type="file"
+              accept=".csv,text/csv"
+              className="text-fg-secondary file:border-line-strong file:bg-surface file:text-fg hover:file:bg-subtle block text-sm file:mr-3 file:rounded-md file:border file:px-3 file:py-1.5 file:text-sm file:font-medium"
+              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            />
+          )}
+        </Field>
+        <FormError error={duplicate ? upload.error : v.otherError} />
+        <Button type="submit" busy={upload.isPending}>
           Upload
         </Button>
       </form>
-      <FormError error={upload.error} />
       {duplicate ? (
         <Button variant="secondary" onClick={() => send(true)}>
           Upload it again anyway

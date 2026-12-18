@@ -218,6 +218,26 @@ describe("AutomationRules", () => {
 });
 
 describe("RuleEditor", () => {
+  it("on a save with gaps, lists them, focuses the list and sends nothing", async () => {
+    const fetchMock = stubFetch(() => undefined);
+    wrap(<RuleEditor ruleId={null} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Save rule" }));
+
+    const summary = await screen.findByRole("alert", { name: "Fix these to save the rule" });
+    expect(summary).toHaveTextContent("Give the rule a name.");
+    expect(summary).toHaveTextContent("Action 1 (Reply with text): write the reply.");
+    await waitFor(() => expect(summary).toHaveFocus());
+    expect(screen.getByLabelText("Name")).toHaveAttribute("aria-invalid", "true");
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+
+    // Following a problem's link lands on the control to fix, and the list shrinks as it's fixed.
+    fireEvent.click(screen.getByRole("link", { name: /write the reply/ }));
+    expect(screen.getByLabelText("Reply")).toHaveFocus();
+    fireEvent.change(screen.getByLabelText("Reply"), { target: { value: "Hi" } });
+    expect(summary).not.toHaveTextContent("write the reply");
+  });
+
   it("creates a new rule in dry run by default and goes back to the list", async () => {
     const fetchMock = stubFetch((url, init) =>
       url.endsWith("/automation/rules") && init?.method === "POST"

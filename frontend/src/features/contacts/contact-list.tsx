@@ -12,7 +12,14 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Menu, MenuGroup, MenuItem } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toaster";
-import { Button, FormError, Notice, SelectField, TextField } from "@/components/ui/form";
+import {
+  Button,
+  ErrorSummary,
+  FormError,
+  Notice,
+  SelectField,
+  TextField,
+} from "@/components/ui/form";
 import { PageHeader } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
 import {
@@ -31,6 +38,8 @@ import { SkeletonTableRows, Table, TD, TH, THead, TR } from "@/components/ui/tab
 import { ContactsNav, formatDate, STATUS_LABELS, TagChip } from "@/features/contacts/shared";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { email, maxLength, phone, phoneDigits } from "@/lib/forms/rules";
+import { useFormValidation } from "@/lib/forms/use-form-validation";
 
 export function ContactList() {
   return (
@@ -321,52 +330,71 @@ function Contacts({ organizationId }: { organizationId: string }) {
 function NewContact({ organizationId }: { organizationId: string }) {
   const { create } = useContactMutations(organizationId);
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [emailAddress, setEmailAddress] = useState("");
+  const v = useFormValidation({
+    fields: {
+      display_name: { label: "Name", rules: [maxLength(200)] },
+      phone: { label: "Phone", rules: [phone()], serverKeys: ["phones.0.number", "phones"] },
+      email: { label: "Email", rules: [email()] },
+    },
+    serverError: create.error,
+  });
 
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
+  const onSubmit = v.handleSubmit(() => {
+    const number = phoneDigits(phoneNumber);
     create.mutate(
       {
         display_name: name.trim() || null,
-        email: email.trim() || null,
-        phones: phone.trim()
-          ? [{ number: phone.trim(), is_primary: true, opt_in_status: "unknown" }]
-          : [],
+        email: emailAddress.trim() || null,
+        phones: number ? [{ number, is_primary: true, opt_in_status: "unknown" }] : [],
         tag_ids: [],
         custom_fields: {},
       },
       {
         onSuccess: () => {
           setName("");
-          setPhone("");
-          setEmail("");
+          setPhoneNumber("");
+          setEmailAddress("");
+          v.reset();
         },
       },
     );
-  };
+  });
 
   return (
     <div className="space-y-3">
-      <form onSubmit={onSubmit} aria-label="Add a contact" className="space-y-3">
-        <TextField label="Name" value={name} onChange={(event) => setName(event.target.value)} />
+      <form {...v.formProps} onSubmit={onSubmit} aria-label="Add a contact" className="space-y-3">
+        <ErrorSummary problems={v.problems} focusKey={v.focusKey} />
+        <TextField
+          label="Name"
+          autoComplete="off"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          {...v.field("display_name")}
+        />
         <TextField
           label="Phone"
-          placeholder="+923001234567"
-          value={phone}
-          onChange={(event) => setPhone(event.target.value)}
+          type="tel"
+          inputMode="tel"
+          placeholder="+92 300 1234567"
+          hint="Include the country code. Spaces and dashes are fine."
+          value={phoneNumber}
+          onChange={(event) => setPhoneNumber(event.target.value)}
+          {...v.field("phone")}
         />
         <TextField
           label="Email"
           type="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          value={emailAddress}
+          onChange={(event) => setEmailAddress(event.target.value)}
+          {...v.field("email")}
         />
+        <FormError error={v.otherError} />
         <Button type="submit" busy={create.isPending}>
           Add contact
         </Button>
       </form>
-      <FormError error={create.error} />
       {create.isSuccess ? (
         <Notice>
           Added.{" "}

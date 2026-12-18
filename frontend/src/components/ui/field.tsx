@@ -1,3 +1,4 @@
+import { CircleAlert } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
 import { cn } from "@/components/ui/cn";
@@ -45,8 +46,9 @@ export function Field({
         </p>
       ) : null}
       {error ? (
-        <p id={`${controlId}-error`} className="text-danger-fg text-xs">
-          {error}
+        <p id={`${controlId}-error`} className="text-danger-fg flex items-start gap-1.5 text-xs">
+          <CircleAlert aria-hidden="true" className="mt-px size-3.5 shrink-0" />
+          <span>{error}</span>
         </p>
       ) : null}
     </div>

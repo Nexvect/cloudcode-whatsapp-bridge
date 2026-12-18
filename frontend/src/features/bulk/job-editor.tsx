@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 
 import { buttonClasses } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
-import { Button, FormError, SelectField, TextField } from "@/components/ui/form";
+import { Button, ErrorSummary, FormError, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
 import { QueryError } from "@/components/ui/query-error";
 import { Stepper } from "@/components/ui/stepper";
@@ -44,6 +44,9 @@ import { formatTime, MessagePreview, useSenders } from "@/features/bulk/shared";
 import { useCustomFields, useTags } from "@/features/contacts/api";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useTemplates } from "@/features/whatsapp/api";
+import { useUnsavedChanges } from "@/lib/forms/use-unsaved-changes";
+
+const sameForm = (a: JobForm, b: JobForm) => JSON.stringify(a) === JSON.stringify(b);
 
 export function JobEditor({ jobId }: { jobId: string | null }) {
   return (
@@ -64,8 +67,11 @@ const STEPS = ["Details", "Message", "Audience", "Review"];
 
 function EditorForm({ organizationId, job }: { organizationId: string; job: Job | null }) {
   const router = useRouter();
-  const [form, setForm] = useState<JobForm>(() => (job ? formFromJob(job) : emptyForm()));
+  const [initial] = useState<JobForm>(() => (job ? formFromJob(job) : emptyForm()));
+  const [form, setForm] = useState<JobForm>(initial);
   const [showProblems, setShowProblems] = useState(false);
+  // Bumped whenever the problem list should take focus (a blocked Next or Save).
+  const [problemFocus, setProblemFocus] = useState(0);
   const [step, setStep] = useState(0);
   // An existing job is complete, so every step is open from the start.
   const [reached, setReached] = useState(job ? STEPS.length - 1 : 0);
@@ -76,6 +82,8 @@ function EditorForm({ organizationId, job }: { organizationId: string; job: Job 
   const versions = useJobVersions(organizationId, job?.id ?? null);
   const preview = usePreview(organizationId);
   const { create, update } = useJobMutations(organizationId);
+  const saving = create.isPending || update.isPending;
+  useUnsavedChanges(!saving && !create.isSuccess && !update.isSuccess && !sameForm(form, initial));
 
   const sender = senders.find((s) => s.id === form.phoneNumberId);
   const choices = (templates.data ?? []).filter(
@@ -126,6 +134,7 @@ function EditorForm({ organizationId, job }: { organizationId: string; job: Job 
   const next = () => {
     if (stepProblems(step).length) {
       setShowProblems(true);
+      setProblemFocus((key) => key + 1);
       return;
     }
     goTo(step + 1);
@@ -141,6 +150,7 @@ function EditorForm({ organizationId, job }: { organizationId: string; job: Job 
       const first = [0, 1, 2].find((index) => stepProblems(index).length > 0) ?? 0;
       setStep(first);
       setShowProblems(true);
+      setProblemFocus((key) => key + 1);
       return;
     }
     const definition = toDefinition(form);
@@ -203,6 +213,11 @@ function EditorForm({ organizationId, job }: { organizationId: string; job: Job 
       </PageHeader>
 
       <Stepper label="Job steps" steps={STEPS} current={step} reachable={reached} onSelect={goTo} />
+      <ErrorSummary
+        problems={shown}
+        focusKey={problemFocus}
+        title={`Fix these to ${step < STEPS.length - 1 ? "go on" : "save the job"}`}
+      />
 
       {step === 0 ? (
         <SectionCard title="Details" description="A name your team will recognise in the job list.">
@@ -411,16 +426,6 @@ function EditorForm({ organizationId, job }: { organizationId: string; job: Job 
         </SectionCard>
       ) : null}
 
-      {shown.length ? (
-        <ul
-          role="alert"
-          className="bg-warning-subtle text-warning-fg list-inside list-disc rounded-lg p-3 text-sm"
-        >
-          {shown.map((problem) => (
-            <li key={problem}>{problem}</li>
-          ))}
-        </ul>
-      ) : null}
       <FormError error={preview.error ?? create.error ?? update.error} />
 
       <div className="flex flex-wrap justify-between gap-2">
@@ -434,7 +439,7 @@ function EditorForm({ organizationId, job }: { organizationId: string; job: Job 
         {step < STEPS.length - 1 ? (
           <Button type="submit">Next: {STEPS[step + 1]}</Button>
         ) : (
-          <Button type="submit" busy={create.isPending || update.isPending}>
+          <Button type="submit" busy={saving}>
             {job ? "Save changes" : "Save as draft"}
           </Button>
         )}

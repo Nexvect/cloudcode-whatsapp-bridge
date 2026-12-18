@@ -11,11 +11,13 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
-import { Button, FormError, TextField } from "@/components/ui/form";
+import { Button, ErrorSummary, FormError, TextField } from "@/components/ui/form";
 import { login, verifyMfa } from "@/features/auth/api";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { email, required, sixDigitCode } from "@/lib/forms/rules";
+import { useFormValidation } from "@/lib/forms/use-form-validation";
 
 /** Only allow same-site paths, so `?next=https://evil.example` cannot redirect users away. */
 export function safeNextPath(next: string | null): string {
@@ -29,6 +31,25 @@ export function LoginForm() {
   const [useRecoveryCode, setUseRecoveryCode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+
+  const signIn = useFormValidation({
+    fields: {
+      email: { label: "Email", rules: [required("Enter your email address."), email()] },
+      password: { label: "Password", rules: [required("Enter your password.")] },
+    },
+    serverError: error,
+  });
+  const verify = useFormValidation({
+    fields: {
+      code: {
+        label: useRecoveryCode ? "Recovery code" : "Code",
+        rules: useRecoveryCode
+          ? [required("Enter one of your recovery codes.")]
+          : [required("Enter the 6-digit code from your authenticator app."), sixDigitCode()],
+      },
+    },
+    serverError: error,
+  });
 
   async function finish(accessToken: string) {
     await completeSignIn(accessToken);
@@ -48,19 +69,16 @@ export function LoginForm() {
     }
   }
 
-  function onPassword(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
+  const onPassword = signIn.handleSubmit((form) => {
     void run(async () => {
       const result = await login(String(form.get("email")), String(form.get("password")));
       if (result.mfa_required && result.mfa_token) setMfaToken(result.mfa_token);
       else if (result.access_token) await finish(result.access_token);
     });
-  }
+  });
 
-  function onCode(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const answer = String(new FormData(event.currentTarget).get("code")).trim();
+  const onCode = verify.handleSubmit((form) => {
+    const answer = String(form.get("code")).replace(/\s/g, "");
     void run(async () => {
       const token = await verifyMfa(
         mfaToken ?? "",
@@ -68,24 +86,26 @@ export function LoginForm() {
       );
       await finish(token.access_token);
     });
-  }
+  });
 
   if (mfaToken) {
     return (
       <>
         <h1 className="text-2xl font-semibold">Two-step verification</h1>
-        <form className="space-y-4" onSubmit={onCode}>
+        <form className="space-y-4" {...verify.formProps} onSubmit={onCode}>
+          <ErrorSummary problems={verify.problems} focusKey={verify.focusKey} />
           <TextField
             key={useRecoveryCode ? "recovery" : "totp"}
             label={useRecoveryCode ? "Recovery code" : "6-digit code from your authenticator app"}
-            name="code"
-            required
+            {...verify.field("code")}
             autoFocus
             autoComplete="one-time-code"
             inputMode={useRecoveryCode ? "text" : "numeric"}
-            pattern={useRecoveryCode ? undefined : "\\d{6}"}
+            hint={
+              useRecoveryCode ? "One of the codes you saved when you turned this on." : undefined
+            }
           />
-          <FormError error={error} />
+          <FormError error={verify.otherError} />
           <Button type="submit" busy={busy} className="w-full">
             Verify
           </Button>
@@ -94,7 +114,10 @@ export function LoginForm() {
           <button
             type="button"
             className="text-link underline"
-            onClick={() => setUseRecoveryCode((value) => !value)}
+            onClick={() => {
+              setUseRecoveryCode((value) => !value);
+              verify.reset();
+            }}
           >
             {useRecoveryCode ? "Use authenticator code" : "Use a recovery code"}
           </button>
@@ -116,16 +139,16 @@ export function LoginForm() {
   return (
     <>
       <h1 className="text-2xl font-semibold">Sign in</h1>
-      <form className="space-y-4" onSubmit={onPassword}>
-        <TextField label="Email" name="email" type="email" autoComplete="email" required />
+      <form className="space-y-4" {...signIn.formProps} onSubmit={onPassword}>
+        <ErrorSummary problems={signIn.problems} focusKey={signIn.focusKey} />
+        <TextField label="Email" type="email" autoComplete="email" {...signIn.field("email")} />
         <TextField
           label="Password"
-          name="password"
           type="password"
           autoComplete="current-password"
-          required
+          {...signIn.field("password")}
         />
-        <FormError error={error} />
+        <FormError error={signIn.otherError} />
         <Button type="submit" busy={busy} className="w-full">
           Sign in
         </Button>
