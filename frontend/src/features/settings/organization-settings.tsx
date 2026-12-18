@@ -27,7 +27,7 @@ export function OrganizationSettings() {
 function OrganizationPage({ organizationId }: { organizationId: string }) {
   const details = useOrganizationDetails(organizationId);
 
-  if (details.isPending) return <Loading />;
+  if (details.isPending) return <Loading shape="form" rows={4} />;
   if (details.isError) return <QueryError query={details} what="organization details" />;
 
   return (

@@ -70,7 +70,7 @@ function Rules({ organizationId }: { organizationId: string }) {
     if (!ok) return;
     remove.mutate(rule.id, {
       onSuccess: () => toast.success(`${rule.name} was deleted.`),
-      onError: (error) => notifyError(error, "Could not delete the rule"),
+      onError: (error) => notifyError(error, "Couldn't delete the rule"),
     });
   };
 
@@ -90,7 +90,7 @@ function Rules({ organizationId }: { organizationId: string }) {
       <AutomationNav current="/automations/" />
 
       {rules.isPending ? (
-        <Loading label="Loading rules…" />
+        <Loading label="Loading rules…" shape="list" />
       ) : rules.isError ? (
         <QueryError query={rules} what="rules" />
       ) : ordered.length === 0 ? (

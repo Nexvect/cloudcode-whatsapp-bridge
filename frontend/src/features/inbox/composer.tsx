@@ -15,7 +15,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
-import { FormError } from "@/components/ui/form";
+import { QueryError } from "@/components/ui/query-error";
 import { Switch } from "@/components/ui/switch";
 import { notifyError } from "@/components/ui/toaster";
 import {
@@ -149,7 +149,7 @@ export function Composer({
       // Put the words back so nothing typed is lost.
       onError: (error) => {
         setNote((current) => current || body);
-        notifyError(error, "Could not save the note");
+        notifyError(error, "Couldn't save the note");
       },
     });
   }
@@ -416,7 +416,7 @@ function TemplateComposer({
         writes again.
       </p>
       {templates.isError ? (
-        <FormError error={templates.error} />
+        <QueryError query={templates} what="templates" />
       ) : (
         <div className="relative">
           <input

@@ -47,7 +47,7 @@ export function AcceptInvitationForm() {
     }
   }
 
-  if (token === null) return <Loading />;
+  if (token === null) return <Loading shape="form" rows={2} />;
   if (acceptedEmail) {
     return (
       <>

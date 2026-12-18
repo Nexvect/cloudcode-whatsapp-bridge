@@ -228,7 +228,7 @@ function NotificationList({ organizationId }: { organizationId: string }) {
         </Button>
       </div>
       {list.isPending ? (
-        <Loading />
+        <Loading shape="list" rows={5} />
       ) : list.isError ? (
         <QueryError query={list} what="notifications" />
       ) : items.length === 0 ? (
@@ -331,7 +331,7 @@ function Preferences({ organizationId }: { organizationId: string }) {
       <h2 className="mb-1 text-base font-semibold">What to tell me about</h2>
       <p className="text-fg-muted mb-3 text-sm">Changes save as soon as you flip a switch.</p>
       {preferences.isPending ? (
-        <Loading />
+        <Loading shape="table" columns={3} rows={5} />
       ) : preferences.isError ? (
         <QueryError query={preferences} what="notification settings" />
       ) : (

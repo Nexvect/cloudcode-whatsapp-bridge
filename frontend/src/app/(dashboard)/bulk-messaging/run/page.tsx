@@ -14,7 +14,7 @@ function RunFromQuery() {
 
 export default function BulkRunPage() {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<Loading shape="detail" />}>
       <RunFromQuery />
     </Suspense>
   );

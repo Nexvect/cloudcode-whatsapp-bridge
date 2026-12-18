@@ -15,7 +15,7 @@ function JobFromQuery() {
 
 export default function BulkJobEditPage() {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<Loading shape="form" rows={4} />}>
       <JobFromQuery />
     </Suspense>
   );

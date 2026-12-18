@@ -55,7 +55,7 @@ export function JobEditor({ jobId }: { jobId: string | null }) {
 
 function Editor({ organizationId, jobId }: { organizationId: string; jobId: string | null }) {
   const job = useJob(organizationId, jobId);
-  if (jobId && job.isPending) return <Loading />;
+  if (jobId && job.isPending) return <Loading shape="form" rows={4} />;
   if (jobId && job.error) return <QueryError query={job} what="this job" />;
   return <EditorForm organizationId={organizationId} job={job.data ?? null} />;
 }

@@ -47,7 +47,7 @@ function DuplicateGroups({ organizationId }: { organizationId: string }) {
         </Notice>
       ) : null}
       {groups.isPending ? (
-        <Loading />
+        <Loading shape="list" />
       ) : groups.isError ? (
         <QueryError query={groups} what="duplicates" />
       ) : groups.data.length === 0 ? (

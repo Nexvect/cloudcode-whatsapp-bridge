@@ -424,7 +424,7 @@ function Progress({
 }) {
   const job = useImportJob(organizationId, importId);
   const { cancel } = useImportMutations(organizationId);
-  if (job.isPending) return <Loading />;
+  if (job.isPending) return <Loading shape="detail" />;
   if (job.isError) return <QueryError query={job} what="this import" />;
   const data = job.data;
   const running = data.state === "queued" || data.state === "running";
@@ -485,7 +485,7 @@ function Progress({
 
 function RowErrors({ organizationId, importId }: { organizationId: string; importId: string }) {
   const errors = useImportErrors(organizationId, importId, true);
-  if (errors.isPending) return <Loading />;
+  if (errors.isPending) return <Loading shape="table" columns={4} />;
   if (errors.isError) return <QueryError query={errors} what="the error report" />;
   return (
     <div className="space-y-2">

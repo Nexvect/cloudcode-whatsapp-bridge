@@ -55,7 +55,7 @@ function LoadRule({ organizationId, ruleId }: { organizationId: string; ruleId: 
   const { can } = useAuth();
   const rule = useRule(organizationId, ruleId);
   if (!can("automation.manage")) return <PermissionDenied what="changing automations" />;
-  if (ruleId && rule.isPending) return <Loading />;
+  if (ruleId && rule.isPending) return <Loading shape="form" rows={4} />;
   if (ruleId && rule.error) return <QueryError query={rule} what="this rule" />;
   return <Editor organizationId={organizationId} rule={rule.data ?? null} />;
 }

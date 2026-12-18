@@ -14,14 +14,17 @@ export const TooltipProvider = BaseTooltip.Provider;
 export function Tooltip({
   content,
   side = "top",
+  disabled = false,
   children,
 }: {
   content: ReactNode;
   side?: "top" | "bottom" | "left" | "right";
+  /** Keep the trigger as it is but show no tooltip (e.g. while its label is visible). */
+  disabled?: boolean;
   children: ReactElement;
 }) {
   return (
-    <BaseTooltip.Root>
+    <BaseTooltip.Root disabled={disabled}>
       <BaseTooltip.Trigger render={children} delay={400} />
       <BaseTooltip.Portal>
         <BaseTooltip.Positioner side={side} sideOffset={6} className="z-[60]">

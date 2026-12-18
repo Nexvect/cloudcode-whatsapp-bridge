@@ -67,7 +67,7 @@ function Log({ organizationId }: { organizationId: string }) {
         ))}
       </SelectField>
 
-      {executions.isPending ? <Loading /> : null}
+      {executions.isPending ? <Loading shape="table" columns={5} /> : null}
       {executions.isError ? <QueryError query={executions} what="the run log" /> : null}
       {executions.data && executions.data.items.length === 0 ? (
         <p className="text-fg-muted text-sm">No runs yet.</p>

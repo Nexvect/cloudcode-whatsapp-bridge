@@ -34,7 +34,7 @@ function Organizations({ canManage }: { canManage: boolean }) {
       <PageHeader title="Organizations" />
       {canManage ? <CreateOrganization /> : null}
       {organizations.isPending ? (
-        <Loading />
+        <Loading shape="table" columns={5} />
       ) : organizations.isError ? (
         <QueryError query={organizations} what="organizations" />
       ) : (

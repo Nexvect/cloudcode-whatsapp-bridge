@@ -139,7 +139,7 @@ function MediaChip({ organizationId, media }: { organizationId: string; media: M
       );
       window.location.assign(link.url);
     } catch (error) {
-      notifyError(error, "Could not download the file");
+      notifyError(error, { title: "Couldn't download the file", retry: () => void download() });
     } finally {
       setBusy(false);
     }

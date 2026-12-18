@@ -46,7 +46,7 @@ function History({ organizationId }: { organizationId: string }) {
     <div className="max-w-5xl space-y-6">
       <PageHeader title="Bulk messaging" />
       <BulkNav current="/bulk-messaging/runs/" />
-      {runs.isPending ? <Loading /> : null}
+      {runs.isPending ? <Loading shape="table" columns={5} /> : null}
       {runs.isError ? <QueryError query={runs} what="runs" /> : null}
       {runs.data && runs.data.items.length === 0 ? (
         <p className="text-fg-muted text-sm">No runs yet.</p>
@@ -114,7 +114,7 @@ export function RunMonitor({ runId }: { runId: string }) {
 function Monitor({ organizationId, runId }: { organizationId: string; runId: string }) {
   const run = useRun(organizationId, runId);
   if (!runId) return <p className="text-fg-muted text-sm">No run chosen.</p>;
-  if (run.isPending) return <Loading />;
+  if (run.isPending) return <Loading shape="detail" />;
   if (run.isError) return <QueryError query={run} what="this run" />;
   return <RunView organizationId={organizationId} run={run.data} />;
 }

@@ -102,7 +102,7 @@ function Accounts({ organizationId }: { organizationId: string }) {
       ) : null}
 
       {connections.isPending ? (
-        <Loading />
+        <Loading shape="list" rows={2} />
       ) : connections.isError ? (
         <QueryError query={connections} what="WhatsApp numbers" />
       ) : connections.data.length === 0 ? (
@@ -347,7 +347,7 @@ function Templates({
       {templates.data && templates.data.length > 0 ? (
         <TemplateTable templates={templates.data} />
       ) : templates.isPending ? (
-        <Loading />
+        <Loading shape="table" columns={4} rows={4} />
       ) : (
         <p className="text-fg-muted text-sm">No templates yet.</p>
       )}

@@ -65,7 +65,9 @@ describe("buildMapping", () => {
 describe("rowProblem", () => {
   it("explains known codes and names unknown ones", () => {
     expect(rowProblem("PHONE_NEEDS_COUNTRY")).toMatch(/default country/);
-    expect(rowProblem("SOMETHING_NEW")).toBe("Could not import this row (SOMETHING_NEW).");
+    expect(rowProblem("SOMETHING_NEW")).toBe(
+      "This row couldn't be imported. Check its values and try again.",
+    );
     expect(rowProblem(null)).toBe("");
   });
 });

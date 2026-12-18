@@ -18,7 +18,7 @@ function ContactFromQuery() {
 
 export default function ContactPage() {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<Loading shape="detail" />}>
       <ContactFromQuery />
     </Suspense>
   );
