@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 
 import { Button, FormError, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import { Checkbox, MultiPick } from "@/features/automation/shared";
 import {
   useJob,
@@ -47,7 +48,7 @@ export function JobEditor({ jobId }: { jobId: string | null }) {
 function Editor({ organizationId, jobId }: { organizationId: string; jobId: string | null }) {
   const job = useJob(organizationId, jobId);
   if (jobId && job.isPending) return <Loading />;
-  if (jobId && job.error) return <FormError error={job.error} />;
+  if (jobId && job.error) return <QueryError query={job} what="this job" />;
   return <EditorForm organizationId={organizationId} job={job.data ?? null} />;
 }
 

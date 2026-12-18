@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm";
 import { Button, FormError, Notice, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import { Badge } from "@/features/automation/shared";
 import { useJobMutations, useJobs, usePreview, type Job, type Preview } from "@/features/bulk/api";
 import { exclusionLabel, RUN_STATUS_LABELS, runTone } from "@/features/bulk/job-form";
@@ -82,7 +83,7 @@ function Jobs({ organizationId }: { organizationId: string }) {
       <FormError error={error} />
       {notice ? <Notice>{notice}</Notice> : null}
       {jobs.isPending ? <Loading /> : null}
-      <FormError error={jobs.error} />
+      {jobs.isError ? <QueryError query={jobs} what="bulk jobs" /> : null}
       {jobs.data && jobs.data.length === 0 ? (
         <p className="border-line-strong text-fg-muted rounded border border-dashed p-6 text-sm">
           No jobs yet. Make one to send an approved template to a group of contacts.

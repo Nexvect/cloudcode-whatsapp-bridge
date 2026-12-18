@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 
 import { Button, FormError, Notice, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import { useOrganizationDetails, useUpdateOrganization } from "@/features/settings/api";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useAuth } from "@/lib/auth/auth-provider";
@@ -24,7 +25,7 @@ function OrganizationForm({ organizationId }: { organizationId: string }) {
   const editable = can("organization.update");
 
   if (details.isPending) return <Loading />;
-  if (details.isError) return <FormError error={details.error} />;
+  if (details.isError) return <QueryError query={details} what="organization details" />;
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

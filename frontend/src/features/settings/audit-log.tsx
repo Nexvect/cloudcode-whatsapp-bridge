@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Button, FormError } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import { useAuditEvents, type AuditEvent } from "@/features/settings/api";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { apiDownload } from "@/lib/api/client";
@@ -62,7 +63,7 @@ function Events({ organizationId }: { organizationId: string }) {
       {events.isPending ? (
         <Loading />
       ) : events.isError ? (
-        <FormError error={events.error} />
+        <QueryError query={events} what="the audit log" />
       ) : (
         <table className="w-full text-left text-sm">
           <thead className="text-fg-muted border-b">

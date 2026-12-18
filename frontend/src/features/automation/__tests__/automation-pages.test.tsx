@@ -108,6 +108,57 @@ describe("AutomationRules", () => {
     );
   });
 
+  it("moves a rule at once, before the server answers", async () => {
+    let answer: (response: Response) => void = () => {};
+    stubFetch((url, init) => {
+      if (url.endsWith("/automation/rules") && !init?.method)
+        return json(200, [rule("r1", "First", 1), rule("r2", "Second", 2)]);
+      return undefined;
+    });
+    const fetchMock = vi.mocked(fetch);
+    const original = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url, init) =>
+      String(url).endsWith("/rules/order")
+        ? new Promise<Response>((resolve) => (answer = resolve))
+        : original(url, init),
+    );
+    wrap(<AutomationRules />);
+    await screen.findAllByRole("listitem");
+
+    fireEvent.click(screen.getByRole("button", { name: "Move Second up" }));
+    await waitFor(() => expect(screen.getAllByRole("listitem")[0]).toHaveTextContent("Second"));
+    answer(json(200, []));
+  });
+
+  it("turns a rule off at once and puts it back when someone else changed it", async () => {
+    let answer: (response: Response) => void = () => {};
+    stubFetch((url, init) => {
+      if (url.endsWith("/automation/rules") && !init?.method)
+        return json(200, [rule("r1", "First", 1, { version: 3 })]);
+      return undefined;
+    });
+    const fetchMock = vi.mocked(fetch);
+    const original = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url, init) =>
+      String(url).endsWith("/rules/r1") && init?.method === "PATCH"
+        ? new Promise<Response>((resolve) => (answer = resolve))
+        : original(url, init),
+    );
+    wrap(<AutomationRules />);
+
+    const toggle = await screen.findByRole("switch", { name: "First on" });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+
+    await waitFor(() => expect(screen.getByRole("switch", { name: "First on" })).not.toBeChecked());
+    expect(screen.getByText("Off")).toBeInTheDocument();
+    expect(bodyOf(fetchMock, "PATCH", "/rules/r1")).toEqual({ enabled: false, version: 3 });
+
+    answer(json(409, { error: { code: "version_conflict", message: "Changed" } }));
+    await waitFor(() => expect(screen.getByRole("switch", { name: "First on" })).toBeChecked());
+    expect(screen.getByText("On")).toBeInTheDocument();
+  });
+
   it("hides the change buttons from people who can only read", async () => {
     auth.permissions = ["automation.read"];
     stubFetch((url) =>
@@ -115,8 +166,9 @@ describe("AutomationRules", () => {
     );
     wrap(<AutomationRules />);
 
-    expect(await screen.findByText(/1\. First/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("listitem")).toHaveTextContent("1. First");
+    expect(screen.queryByRole("button", { name: "More for First" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "New rule" })).not.toBeInTheDocument();
   });
 
@@ -151,7 +203,7 @@ describe("AutomationRules", () => {
       return undefined;
     });
     wrap(<AutomationRules />);
-    await screen.findByText(/1\. Pricing/);
+    await screen.findByRole("listitem");
 
     fireEvent.change(screen.getByLabelText("Customer message"), { target: { value: "price?" } });
     fireEvent.click(screen.getByRole("button", { name: "Test" }));

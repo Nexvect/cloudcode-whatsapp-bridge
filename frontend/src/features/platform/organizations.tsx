@@ -9,6 +9,7 @@ import { useState, type FormEvent } from "react";
 
 import { Button, FormError, Notice, TextField } from "@/components/ui/form";
 import { Loading, PageHeader, PermissionDenied } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import { apiFetch, type OrganizationRead, type Schemas } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { hasPlatformPermission } from "@/lib/auth/permissions";
@@ -35,7 +36,7 @@ function Organizations({ canManage }: { canManage: boolean }) {
       {organizations.isPending ? (
         <Loading />
       ) : organizations.isError ? (
-        <FormError error={organizations.error} />
+        <QueryError query={organizations} what="organizations" />
       ) : (
         <ul className="border-line divide-y rounded border">
           {organizations.data.items.map((organization) => (

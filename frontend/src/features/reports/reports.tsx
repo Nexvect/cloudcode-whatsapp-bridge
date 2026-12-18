@@ -7,8 +7,9 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
-import { FormError, SelectField, TextField } from "@/components/ui/form";
+import { SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import {
   formatDuration,
   lastDays,
@@ -112,7 +113,7 @@ function InboxSection(props: { organizationId: string; period: Period; teamId: s
       {report.isPending ? (
         <Loading />
       ) : report.isError ? (
-        <FormError error={report.error} />
+        <QueryError query={report} what="this report" />
       ) : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -184,7 +185,7 @@ function BulkSection(props: { organizationId: string; period: Period }) {
       {report.isPending ? (
         <Loading />
       ) : report.isError ? (
-        <FormError error={report.error} />
+        <QueryError query={report} what="this report" />
       ) : report.data.runs.length === 0 ? (
         <p className="text-fg-muted text-sm">No bulk runs started in this period.</p>
       ) : (
@@ -234,7 +235,7 @@ function AutomationSection(props: { organizationId: string; period: Period }) {
       {report.isPending ? (
         <Loading />
       ) : report.isError ? (
-        <FormError error={report.error} />
+        <QueryError query={report} what="this report" />
       ) : report.data.rules.length === 0 ? (
         <p className="text-fg-muted text-sm">No automation ran in this period.</p>
       ) : (

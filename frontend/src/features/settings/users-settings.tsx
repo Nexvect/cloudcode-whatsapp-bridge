@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { useConfirm } from "@/components/ui/confirm";
 import { Button, FormError, Notice, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import { useMemberMutations, useMembers, type Member } from "@/features/settings/api";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useAuth } from "@/lib/auth/auth-provider";
@@ -40,7 +41,7 @@ function Users({ organizationId }: { organizationId: string }) {
       {members.isPending ? (
         <Loading />
       ) : members.isError ? (
-        <FormError error={members.error} />
+        <QueryError query={members} what="members" />
       ) : (
         <table className="mt-4 w-full text-left text-sm">
           <thead className="text-fg-muted border-b">

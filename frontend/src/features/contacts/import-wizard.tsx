@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 
 import { Button, FormError, Notice, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import {
   useCustomFields,
   useImportErrors,
@@ -317,7 +318,7 @@ function Progress({
   const job = useImportJob(organizationId, importId);
   const { cancel } = useImportMutations(organizationId);
   if (job.isPending) return <Loading />;
-  if (job.isError) return <FormError error={job.error} />;
+  if (job.isError) return <QueryError query={job} what="this import" />;
   const data = job.data;
   const running = data.state === "queued" || data.state === "running";
   const finished = !running && data.state !== "uploaded";
@@ -366,7 +367,7 @@ function Progress({
 function RowErrors({ organizationId, importId }: { organizationId: string; importId: string }) {
   const errors = useImportErrors(organizationId, importId, true);
   if (errors.isPending) return <Loading />;
-  if (errors.isError) return <FormError error={errors.error} />;
+  if (errors.isError) return <QueryError query={errors} what="the error report" />;
   return (
     <div className="space-y-1">
       <h3 className="text-sm font-medium">Rows that were not imported</h3>
@@ -394,7 +395,7 @@ function RecentImports({
 }) {
   const imports = useImports(organizationId);
   if (imports.isPending) return null;
-  if (imports.isError) return <FormError error={imports.error} />;
+  if (imports.isError) return <QueryError query={imports} what="imports" />;
   return (
     <section aria-label="Recent imports" className="space-y-2">
       <h2 className="font-medium">Recent imports</h2>

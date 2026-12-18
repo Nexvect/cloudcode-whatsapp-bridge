@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 
 import { Button, FormError, TextField } from "@/components/ui/form";
 import { Loading, PageHeader, PermissionDenied } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import { describeSummary } from "@/features/settings/audit-log";
 import { auditQuery, usePlatformAudit } from "@/features/platform/api";
 import { apiDownload } from "@/lib/api/client";
@@ -85,7 +86,7 @@ function Search() {
       {events.isPending ? (
         <Loading />
       ) : events.isError ? (
-        <FormError error={events.error} />
+        <QueryError query={events} what="the audit log" />
       ) : events.data.items.length === 0 ? (
         <p className="text-fg-muted text-sm">Nothing matches.</p>
       ) : (

@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 
 import { Button, FormError, Notice, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import {
   useContactMutations,
   useContacts,
@@ -102,7 +103,7 @@ function Contacts({ organizationId }: { organizationId: string }) {
       {contacts.isPending ? (
         <Loading />
       ) : contacts.isError ? (
-        <FormError error={contacts.error} />
+        <QueryError query={contacts} what="contacts" />
       ) : contacts.data.items.length === 0 ? (
         <EmptyState>No contacts match.</EmptyState>
       ) : (

@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Button, FormError, Notice } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { apiFetch, type Schemas } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-provider";
@@ -50,7 +51,7 @@ function Grants({ organizationId }: { organizationId: string }) {
       {grants.isPending ? (
         <Loading />
       ) : grants.isError ? (
-        <FormError error={grants.error} />
+        <QueryError query={grants} what="support access" />
       ) : grants.data.length === 0 ? (
         <p className="text-fg-muted mt-4 text-sm">Nobody has opened support access.</p>
       ) : (

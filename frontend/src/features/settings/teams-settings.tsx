@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { useConfirm } from "@/components/ui/confirm";
 import { Button, FormError, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import {
   useMembers,
   useTeamMemberMutations,
@@ -67,7 +68,7 @@ function Teams({ organizationId }: { organizationId: string }) {
       {teams.isPending ? (
         <Loading />
       ) : teams.isError ? (
-        <FormError error={teams.error} />
+        <QueryError query={teams} what="teams" />
       ) : teams.data.length === 0 ? (
         <p className="text-fg-muted text-sm">No teams yet.</p>
       ) : (
@@ -163,7 +164,7 @@ function TeamMembersPanel({ organizationId, teamId }: { organizationId: string; 
       {members.isPending ? (
         <Loading />
       ) : members.isError ? (
-        <FormError error={members.error} />
+        <QueryError query={members} what="members" />
       ) : members.data.length === 0 ? (
         <p className="text-fg-muted text-sm">No members in this team.</p>
       ) : (

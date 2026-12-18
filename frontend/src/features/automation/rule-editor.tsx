@@ -6,6 +6,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 
 import { Button, FormError, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader, PermissionDenied } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import {
   useRule,
   useRuleMutations,
@@ -48,7 +49,7 @@ function LoadRule({ organizationId, ruleId }: { organizationId: string; ruleId: 
   const rule = useRule(organizationId, ruleId);
   if (!can("automation.manage")) return <PermissionDenied what="changing automations" />;
   if (ruleId && rule.isPending) return <Loading />;
-  if (ruleId && rule.error) return <FormError error={rule.error} />;
+  if (ruleId && rule.error) return <QueryError query={rule} what="this rule" />;
   return <Editor organizationId={organizationId} rule={rule.data ?? null} />;
 }
 

@@ -8,6 +8,7 @@ import { useState, type FormEvent } from "react";
 
 import { Button, FormError, Notice, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader, PermissionDenied } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import {
   useDeadEvents,
   useMySupportGrants,
@@ -57,7 +58,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 function OverviewCards() {
   const overview = useOverview();
   if (overview.isPending) return <Loading />;
-  if (overview.isError) return <FormError error={overview.error} />;
+  if (overview.isError) return <QueryError query={overview} what="the overview" />;
   const data = overview.data;
   return (
     <section className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -94,7 +95,7 @@ function Organizations({ canPause, canManage }: { canPause: boolean; canManage: 
       {health.isPending ? (
         <Loading />
       ) : health.isError ? (
-        <FormError error={health.error} />
+        <QueryError query={health} what="system health" />
       ) : (
         <table className="w-full text-left text-sm">
           <thead className="text-fg-muted border-b">
@@ -237,7 +238,7 @@ function Numbers({ organizationId, canPause }: { organizationId: string; canPaus
   const { pauseNumber, resumeNumber } = useOperationsMutations();
   const [reason, setReason] = useState("");
   if (numbers.isPending) return <Loading />;
-  if (numbers.isError) return <FormError error={numbers.error} />;
+  if (numbers.isError) return <QueryError query={numbers} what="WhatsApp numbers" />;
   if (numbers.data.length === 0) return <p className="text-fg-muted text-sm">No numbers.</p>;
   return (
     <>
@@ -298,7 +299,7 @@ function DeadEvents({ canManage }: { canManage: boolean }) {
       {events.isPending ? (
         <Loading />
       ) : events.isError ? (
-        <FormError error={events.error} />
+        <QueryError query={events} what="the audit log" />
       ) : events.data.items.length === 0 ? (
         <p className="text-fg-muted text-sm">None.</p>
       ) : (
@@ -351,7 +352,7 @@ function Webhooks({ canManage }: { canManage: boolean }) {
       {webhooks.isPending ? (
         <Loading />
       ) : webhooks.isError ? (
-        <FormError error={webhooks.error} />
+        <QueryError query={webhooks} what="webhook events" />
       ) : webhooks.data.items.length === 0 ? (
         <p className="text-fg-muted text-sm">None.</p>
       ) : (
@@ -459,7 +460,7 @@ function SupportAccess() {
       {grants.isPending ? (
         <Loading />
       ) : grants.isError ? (
-        <FormError error={grants.error} />
+        <QueryError query={grants} what="support access" />
       ) : (
         <ul className="space-y-2 text-sm">
           {grants.data.map((grant) => (

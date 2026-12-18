@@ -10,8 +10,8 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/components/ui/cn";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FormError } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import { Popover } from "@/components/ui/popover";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -110,7 +110,7 @@ function BellPanel({
           <SkeletonRows rows={3} className="p-3" />
         ) : list.isError ? (
           <div className="p-3">
-            <FormError error={list.error} />
+            {list.isError ? <QueryError query={list} what="notifications" /> : null}
           </div>
         ) : items.length === 0 ? (
           <p className="text-fg-muted px-3 py-8 text-center text-sm">You are all caught up.</p>
@@ -229,7 +229,7 @@ function NotificationList({ organizationId }: { organizationId: string }) {
       {list.isPending ? (
         <Loading />
       ) : list.isError ? (
-        <FormError error={list.error} />
+        <QueryError query={list} what="notifications" />
       ) : items.length === 0 ? (
         <EmptyState icon={BellOff} title="Nothing here yet.">
           New assignments and alerts will show up here.
@@ -304,7 +304,7 @@ function Preferences({ organizationId }: { organizationId: string }) {
       {preferences.isPending ? (
         <Loading />
       ) : preferences.isError ? (
-        <FormError error={preferences.error} />
+        <QueryError query={preferences} what="notification settings" />
       ) : (
         <div className="border-line bg-surface overflow-hidden rounded-xl border">
           <table className="w-full text-left text-sm">
