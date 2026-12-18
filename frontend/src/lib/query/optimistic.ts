@@ -37,7 +37,8 @@ import { ApiError } from "@/lib/api/client";
 export type OptimisticChange = {
   queryKey: QueryKey;
   // Each query keeps its own data shape, so the updater receives `unknown` and must check it.
-  update: (data: unknown) => unknown;
+  // The full key of the matched query comes second (e.g. to read a list's filters from it).
+  update: (data: unknown, queryKey: QueryKey) => unknown;
 };
 
 type Snapshot = Array<[QueryKey, unknown]>;
@@ -80,7 +81,7 @@ export function useOptimisticMutation<TData, TVariables = void>({
       for (const { queryKey, update } of planned) {
         for (const [key, data] of queryClient.getQueriesData({ queryKey })) {
           snapshot.push([key, data]);
-          if (data !== undefined) queryClient.setQueryData(key, update(data));
+          if (data !== undefined) queryClient.setQueryData(key, update(data, key));
         }
       }
       return { snapshot };

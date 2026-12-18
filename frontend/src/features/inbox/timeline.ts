@@ -123,3 +123,144 @@ export function formatTime(value: string | null | undefined): string {
     minute: "2-digit",
   });
 }
+
+/* ── UI revamp Phase 2: bubbles, day separators and grouping ───────────────────────────── */
+
+/** Delivery shown as WhatsApp-style ticks. `null` for inbound messages. */
+export type Tick = "pending" | "sent" | "delivered" | "read" | "failed";
+
+export function deliveryTick(message: Message): Tick | null {
+  if (message.direction !== "outbound") return null;
+  if (message.provider_status === "failed" || message.failed_at) return "failed";
+  if (message.provider_status === "read") return "read";
+  if (message.provider_status === "delivered") return "delivered";
+  switch (message.processing_state) {
+    case "rejected":
+    case "abandoned":
+      return "failed";
+    case "accepted_by_meta":
+      return "sent";
+    case "queued":
+    case "sending":
+    case "retry_wait":
+    case "unknown_outcome":
+      return "pending";
+    default:
+      return message.provider_status === "sent" ? "sent" : null;
+  }
+}
+
+/** Local calendar day, used to put a separator between days. */
+export function dayKey(value: string): string {
+  const date = new Date(value);
+  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+}
+
+/** "Today", "Yesterday", or a date such as "Mon, 14 Dec" (with the year when it differs). */
+export function dayLabel(value: string, now: Date = new Date()): string {
+  const date = new Date(value);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const diff = Math.round((today.getTime() - day.getTime()) / 86_400_000);
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  return date.toLocaleDateString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: date.getFullYear() === now.getFullYear() ? undefined : "numeric",
+  });
+}
+
+/** "14:05" or "2:05 PM", following the browser's locale. */
+export function formatClock(value: string | null | undefined): string {
+  if (!value) return "";
+  return new Date(value).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+
+/** A short time for the conversation list: clock today, weekday this week, date before. */
+export function formatListTime(value: string | null | undefined, now: Date = new Date()): string {
+  if (!value) return "";
+  const date = new Date(value);
+  const age = now.getTime() - date.getTime();
+  if (dayKey(value) === dayKey(now.toISOString())) return formatClock(value);
+  if (age < 6 * 86_400_000) return date.toLocaleDateString(undefined, { weekday: "short" });
+  return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+/** "820 B", "14 KB", "2.4 MB". */
+export function formatFileSize(bytes: number | null | undefined): string {
+  if (bytes === null || bytes === undefined) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** Messages from the same side within this gap share one group (one tail, one timestamp). */
+export const GROUP_GAP_MS = 5 * 60_000;
+
+export type TimelineRow =
+  | { kind: "day"; key: string; label: string }
+  | {
+      kind: "item";
+      key: string;
+      item: TimelineItem;
+      /** First and last message of a run from the same side (bubble tail and spacing). */
+      groupStart: boolean;
+      groupEnd: boolean;
+    };
+
+function itemKey(item: TimelineItem): string {
+  if (item.kind === "message") return `m-${item.message.id}`;
+  if (item.kind === "note") return `n-${item.note.id}`;
+  return `e-${item.event.id}`;
+}
+
+function side(item: TimelineItem): string | null {
+  return item.kind === "message" ? item.message.direction : null;
+}
+
+/** Add day separators and mark runs of messages from the same side. Input is oldest first. */
+export function groupTimeline(
+  items: readonly TimelineItem[],
+  now: Date = new Date(),
+): TimelineRow[] {
+  const rows: TimelineRow[] = [];
+  let lastDay = "";
+  items.forEach((item, index) => {
+    const day = dayKey(item.at);
+    if (day !== lastDay) {
+      rows.push({ kind: "day", key: `d-${day}`, label: dayLabel(item.at, now) });
+      lastDay = day;
+    }
+    const previous = items[index - 1];
+    const next = items[index + 1];
+    const joins = (a: TimelineItem | undefined, b: TimelineItem | undefined) =>
+      a !== undefined &&
+      b !== undefined &&
+      side(a) !== null &&
+      side(a) === side(b) &&
+      dayKey(a.at) === dayKey(b.at) &&
+      Math.abs(Date.parse(b.at) - Date.parse(a.at)) <= GROUP_GAP_MS;
+    rows.push({
+      kind: "item",
+      key: itemKey(item),
+      item,
+      groupStart: !joins(previous, item),
+      groupEnd: !joins(item, next),
+    });
+  });
+  return rows;
+}
+
+/** A template's body text with `{{n}}` replaced by the values typed so far (for the preview). */
+export function fillTemplate(template: Template, values: Record<string, string>): string {
+  const body = template.components.find(
+    (component) => String(component.type ?? "").toUpperCase() === "BODY",
+  );
+  const text = typeof body?.text === "string" ? body.text : "";
+  return text.replace(/\{\{\s*([^}\s]+)\s*\}\}/g, (whole, name: string) => {
+    const value = values[name]?.trim();
+    return value ? value : whole;
+  });
+}

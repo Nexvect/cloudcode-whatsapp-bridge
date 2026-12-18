@@ -1,6 +1,6 @@
 # UI/UX revamp roadmap: 3 phases
 
-Status: Phase 1 built (draft PR, not merged); Phases 2 and 3 not started. Built on the audit and research in [research.md](research.md).
+Status: Phases 1 and 2 built; Phase 3 not started. Built on the audit and research in [research.md](research.md).
 Each phase ends with working, tested, deployable software, like the delivery roadmap in
 [../roadmap.md](../roadmap.md). The backend does not change, except where a phase says
 "needs an API" (listed in each phase's risks).
@@ -267,6 +267,57 @@ reliable under live updates and slow networks.
 - **Undo for resolve/assign** is a second normal API call (set the old value back); acceptable
   because both are already allowed for the user.
 - **Live update races.** Mitigated by the shared helper and dedicated tests.
+
+### What Phase 2 delivered
+
+Code lives in `frontend/src/features/inbox/`.
+
+- **Layout** (`inbox.tsx`): full-height panes. The list has queue tabs (Mine / Unassigned /
+  All) and a Filters popover (status, team, unread only); the live state is a dot with a
+  tooltip. The details panel sits beside the conversation on wide screens (80 rem and up) and
+  opens as a sheet below that; on phones the list and the conversation are separate screens
+  with a back link.
+- **List** (`conversation-list.tsx`): virtualised rows with avatar, status dot, preview, time,
+  unread pill or assignee avatar; cursor paging (`useInfiniteQuery`, 50 per page) that loads
+  more near the end and with a button; skeletons; an empty state per queue.
+- **Timeline** (`message-timeline.tsx`, `bubbles.tsx`, `timeline.ts`): virtualised with
+  `anchorTo: "end"` and `followOnAppend`, so it follows new messages only at the bottom;
+  "Load older" by cursor (button plus auto near the top); "Jump to latest" with a new-message
+  count; WhatsApp-style bubbles with day separators, grouping, delivery ticks and the failure
+  reason; amber notes; centred event lines; media as a chip with a Download button. New
+  inbound messages are announced through one polite `aria-live` region.
+- **Composer** (`composer.tsx`): Reply / Note tabs, auto-growing field, Enter sends (a switch,
+  kept in `localStorage`), ⌘/Ctrl+Enter always sends, attach by button or drag and drop. When
+  the 24-hour window is closed: a banner and a searchable template combobox with fields and a
+  live preview.
+- **Header** (`conversation-view.tsx`): status as a segmented control, a searchable assignee
+  popover with "Assign to me" and "Unassign", Take it / Give back, a Move to team menu, the
+  automations switch, and the details toggle.
+- **Optimistic**: send and notes use pattern A (the bubble shows at once with "Sending";
+  a failure shows "Not sent." with Retry, which reuses the same idempotency key and the
+  already-uploaded file, and Discard). Status, assign, team, take over, resume and mark read
+  use pattern B and share one mutation key, so a live hint that arrives mid-change refreshes
+  messages and notes but not the lists or the conversation (`live.ts`, `handleHint`).
+  Resolving moves to the next conversation and offers Undo.
+- **Keyboard** (`shortcuts.ts`): J/K, R, N, A, E, Shift+E, `[` `]` and `?` (shortcut sheet);
+  off while typing, with a modifier held, or inside a dialog or menu. ⌘K lists the
+  conversation actions and "Find conversation: …" for every loaded conversation
+  (`app-shell/page-commands.ts`).
+- **Tests**: `__tests__/inbox.test.tsx` (send shows at once, retry keeps the key, status rolls
+  back on 409, unread clears at once, keyboard) and `__tests__/inbox-logic.test.ts` (grouping,
+  ticks, filters, cache patches, live-hint deferral, keys). Frontend total: 137.
+
+Left out, and why:
+
+- **Mark unread (U):** no endpoint.
+- **Image previews and lightbox:** the media endpoint gives a short-lived download link only,
+  never an inline view, so media stays a download chip. Needs a preview endpoint.
+- **Upload progress:** the upload is one `fetch`; progress needs XHR or a streamed upload.
+- **Sidebar unread count:** no count API (as in Phase 1).
+- **Find conversation** searches the loaded rows only; a server search needs an API.
+- **Not measured:** INP and smooth scrolling at 2,000 conversations / 5,000 messages, and the
+  360 px phone and on-screen keyboard check. Playwright cannot download a browser in the
+  build sandbox, so there was no real-browser run; this needs a manual pass.
 
 ---
 

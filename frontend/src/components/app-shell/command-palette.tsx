@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { NAV_GROUP_LABELS, visibleNavItems } from "@/components/app-shell/navigation";
+import { usePageCommandList } from "@/components/app-shell/page-commands";
 import { useShell } from "@/components/app-shell/shell-context";
 import { cn } from "@/components/ui/cn";
 import { Kbd } from "@/components/ui/kbd";
@@ -64,8 +65,9 @@ function useOpenShortcut(open: () => void) {
 }
 
 /**
- * ⌘K: jump to any page you can open, switch organization or change the theme. A combobox
- * input drives a listbox; arrow keys move, Enter runs, Escape closes.
+ * ⌘K: run the current page's commands, jump to any page you can open, switch organization or
+ * change the theme. A combobox input drives a listbox; arrow keys move, Enter runs, Escape
+ * closes.
  */
 export function CommandPalette() {
   const router = useRouter();
@@ -77,19 +79,24 @@ export function CommandPalette() {
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
 
+  const pageCommands = usePageCommandList();
+
   useOpenShortcut(() => setPaletteOpen(true));
 
   const commands = useMemo<Command[]>(() => {
-    const list: Command[] = visibleNavItems(me, membership)
-      .filter((item) => item.ready)
-      .map((item) => ({
+    // The page's own commands (e.g. inbox actions) come first: they are about what is on screen.
+    const list: Command[] = [...pageCommands];
+    for (const item of visibleNavItems(me, membership)) {
+      if (!item.ready) continue;
+      list.push({
         id: `nav:${item.href}`,
         label: item.label,
         section: NAV_GROUP_LABELS[item.group],
         icon: item.icon,
         keywords: item.keywords,
         run: () => router.push(item.href),
-      }));
+      });
+    }
     if (me && me.memberships.length > 1) {
       for (const m of me.memberships) {
         if (m.organization_id === membership?.organization_id) continue;
@@ -133,7 +140,7 @@ export function CommandPalette() {
       },
     );
     return list;
-  }, [me, membership, router, switchOrganization, setPreference]);
+  }, [pageCommands, me, membership, router, switchOrganization, setPreference]);
 
   const results = filterCommands(commands, query);
   const active = results[Math.min(activeIndex, results.length - 1)];

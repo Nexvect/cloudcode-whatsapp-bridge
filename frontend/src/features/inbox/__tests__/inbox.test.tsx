@@ -7,11 +7,14 @@ import type { Conversation } from "@/features/inbox/api";
 import { InboxPage } from "@/features/inbox/inbox";
 
 const auth = vi.hoisted(() => ({ permissions: ["inbox.handle", "teams.read", "contacts.read"] }));
+const push = vi.hoisted(() => vi.fn());
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: vi.fn() }) }));
 
 vi.mock("@/lib/auth/auth-provider", () => ({
   useAuth: () => ({
     organizationId: "org1",
-    me: { user: { id: "me" } },
+    me: { user: { id: "me", full_name: "Me" } },
     can: (permission: string) => auth.permissions.includes(permission),
   }),
 }));
@@ -60,7 +63,7 @@ function stubApi(current: Conversation, extra: Handler = () => undefined) {
     if (url.endsWith("/conversations/c1") || url.endsWith("/read")) {
       return Promise.resolve(json(200, current));
     }
-    if (url.includes("/messages")) {
+    if (url.includes("/messages") && (init?.method ?? "GET") === "GET") {
       return Promise.resolve(
         json(200, {
           items: [
@@ -117,6 +120,7 @@ function wrap(children: ReactNode) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  push.mockReset();
   auth.permissions = ["inbox.handle", "teams.read", "contacts.read"];
 });
 
@@ -158,7 +162,7 @@ describe("Inbox", () => {
       const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/assignee"));
       expect(call?.[1]?.body).toBe(JSON.stringify({ assignee_user_id: "me" }));
     });
-    expect(screen.queryByLabelText("Assign to")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Assignee:/ })).not.toBeInTheDocument();
   });
 
   it("sends a text reply with an idempotency key", async () => {
@@ -189,8 +193,12 @@ describe("Inbox", () => {
     expect(await screen.findByText(/24-hour window is closed/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Reply")).not.toBeInTheDocument();
 
-    fireEvent.change(await screen.findByLabelText("Template"), { target: { value: "tp1" } });
+    const picker = await screen.findByRole("combobox", { name: "Template" });
+    fireEvent.focus(picker);
+    fireEvent.change(picker, { target: { value: "order" } });
+    fireEvent.mouseDown(await screen.findByRole("option", { name: /order_update/ }));
     fireEvent.change(screen.getByLabelText("Value for {{1}}"), { target: { value: "Ali" } });
+    expect(screen.getByText("Hi Ali")).toBeInTheDocument(); // the preview
     fireEvent.click(screen.getByRole("button", { name: "Send template" }));
     await waitFor(() => {
       const call = fetchMock.mock.calls.find(
@@ -208,8 +216,8 @@ describe("Inbox", () => {
     auth.permissions = ["inbox.handle", "inbox.supervise", "teams.read", "contacts.read"];
     stubApi(conversation());
     wrap(<InboxPage conversationId="c1" />);
-    expect(await screen.findByLabelText("Assign to")).toBeInTheDocument();
-    expect(screen.getByLabelText("Move to team")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Assignee: nobody" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Move to team" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Take it" })).not.toBeInTheDocument();
   });
 
@@ -218,5 +226,135 @@ describe("Inbox", () => {
     stubApi(conversation());
     wrap(<InboxPage conversationId={null} />);
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+  });
+});
+
+/** A response the test releases by hand, to look at the screen before the server answers. */
+function deferred() {
+  let release: (response: Response) => void = () => {};
+  const promise = new Promise<Response>((resolve) => {
+    release = resolve;
+  });
+  return { promise, release };
+}
+
+describe("Inbox, optimistic (UI revamp Phase 2)", () => {
+  it("shows a sent message at once, before the server answers", async () => {
+    const answer = deferred();
+    stubApi(conversation({ unread_count: 0 }), (url, init) =>
+      url.endsWith("/messages") && init?.method === "POST" ? undefined : undefined,
+    );
+    const base = vi.mocked(fetch);
+    const fetchMock = vi.fn((url: string, init?: RequestInit) =>
+      url.endsWith("/messages") && init?.method === "POST" ? answer.promise : base(url, init),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    wrap(<InboxPage conversationId="c1" />);
+
+    const box = await screen.findByLabelText("Reply");
+    fireEvent.change(box, { target: { value: "Packed and ready" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+
+    // On screen with a clock while the request is still open; the box is already empty.
+    expect(await screen.findByText("Packed and ready")).toBeInTheDocument();
+    expect(screen.getByText("Sending")).toBeInTheDocument();
+    expect(box).toHaveValue("");
+    answer.release(json(202, { id: "m9" }));
+  });
+
+  it("keeps a failed send with its text, and Retry reuses the idempotency key", async () => {
+    let attempts = 0;
+    const fetchMock = stubApi(conversation({ unread_count: 0 }), (url, init) => {
+      if (!(url.endsWith("/messages") && init?.method === "POST")) return undefined;
+      attempts += 1;
+      return attempts === 1
+        ? json(503, { error: { code: "UNAVAILABLE", message: "Try again" } })
+        : json(202, { id: "m9" });
+    });
+    wrap(<InboxPage conversationId="c1" />);
+
+    fireEvent.change(await screen.findByLabelText("Reply"), { target: { value: "Still there?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(await screen.findByText("Not sent.")).toBeInTheDocument();
+    expect(screen.getByText("Still there?")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(attempts).toBe(2));
+    const keys = fetchMock.mock.calls
+      .filter(([url, init]) => String(url).endsWith("/messages") && init?.method === "POST")
+      .map(([, init]) => new Headers(init?.headers).get("Idempotency-Key"));
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+    await waitFor(() => expect(screen.queryByText("Not sent.")).not.toBeInTheDocument());
+  });
+
+  it("changes the status at once and puts it back when the server refuses", async () => {
+    const answer = deferred();
+    stubApi(conversation({ unread_count: 0 }), (url, init) =>
+      url.endsWith("/status") && init?.method === "PUT" ? undefined : undefined,
+    );
+    const base = vi.mocked(fetch);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) =>
+        url.endsWith("/status") && init?.method === "PUT" ? answer.promise : base(url, init),
+      ),
+    );
+    wrap(<InboxPage conversationId="c1" />);
+
+    const pending = await screen.findByRole("button", { name: "Pending" });
+    expect(screen.getByRole("button", { name: "Open" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(pending);
+    await waitFor(() => expect(pending).toHaveAttribute("aria-pressed", "true"));
+
+    answer.release(json(409, { error: { code: "CONFLICT", message: "Changed" } }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Open" })).toHaveAttribute("aria-pressed", "true"),
+    );
+  });
+
+  it("clears the unread badge as soon as the conversation opens", async () => {
+    const answer = deferred();
+    // In "Mine", so the row stays in the list after the change.
+    stubApi(conversation({ assignee_user_id: "me", assignee_name: "Me" }));
+    const base = vi.mocked(fetch);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) =>
+        url.endsWith("/read") && init?.method === "POST" ? answer.promise : base(url, init),
+      ),
+    );
+    wrap(<InboxPage conversationId="c1" />);
+    // The badge clears while the mark-as-read request is still open.
+    expect(await screen.findByRole("link", { name: /Ali Khan/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByLabelText("2 unread")).not.toBeInTheDocument());
+    expect(screen.getByRole("link", { name: /Ali Khan/ })).toBeInTheDocument();
+    answer.release(json(200, conversation({ unread_count: 0 })));
+  });
+
+  it("moves to the next conversation with J", async () => {
+    stubApi(conversation({ unread_count: 0 }));
+    wrap(<InboxPage conversationId={null} />);
+    await screen.findByRole("link", { name: /Ali Khan/ });
+    fireEvent.keyDown(document.body, { key: "j" });
+    expect(push).toHaveBeenCalledWith("/inbox/?id=c1");
+  });
+
+  it("ignores shortcuts while typing", async () => {
+    stubApi(conversation({ unread_count: 0 }));
+    wrap(<InboxPage conversationId="c1" />);
+    const box = await screen.findByLabelText("Reply");
+    fireEvent.keyDown(box, { key: "j" });
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("opens the shortcut sheet with ?", async () => {
+    stubApi(conversation({ unread_count: 0 }));
+    wrap(<InboxPage conversationId={null} />);
+    await screen.findByRole("link", { name: /Ali Khan/ });
+    fireEvent.keyDown(document.body, { key: "?" });
+    expect(await screen.findByRole("dialog", { name: "Keyboard shortcuts" })).toBeInTheDocument();
   });
 });
