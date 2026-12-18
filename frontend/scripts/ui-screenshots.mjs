@@ -659,6 +659,17 @@ for (const theme of ["light", "dark"]) {
   unreadCount = 2;
 
   const tab = await newPage(theme);
+  // The live stream: "ready" only, until a notification arrives; then also a hint, the same
+  // one the server sends. Each response ends, so the browser reconnects about once a second.
+  let arrived = false;
+  await tab.route("**/inbox/stream-tickets", (route) =>
+    route.fulfill({ status: 201, json: { ticket: "screenshot", expires_in: 30 } }),
+  );
+  await tab.route("**/inbox/stream?**", (route) => {
+    const hint = JSON.stringify({ id: "h1", type: "notification.created", entity_id: "n0", ts: new Date().toISOString() });
+    const body = "event: ready\ndata: {}\n\n" + (arrived ? `event: hint\ndata: ${hint}\n\n` : "");
+    return route.fulfill({ status: 200, headers: { "content-type": "text/event-stream" }, body });
+  });
   await tab.goto(`${BASE}/`);
   await shoot(tab, `01-bell-closed-${theme}`, "Welcome");
   await tab.screenshot({ path: join(SHOTS, `01-bell-closed-zoom-${theme}.png`), clip: BELL_AREA });
@@ -678,9 +689,9 @@ for (const theme of ["light", "dark"]) {
     ...notifications,
   ];
   unreadCount = 3;
-  await tab.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await tab.getByRole("button", { name: "Notifications, 3 unread" }).waitFor({ timeout: 10_000 }).catch(() => problems.push("bell never went to 3"));
-  await tab.waitForTimeout(140);
+  arrived = true;
+  await tab.getByRole("button", { name: "Notifications, 3 unread" }).waitFor({ timeout: 40_000 }).catch(() => problems.push("bell never went to 3"));
+  await tab.waitForTimeout(110);
   await tab.screenshot({ path: join(SHOTS, `04-arriving-zoom-${theme}.png`), clip: BELL_AREA });
   console.log(`saved 04-arriving-zoom-${theme}.png`);
   await tab.waitForTimeout(800);
