@@ -66,9 +66,9 @@ const day = (offset) => new Date(now - offset * 86_400_000).toISOString().slice(
 const page = (items) => ({ items, next_cursor: null });
 
 const schema = readFileSync(join(ROOT, "src/lib/api/schema.gen.ts"), "utf8");
-const PERMISSIONS = [...(schema.match(/Permission: ([^;]+);/)?.[1].matchAll(/"([^"]+)"/g) ?? [])].map(
-  (match) => match[1],
-);
+const PERMISSIONS = [
+  ...(schema.match(/Permission: ([^;]+);/)?.[1].matchAll(/"([^"]+)"/g) ?? []),
+].map((match) => match[1]);
 
 const me = {
   user: {
@@ -142,7 +142,10 @@ const templates = [
     removed_at: null,
     messaging_account_id: "acc1",
     components: [
-      { type: "BODY", text: "Hi {{1}}, your order {{2}} is on its way. Reply here with any question." },
+      {
+        type: "BODY",
+        text: "Hi {{1}}, your order {{2}} is on its way. Reply here with any question.",
+      },
     ],
   },
   {
@@ -154,15 +157,17 @@ const templates = [
     is_sendable: true,
     removed_at: null,
     messaging_account_id: "acc1",
-    components: [{ type: "BODY", text: "Eid Mubarak {{1}}! Take 20% off everything until Sunday." }],
+    components: [
+      { type: "BODY", text: "Eid Mubarak {{1}}! Take 20% off everything until Sunday." },
+    ],
   },
 ];
 
 const tags = [
-  { id: "t1", name: "VIP", color: "amber" },
-  { id: "t2", name: "Wholesale", color: "blue" },
-  { id: "t3", name: "Lahore", color: "green" },
-  { id: "t4", name: "New lead", color: "purple" },
+  { id: "t1", name: "VIP", color: "#d97706" },
+  { id: "t2", name: "Wholesale", color: "#2563eb" },
+  { id: "t3", name: "Lahore", color: "#16a34a" },
+  { id: "t4", name: "New lead", color: "#9333ea" },
 ];
 const tag = (id) => tags.find((t) => t.id === id);
 
@@ -248,8 +253,16 @@ const message = (direction, body, minutes, extra = {}) => ({
   ...extra,
 });
 const thread = [
-  message("inbound", "Assalam o alaikum! Do you still have the blue kurta from your Instagram post?", 60 * 26),
-  message("outbound", "Walaikum assalam Ali! Yes, it is in stock in small, medium and large.", 60 * 26 - 3),
+  message(
+    "inbound",
+    "Assalam o alaikum! Do you still have the blue kurta from your Instagram post?",
+    60 * 26,
+  ),
+  message(
+    "outbound",
+    "Walaikum assalam Ali! Yes, it is in stock in small, medium and large.",
+    60 * 26 - 3,
+  ),
   message("inbound", "Great. What is the price with delivery to Lahore?", 60 * 26 - 5),
   message("outbound", "It is Rs 3,450 and delivery to Lahore is free this week.", 60 * 26 - 7),
   message("inbound", "Perfect, I will think about it and come back", 60 * 26 - 9),
@@ -303,7 +316,14 @@ const rules = [
     1,
     "Price questions",
     "message_received",
-    [{ type: "keywords", keywords: ["price", "rate", "kitna"], mode: "contains", case_sensitive: false }],
+    [
+      {
+        type: "keywords",
+        keywords: ["price", "rate", "kitna"],
+        mode: "contains",
+        case_sensitive: false,
+      },
+    ],
     [
       { type: "reply_text", text: "Thanks for asking! Our price list is here: acme.pk/prices" },
       { type: "add_tags", tag_ids: ["t4"] },
@@ -314,7 +334,16 @@ const rules = [
     2,
     "After hours reply",
     "message_received",
-    [{ type: "business_hours", inside: false, timezone: "Asia/Karachi", days: ["mon", "tue", "wed", "thu", "fri", "sat"], start: "10:00", end: "20:00" }],
+    [
+      {
+        type: "business_hours",
+        inside: false,
+        timezone: "Asia/Karachi",
+        days: ["mon", "tue", "wed", "thu", "fri", "sat"],
+        start: "10:00",
+        end: "20:00",
+      },
+    ],
     [{ type: "reply_text", text: "We are closed now and will reply at 10 AM." }],
   ),
   rule(
@@ -425,9 +454,18 @@ function answer(path, method, inboxPreviousPeriod) {
   const org = `/api/v1/organizations/${ORG}`;
   if (path === "/api/v1/auth/refresh") return { access_token: "screenshot", expires_in: 900 };
   if (path === "/api/v1/me") return me;
-  if (path.startsWith("/health")) return { status: "ok", checks: { database: "ok", redis: "ok", worker: "ok" } };
+  if (path.startsWith("/health"))
+    return { status: "ok", checks: { database: "ok", redis: "ok", worker: "ok" } };
   if (path === org) {
-    return { id: ORG, name: "Acme Traders", slug: "acme", status: "active", timezone: "Asia/Karachi", created_at: ago(60 * 24 * 40), updated_at: ago(60 * 24 * 2) };
+    return {
+      id: ORG,
+      name: "Acme Traders",
+      slug: "acme",
+      status: "active",
+      timezone: "Asia/Karachi",
+      created_at: ago(60 * 24 * 40),
+      updated_at: ago(60 * 24 * 2),
+    };
   }
   if (method !== "GET") return {};
   const rest = path.slice(org.length);
@@ -439,10 +477,18 @@ function answer(path, method, inboxPreviousPeriod) {
   if (rest === "/inbox/stream-tickets") return null;
   if (rest === "/teams") return teams;
   if (/^\/teams\/[^/]+\/members$/.test(rest)) {
-    return members.slice(0, 3).map((member) => ({ user_id: member.user_id, full_name: member.full_name, email: member.email, role: "member", added_at: ago(60 * 24 * 9) }));
+    return members
+      .slice(0, 3)
+      .map((member) => ({
+        user_id: member.user_id,
+        full_name: member.full_name,
+        email: member.email,
+        role: "member",
+        added_at: ago(60 * 24 * 9),
+      }));
   }
   if (rest === "/users") return page(members);
-  if (rest === "/connections") return connections;
+  if (rest === "/whatsapp/connections" || rest === "/connections") return connections;
   if (rest === "/whatsapp/templates" || rest === "/templates") return templates;
   if (rest === "/contacts") return page(contacts);
   if (/^\/contacts\/k\d+$/.test(rest)) return contacts[0];
@@ -450,7 +496,11 @@ function answer(path, method, inboxPreviousPeriod) {
   if (rest === "/contact-fields") {
     return [{ id: "f1", key: "city", label: "City", field_type: "text", archived_at: null }];
   }
-  if (rest === "/contact-imports" || rest === "/contact-exports" || rest === "/contact-duplicates") {
+  if (
+    rest === "/contact-imports" ||
+    rest === "/contact-exports" ||
+    rest === "/contact-duplicates"
+  ) {
     return rest === "/contact-duplicates" ? [] : page([]);
   }
   if (rest === "/automation/rules") return rules;
@@ -481,8 +531,32 @@ function answer(path, method, inboxPreviousPeriod) {
       totals_by_state: { sent: 1180, failed: 14 },
       totals_by_delivery: { delivered: 1120, read: 840 },
       runs: [
-        { run_id: "run1", job_id: "j1", job_name: "Eid sale", number: 3, status: "running", total_recipients: 1240, eligible_recipients: 1228, created_at: ago(25), finished_at: null, by_state: { sent: 980, failed: 9 }, by_delivery: { delivered: 930, read: 610 } },
-        { run_id: "run2", job_id: "j2", job_name: "Order shipped", number: 12, status: "completed", total_recipients: 86, eligible_recipients: 86, created_at: ago(300), finished_at: ago(290), by_state: { sent: 86 }, by_delivery: { delivered: 84, read: 77 } },
+        {
+          run_id: "run1",
+          job_id: "j1",
+          job_name: "Eid sale",
+          number: 3,
+          status: "running",
+          total_recipients: 1240,
+          eligible_recipients: 1228,
+          created_at: ago(25),
+          finished_at: null,
+          by_state: { sent: 980, failed: 9 },
+          by_delivery: { delivered: 930, read: 610 },
+        },
+        {
+          run_id: "run2",
+          job_id: "j2",
+          job_name: "Order shipped",
+          number: 12,
+          status: "completed",
+          total_recipients: 86,
+          eligible_recipients: 86,
+          created_at: ago(300),
+          finished_at: ago(290),
+          by_state: { sent: 86 },
+          by_delivery: { delivered: 84, read: 77 },
+        },
       ],
     };
   }
@@ -491,7 +565,13 @@ function answer(path, method, inboxPreviousPeriod) {
       period: inboxReport.period,
       executions: 412,
       by_status: { succeeded: 398, failed: 3, skipped: 11 },
-      rules: rules.map((r, index) => ({ rule_id: r.id, rule_name: r.name, executions: [210, 120, 60, 22][index], by_status: { succeeded: [205, 118, 60, 15][index] }, failed_actions: index === 0 ? 3 : 0 })),
+      rules: rules.map((r, index) => ({
+        rule_id: r.id,
+        rule_name: r.name,
+        executions: [210, 120, 60, 22][index],
+        by_status: { succeeded: [205, 118, 60, 15][index] },
+        failed_actions: index === 0 ? 3 : 0,
+      })),
       failures: [{ action_type: "reply_text", error_code: "WINDOW_CLOSED", count: 3 }],
     };
   }
@@ -529,13 +609,23 @@ async function newPage(theme, { signedIn = true, width = 1440, height = 900 } = 
     const request = route.request();
     const url = new URL(request.url());
     if (url.pathname === "/api/v1/auth/refresh" && !signedIn) {
-      return route.fulfill({ status: 401, json: { error: { code: "SESSION_INVALID", message: "No session", details: {}, request_id: null } } });
+      return route.fulfill({
+        status: 401,
+        json: {
+          error: { code: "SESSION_INVALID", message: "No session", details: {}, request_id: null },
+        },
+      });
     }
     const today = new Date().toISOString().slice(0, 10);
-    const previous = url.pathname.endsWith("/reports/inbox") && (url.searchParams.get("last_day") ?? today) < days.at(-1).day;
+    const previous =
+      url.pathname.endsWith("/reports/inbox") &&
+      (url.searchParams.get("last_day") ?? today) < days.at(-1).day;
     const body = answer(url.pathname, request.method(), previous);
     if (body === null || body === undefined) {
-      return route.fulfill({ status: 404, json: { error: { code: "NOT_FOUND", message: "Not here", details: {}, request_id: null } } });
+      return route.fulfill({
+        status: 404,
+        json: { error: { code: "NOT_FOUND", message: "Not here", details: {}, request_id: null } },
+      });
     }
     return route.fulfill({ status: 200, json: body });
   });
@@ -546,7 +636,8 @@ async function newPage(theme, { signedIn = true, width = 1440, height = 900 } = 
 
 async function shoot(tab, name, waitFor) {
   try {
-    if (waitFor) await tab.getByText(waitFor, { exact: false }).first().waitFor({ timeout: 15_000 });
+    if (waitFor)
+      await tab.getByText(waitFor, { exact: false }).first().waitFor({ timeout: 15_000 });
   } catch {
     problems.push(`${name}: "${waitFor}" never showed`);
   }
@@ -582,7 +673,11 @@ for (const theme of ["light", "dark"]) {
 
   const palette = await newPage(theme);
   await palette.goto(`${BASE}/`);
-  await palette.getByText("Welcome").first().waitFor({ timeout: 15_000 }).catch(() => {});
+  await palette
+    .getByText("Welcome")
+    .first()
+    .waitFor({ timeout: 15_000 })
+    .catch(() => {});
   await palette.keyboard.press("Control+k");
   await palette.keyboard.type("con");
   await shoot(palette, `14-command-palette-${theme}`, "Contacts");
