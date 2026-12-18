@@ -1,6 +1,7 @@
 # UI/UX revamp roadmap: 3 phases
 
 Status: Phases 1 and 2 built and merged; Phase 3 built as a draft (see "What Phase 3 delivered", including what is left). Built on the audit and research in [research.md](research.md).
+Next: loading, error feedback and forms are planned in [feedback-roadmap.md](feedback-roadmap.md).
 Each phase ends with working, tested, deployable software, like the delivery roadmap in
 [../roadmap.md](../roadmap.md). The backend does not change, except where a phase says
 "needs an API" (listed in each phase's risks).
