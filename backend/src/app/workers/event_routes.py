@@ -8,11 +8,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.modules.automation.tasks import RUN_MESSAGE_RULES
 from app.modules.contacts import CONTACTS_MERGED, EXPORT_REQUESTED, IMPORT_QUEUED
 from app.modules.contacts.tasks import RUN_EXPORT_REQUESTED, RUN_IMPORT_QUEUED
 from app.modules.identity import INVITATION_CREATED, PASSWORD_RESET_REQUESTED
 from app.modules.identity.emails import SEND_INVITATION_EMAIL, SEND_PASSWORD_RESET_EMAIL
-from app.modules.messaging import MEDIA_DOWNLOAD_REQUESTED, OUTBOUND_QUEUED
+from app.modules.messaging import MEDIA_DOWNLOAD_REQUESTED, MESSAGE_RECEIVED, OUTBOUND_QUEUED
 from app.modules.messaging.tasks import DELIVER_QUEUED, FETCH_MEDIA_REQUESTED, MOVE_MERGED_CONTACT
 from app.modules.organizations import ORGANIZATION_CREATED
 from app.modules.organizations.tasks import HANDLE_ORGANIZATION_CREATED
@@ -52,6 +53,7 @@ EVENT_ROUTES: dict[str, tuple[EventRoute, ...]] = {
     IMPORT_QUEUED: (EventRoute(RUN_IMPORT_QUEUED, QueueName.BULK),),
     EXPORT_REQUESTED: (EventRoute(RUN_EXPORT_REQUESTED, QueueName.BULK),),
     CONTACTS_MERGED: (EventRoute(MOVE_MERGED_CONTACT, QueueName.DEFAULT),),
-    # messaging.message_received: no subscriber until automation (Phase 7). The relay logs a
-    # warning and marks it published, which is fine: nothing is waiting for it yet.
+    MESSAGE_RECEIVED: (EventRoute(RUN_MESSAGE_RULES, QueueName.AUTOMATION),),
+    # automation.notification_requested: no subscriber until notifications (Phase 9). The relay
+    # logs a warning and marks it published; the request stays in the run's log.
 }

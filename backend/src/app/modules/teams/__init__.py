@@ -2,6 +2,7 @@
 
 from app.modules.teams.directory import (
     UserTeams,
+    active_team_ids,
     default_team_id,
     is_active_team,
     is_team_member,
@@ -18,6 +19,7 @@ __all__ = [
     "TeamService",
     "TeamStatus",
     "UserTeams",
+    "active_team_ids",
     "default_team_id",
     "is_active_team",
     "is_team_member",

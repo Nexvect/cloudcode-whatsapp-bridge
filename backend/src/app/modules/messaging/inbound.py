@@ -244,6 +244,10 @@ def record_inbound(
     _touch_last_message(conversation, message.occurred_at, message.preview)
     if not message.from_history:
         # Old imported messages never reopen a conversation or count as unread.
+        # What automation rules ask about (Phase 7): the customer's first message here, and
+        # whether this message reopens a resolved conversation.
+        first_message = conversation.last_inbound_at is None
+        reopened = conversation.status is ConversationStatus.RESOLVED
         if (
             conversation.last_inbound_at is None
             or message.occurred_at > conversation.last_inbound_at
@@ -261,7 +265,12 @@ def record_inbound(
             aggregate_type="conversation",
             aggregate_id=conversation.id,
             organization_id=organization_id,
-            payload={"conversation_id": str(conversation.id), "message_id": str(message_id)},
+            payload={
+                "conversation_id": str(conversation.id),
+                "message_id": str(message_id),
+                "first_message": first_message,
+                "reopened": reopened,
+            },
         )
         queue_conversation_hint(
             session,

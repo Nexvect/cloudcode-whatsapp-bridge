@@ -315,3 +315,17 @@ def mark_history_sync_completed(
     phone.coexistence_sync_state = SyncState.COMPLETED
     phone.synced_at = utcnow()
     return True
+
+
+def existing_template_ids(session: Session, organization_id: UUID, ids: set[UUID]) -> set[UUID]:
+    """Which of these templates belong to the organization (any status). Whether one can be
+    sent is checked at send time, because approval changes."""
+    if not ids:
+        return set()
+    return set(
+        session.scalars(
+            select(MetaTemplate.id).where(
+                MetaTemplate.organization_id == organization_id, MetaTemplate.id.in_(ids)
+            )
+        )
+    )

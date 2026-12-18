@@ -244,6 +244,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organization_id}/automation/executions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the rules did, newest first */
+        get: operations["list_executions_api_v1_organizations__organization_id__automation_executions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/automation/executions/{execution_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One rule run with its actions */
+        get: operations["get_execution_api_v1_organizations__organization_id__automation_executions__execution_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/automation/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List automation rules in priority order */
+        get: operations["list_rules_api_v1_organizations__organization_id__automation_rules_get"];
+        put?: never;
+        /** Create a rule */
+        post: operations["create_rule_api_v1_organizations__organization_id__automation_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/automation/rules/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the order rules run in (first match wins) */
+        put: operations["reorder_rules_api_v1_organizations__organization_id__automation_rules_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/automation/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a rule */
+        get: operations["get_rule_api_v1_organizations__organization_id__automation_rules__rule_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete a rule */
+        delete: operations["delete_rule_api_v1_organizations__organization_id__automation_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        /** Change a rule (send the version you last read) */
+        patch: operations["update_rule_api_v1_organizations__organization_id__automation_rules__rule_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/organizations/{organization_id}/automation/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Try the rules on a made-up message (changes nothing) */
+        post: operations["test_rules_api_v1_organizations__organization_id__automation_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organization_id}/contact-duplicates": {
         parameters: {
             query?: never;
@@ -1396,11 +1501,84 @@ export interface components {
              */
             token_type: "bearer";
         };
+        /** ActionLogRead */
+        ActionLogRead: {
+            /** Action Type */
+            action_type: string;
+            /** Error Code */
+            error_code: string | null;
+            outcome: components["schemas"]["ActionOutcome"];
+            /** Position */
+            position: number;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * ActionOutcome
+         * @enum {string}
+         */
+        ActionOutcome: "succeeded" | "failed" | "skipped" | "dry_run";
+        /**
+         * AddNoteAction
+         * @description An internal note on the conversation. Customers never see notes.
+         */
+        AddNoteAction: {
+            /** Text */
+            text: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "add_note";
+        };
+        /** AddTagsAction */
+        AddTagsAction: {
+            /** Tag Ids */
+            tag_ids: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "add_tags";
+        };
         /**
          * AssetStatus
          * @enum {string}
          */
         AssetStatus: "active" | "disconnected";
+        /** AssignTeamAction */
+        AssignTeamAction: {
+            /**
+             * Team Id
+             * Format: uuid
+             */
+            team_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "assign_team";
+        };
+        /** AssignUserAction */
+        AssignUserAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "assign_user";
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
         /**
          * AuditActorType
          * @enum {string}
@@ -1441,6 +1619,35 @@ export interface components {
          * @enum {string}
          */
         AutomationState: "active" | "paused_for_manual";
+        /**
+         * BusinessHoursCondition
+         * @description The message arrived inside (or, with ``inside: false``, outside) opening hours.
+         */
+        BusinessHoursCondition: {
+            /**
+             * Inside
+             * @default true
+             */
+            inside: boolean;
+            /** Timezone */
+            timezone: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "business_hours";
+            /** Windows */
+            windows: components["schemas"]["OpeningWindow"][];
+        };
+        /** ConditionCheckRead */
+        ConditionCheckRead: {
+            /** Matched */
+            matched: boolean;
+            /** Note */
+            note: string | null;
+            /** Type */
+            type: string;
+        };
         /**
          * ConnectionMode
          * @enum {string}
@@ -1602,6 +1809,21 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * ContactTagsCondition
+         * @description The customer's contact has any / all / none of these tags.
+         */
+        ContactTagsCondition: {
+            /** @default any */
+            match: components["schemas"]["TagMatch"];
+            /** Tag Ids */
+            tag_ids: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "contact_tags";
         };
         /** ContactTagsSet */
         ContactTagsSet: {
@@ -1920,6 +2142,50 @@ export interface components {
             /** Waba Id */
             waba_id?: string | null;
         };
+        /** ExecutionRead */
+        ExecutionRead: {
+            /** Actions */
+            actions: components["schemas"]["ActionLogRead"][];
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /** Dry Run */
+            dry_run: boolean;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Message Id */
+            message_id: string | null;
+            /**
+             * Rule Id
+             * Format: uuid
+             */
+            rule_id: string;
+            /** Rule Name */
+            rule_name: string | null;
+            /** Rule Version */
+            rule_version: number;
+            /** Skip Reason */
+            skip_reason: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            status: components["schemas"]["ExecutionStatus"];
+            trigger: components["schemas"]["RuleTrigger"];
+        };
+        /**
+         * ExecutionStatus
+         * @enum {string}
+         */
+        ExecutionStatus: "succeeded" | "partially_failed" | "failed" | "skipped" | "dry_run";
         /** ExportCreate */
         ExportCreate: {
             filters?: components["schemas"]["ContactFilter"];
@@ -1962,6 +2228,23 @@ export interface components {
          * @enum {string}
          */
         ExportState: "queued" | "running" | "completed" | "failed" | "expired";
+        /**
+         * FirstMessageCondition
+         * @description This is (or, with ``value: false``, is not) the customer's first message in this
+         *     conversation.
+         */
+        FirstMessageCondition: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "first_message";
+            /**
+             * Value
+             * @default true
+             */
+            value: boolean;
+        };
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
             /** Email */
@@ -2158,6 +2441,31 @@ export interface components {
             full_name: string;
             role: components["schemas"]["OrganizationRole"];
         };
+        /**
+         * KeywordCondition
+         * @description The customer's text (or a file's caption) contains one of these words.
+         */
+        KeywordCondition: {
+            /**
+             * Case Sensitive
+             * @default false
+             */
+            case_sensitive: boolean;
+            /** Keywords */
+            keywords: string[];
+            /** @default contains */
+            mode: components["schemas"]["KeywordMode"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "keywords";
+        };
+        /**
+         * KeywordMode
+         * @enum {string}
+         */
+        KeywordMode: "contains" | "exact" | "starts_with";
         /** LiveResponse */
         LiveResponse: {
             /**
@@ -2436,6 +2744,19 @@ export interface components {
          * @enum {string}
          */
         MessageSource: "customer" | "inbox_agent" | "automation" | "bulk_job" | "future_connector" | "whatsapp_business_app" | "history_sync";
+        /**
+         * MessageTypeCondition
+         * @description The customer sent one of these kinds of message (text, image, document, ...).
+         */
+        MessageTypeCondition: {
+            /** Message Types */
+            message_types: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "message_type";
+        };
         /** MessagingAccountRead */
         MessagingAccountRead: {
             /** Assets Synced At */
@@ -2493,6 +2814,24 @@ export interface components {
             mfa_token: string;
             /** Recovery Code */
             recovery_code?: string | null;
+        };
+        /**
+         * NotifyAction
+         * @description Ask for a notification to these people or teams. The notification centre arrives in
+         *     Phase 9; until then the request is recorded (and visible in the execution log).
+         */
+        NotifyAction: {
+            /** Message */
+            message: string;
+            /** Team Ids */
+            team_ids?: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "notify";
+            /** User Ids */
+            user_ids?: string[];
         };
         /** OnboardingCancel */
         OnboardingCancel: {
@@ -2553,6 +2892,19 @@ export interface components {
              * @description Send back unchanged with the result. Shown only once.
              */
             state: string;
+        };
+        /**
+         * OpeningWindow
+         * @description Open from ``start`` to ``end`` (24-hour "HH:MM", local time) on these days. An end
+         *     earlier than the start runs past midnight into the next day ("22:00" to "06:00").
+         */
+        OpeningWindow: {
+            /** Days */
+            days: components["schemas"]["Weekday"][];
+            /** End */
+            end: string;
+            /** Start */
+            start: string;
         };
         /**
          * OptInStatus
@@ -2689,6 +3041,16 @@ export interface components {
         Page_ConversationRead_: {
             /** Items */
             items: components["schemas"]["ConversationRead"][];
+            /**
+             * Next Cursor
+             * @description Pass as `after` to fetch the next page; null on the last page.
+             */
+            next_cursor?: string | null;
+        };
+        /** Page[ExecutionRead] */
+        Page_ExecutionRead_: {
+            /** Items */
+            items: components["schemas"]["ExecutionRead"][];
             /**
              * Next Cursor
              * @description Pass as `after` to fetch the next page; null on the last page.
@@ -2933,6 +3295,57 @@ export interface components {
              */
             recovery_codes: string[];
         };
+        /**
+         * RegexCondition
+         * @description The text matches a pattern. Patterns are short and every match has a time limit, so a
+         *     pattern that would take too long simply does not match (and is logged).
+         */
+        RegexCondition: {
+            /**
+             * Case Sensitive
+             * @default false
+             */
+            case_sensitive: boolean;
+            /** Pattern */
+            pattern: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "regex";
+        };
+        /**
+         * ReplyTemplateAction
+         * @description Reply with an approved template (works outside the window too).
+         */
+        ReplyTemplateAction: {
+            /** Body Parameters */
+            body_parameters?: string[];
+            /**
+             * Template Id
+             * Format: uuid
+             */
+            template_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "reply_template";
+        };
+        /**
+         * ReplyTextAction
+         * @description Reply with free text. Only possible inside the 24-hour customer-service window; outside
+         *     it the action fails (``window_closed``) and nothing is sent.
+         */
+        ReplyTextAction: {
+            /** Text */
+            text: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "reply_text";
+        };
         /** ResetPasswordRequest */
         ResetPasswordRequest: {
             /** New Password */
@@ -2945,6 +3358,231 @@ export interface components {
          * @enum {string}
          */
         RowOutcome: "created" | "updated" | "skipped" | "failed";
+        /** RuleCreate */
+        RuleCreate: {
+            /**
+             * Cooldown Seconds
+             * @default 600
+             */
+            cooldown_seconds: number;
+            definition: components["schemas"]["RuleDefinition"];
+            /** Description */
+            description?: string | null;
+            /**
+             * Dry Run
+             * @description Record what the rule would do without doing it. A dry-run match does not stop the rules below it.
+             * @default false
+             */
+            dry_run: boolean;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Name */
+            name: string;
+            /**
+             * No Reply Minutes
+             * @description Required for the no_reply trigger, and only for it.
+             */
+            no_reply_minutes?: number | null;
+            /**
+             * Phone Number Ids
+             * @description Sender numbers this rule listens on. Empty means every number.
+             */
+            phone_number_ids?: string[];
+            /**
+             * Priority
+             * @description Lower runs first. Default: last.
+             */
+            priority?: number | null;
+            trigger: components["schemas"]["RuleTrigger"];
+        };
+        /**
+         * RuleDefinition
+         * @description Every condition must hold (AND). Actions run in order.
+         */
+        RuleDefinition: {
+            /** Actions */
+            actions: (components["schemas"]["ReplyTextAction"] | components["schemas"]["ReplyTemplateAction"] | components["schemas"]["AssignTeamAction"] | components["schemas"]["AssignUserAction"] | components["schemas"]["AddTagsAction"] | components["schemas"]["AddNoteAction"] | components["schemas"]["NotifyAction"])[];
+            /** Conditions */
+            conditions?: (components["schemas"]["KeywordCondition"] | components["schemas"]["RegexCondition"] | components["schemas"]["BusinessHoursCondition"] | components["schemas"]["ContactTagsCondition"] | components["schemas"]["FirstMessageCondition"] | components["schemas"]["MessageTypeCondition"])[];
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+        };
+        /** RuleRead */
+        RuleRead: {
+            /** Cooldown Seconds */
+            cooldown_seconds: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By User Id */
+            created_by_user_id: string | null;
+            definition: components["schemas"]["RuleDefinition"];
+            /** Description */
+            description: string | null;
+            /** Dry Run */
+            dry_run: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** No Reply Minutes */
+            no_reply_minutes: number | null;
+            /** Phone Number Ids */
+            phone_number_ids: string[];
+            /** Priority */
+            priority: number;
+            status: components["schemas"]["RuleStatus"];
+            trigger: components["schemas"]["RuleTrigger"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Updated By User Id */
+            updated_by_user_id: string | null;
+            /** Version */
+            version: number;
+        };
+        /** RuleReorder */
+        RuleReorder: {
+            /**
+             * Rule Ids
+             * @description Every rule that is not deleted, in the new order (first runs first).
+             */
+            rule_ids: string[];
+        };
+        /**
+         * RuleStatus
+         * @enum {string}
+         */
+        RuleStatus: "active" | "disabled" | "archived";
+        /**
+         * RuleTestRequest
+         * @description A made-up event. Nothing is stored or sent; the answer says which rule would run.
+         */
+        RuleTestRequest: {
+            /**
+             * At
+             * @description When it happens. Default: now.
+             */
+            at?: string | null;
+            /** Contact Tag Ids */
+            contact_tag_ids?: string[];
+            /**
+             * Conversation Reopened
+             * @default false
+             */
+            conversation_reopened: boolean;
+            /**
+             * First Message
+             * @default false
+             */
+            first_message: boolean;
+            /**
+             * Message Type
+             * @default text
+             */
+            message_type: string;
+            /**
+             * No Reply Minutes
+             * @description For the no_reply trigger: how long the customer has been waiting.
+             */
+            no_reply_minutes?: number | null;
+            /**
+             * Phone Number Id
+             * @description The sender number the message arrived on. Empty: any.
+             */
+            phone_number_id?: string | null;
+            /** Text */
+            text?: string | null;
+            /** @default message_received */
+            trigger: components["schemas"]["RuleTrigger"];
+        };
+        /** RuleTestResult */
+        RuleTestResult: {
+            /** Actions */
+            actions: (components["schemas"]["ReplyTextAction"] | components["schemas"]["ReplyTemplateAction"] | components["schemas"]["AssignTeamAction"] | components["schemas"]["AssignUserAction"] | components["schemas"]["AddTagsAction"] | components["schemas"]["AddNoteAction"] | components["schemas"]["NotifyAction"])[];
+            /**
+             * Dry Run Rule Ids
+             * @description Rules in dry-run mode that would record a match.
+             */
+            dry_run_rule_ids: string[];
+            /**
+             * Matched Rule Id
+             * @description The rule that would act (first match wins). Empty: no rule acts, and the conversation keeps its default team routing.
+             */
+            matched_rule_id: string | null;
+            /**
+             * Not Checked
+             * @description Safety checks this panel cannot know about for a made-up event.
+             */
+            not_checked: string[];
+            /** Rules */
+            rules: components["schemas"]["RuleTestRuleResult"][];
+        };
+        /** RuleTestRuleResult */
+        RuleTestRuleResult: {
+            /** Checks */
+            checks: components["schemas"]["ConditionCheckRead"][];
+            /** Dry Run */
+            dry_run: boolean;
+            /**
+             * Listens
+             * @description The rule's trigger and sender numbers fit this event.
+             */
+            listens: boolean;
+            /** Matched */
+            matched: boolean;
+            /** Name */
+            name: string;
+            /** Priority */
+            priority: number;
+            /**
+             * Rule Id
+             * Format: uuid
+             */
+            rule_id: string;
+        };
+        /**
+         * RuleTrigger
+         * @enum {string}
+         */
+        RuleTrigger: "message_received" | "conversation_opened" | "conversation_reopened" | "no_reply";
+        /**
+         * RuleUpdate
+         * @description Send only what changes, plus the ``version`` you last read.
+         */
+        RuleUpdate: {
+            /** Cooldown Seconds */
+            cooldown_seconds?: number | null;
+            definition?: components["schemas"]["RuleDefinition"] | null;
+            /** Description */
+            description?: string | null;
+            /** Dry Run */
+            dry_run?: boolean | null;
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Name */
+            name?: string | null;
+            /** No Reply Minutes */
+            no_reply_minutes?: number | null;
+            /** Phone Number Ids */
+            phone_number_ids?: string[] | null;
+            /** Version */
+            version: number;
+        };
         /**
          * SignupConfig
          * @description What the browser needs to open Embedded Signup. All public values: no secrets.
@@ -2991,6 +3629,11 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * TagMatch
+         * @enum {string}
+         */
+        TagMatch: "any" | "all" | "none";
         /** TagRead */
         TagRead: {
             /** Color */
@@ -3209,6 +3852,11 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /**
+         * Weekday
+         * @enum {string}
+         */
+        Weekday: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
     };
     responses: never;
     parameters: never;
@@ -3709,6 +4357,311 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AuditEventRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_executions_api_v1_organizations__organization_id__automation_executions_get: {
+        parameters: {
+            query?: {
+                rule_id?: string | null;
+                conversation_id?: string | null;
+                status?: components["schemas"]["ExecutionStatus"] | null;
+                limit?: number;
+                after?: string | null;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ExecutionRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_execution_api_v1_organizations__organization_id__automation_executions__execution_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                execution_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecutionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rules_api_v1_organizations__organization_id__automation_rules_get: {
+        parameters: {
+            query?: {
+                trigger?: components["schemas"]["RuleTrigger"] | null;
+            };
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_rule_api_v1_organizations__organization_id__automation_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reorder_rules_api_v1_organizations__organization_id__automation_rules_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleReorder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rule_api_v1_organizations__organization_id__automation_rules__rule_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_rule_api_v1_organizations__organization_id__automation_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_rule_api_v1_organizations__organization_id__automation_rules__rule_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_rules_api_v1_organizations__organization_id__automation_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleTestRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleTestResult"];
                 };
             };
             /** @description Validation Error */

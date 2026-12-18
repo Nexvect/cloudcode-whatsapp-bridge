@@ -156,6 +156,12 @@ class Settings(BaseSettings):
     # A queued or running import/export untouched this long was left by a lost worker.
     contacts_job_stale_after_seconds: int = Field(default=600, ge=60)
 
+    # --- Automation (Phase 7) ------------------------------------------------------------------
+    # All rules together act on one conversation at most this many times an hour (loop guard).
+    automation_max_runs_per_conversation_hour: int = Field(default=10, ge=1, le=1_000)
+    # How often the "no reply" check runs.
+    automation_no_reply_interval_seconds: float = Field(default=60.0, ge=10)
+
     # --- Public URLs ---------------------------------------------------------------------------
     # Used to build links in emails (password reset, invitations).
     frontend_base_url: str = "http://localhost:3000"

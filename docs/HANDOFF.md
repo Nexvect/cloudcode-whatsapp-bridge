@@ -81,10 +81,11 @@ and docs.
 | 4 | Webhook receiver + Messaging Service | ✅ on `main` (PR #2). The connection test message is still to build |
 | 4b | Media in messages | ✅ on `main` (PR #3) |
 | 5 | Contacts and CSV import/export | ✅ on `main` (PR #4) |
-| 6 | Shared inbox and live updates | ✅ PR #5 |
-| 7–10 | Automation, Bulk, Reports/ops, Hardening | planned in `docs/roadmap.md` |
+| 6 | Shared inbox and live updates | ✅ on `main` (PR #5) |
+| 7 | Automation rules | ✅ draft PR, branch `claude/phase7-automation` |
+| 8–10 | Bulk, Reports/ops, Hardening | planned in `docs/roadmap.md` |
 
-At the time of writing, Phase 6 passes 389 backend tests and 59 frontend tests (Phase 5: 358
+At the time of writing, Phase 7 passes 447 backend tests and 72 frontend tests. Phase 6 passed 389 backend tests and 59 frontend tests (Phase 5: 358
 backend, 44 frontend) (Phase 4b: 292
 backend tests; Phase 4 alone: 229). Phase 3 passed:
 - backend: ruff, mypy, lint-imports, `alembic check`, 184 pytest tests;
@@ -230,6 +231,46 @@ Choices made without the spec (check with the owner):
   re-checks access every 30 seconds; no limit on streams per person yet;
 - assignment and status history is in `conversation_events`, not the audit log;
 - the retry sweeper does not publish hints; platform staff cannot open the stream.
+
+## 5e. Phase 7: automation rules
+
+Design and reasons: ADR [0014](adr/0014-automation-rules.md). Code: `modules/automation`
+(`definition.py` rule shapes, `matching.py` conditions, `engine.py` runs, `conversation_ops.py`
+actions, `service.py` and `routes.py` the API under `/organizations/{id}/automation`, `tasks.py`),
+`modules/messaging/automation_support.py` (what the engine may read and change in a
+conversation). Migration `1e4d8a02b76b` adds `automation_rules`, `automation_rule_numbers`,
+`automation_executions` and `automation_action_logs` with RLS. Settings:
+`AUTOMATION_MAX_RUNS_PER_CONVERSATION_HOUR` (10) and `AUTOMATION_NO_REPLY_INTERVAL_SECONDS` (60).
+Frontend: `features/automation`, `/automations/`, `/automations/edit/?id=` and
+`/automations/log/`.
+
+Choices made without the spec (check with the owner):
+- "conversation opened" means the customer's first message in that conversation; "reopened"
+  means a message that reopened a resolved one;
+- only customer messages trigger rules; replies from agents or rules never do;
+- rules run by priority and the first live match acts; the rest are skipped;
+- a dry-run rule records what it would do and does not stop the rules below it; new rules start
+  in dry run in the editor;
+- no match records nothing and keeps the default team routing;
+- manual takeover skips the whole run (recorded as skipped), not just the reply;
+- cooldown is per rule and conversation, 600 seconds by default; at most 10 runs per
+  conversation per hour across all rules;
+- no-reply fires once per waiting period (a new customer message starts a new one), checks every
+  60 seconds and looks back 24 hours; a failed reply does not count as answered, but one still
+  queued or sending does (so the rule cannot add a second reply on top);
+- at most 10 conditions and 5 actions, one reply, one team move and one assignment per rule;
+- team, person, tag, template and number ids are checked on save and again at run time; a
+  removed one fails that action only and the others still run;
+- an assignment to someone outside the conversation's team fails; a team move unassigns someone
+  who is not in the new team;
+- notes from rules have no author; rule actions show in conversation history as system events
+  with the reason `automation_rule`;
+- "notify" only writes an `automation.notification_requested` outbox event; nothing delivers it
+  until Phase 9;
+- regex patterns are at most 200 characters and time out after 50 ms (counted as no match);
+- reordering uses up/down buttons, not drag;
+- agents can read rules and the run log (`automation.read`); only roles with
+  `automation.manage` change them; logs keep no message text.
 
 ## 6. What the owner must supply for real Meta (later)
 

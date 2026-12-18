@@ -92,3 +92,20 @@ def team_names(
         select(Team.id, Team.name).where(Team.organization_id == organization_id, Team.id.in_(ids))
     ).all()
     return {row[0]: row[1] for row in rows}
+
+
+def active_team_ids(session: Session, organization_id: UUID, ids: Iterable[UUID]) -> set[UUID]:
+    """Which of these teams exist in the organization and are not archived (automation checks
+    the teams a rule assigns to)."""
+    wanted = set(ids)
+    if not wanted:
+        return set()
+    return set(
+        session.scalars(
+            select(Team.id).where(
+                Team.organization_id == organization_id,
+                Team.id.in_(wanted),
+                Team.status == TeamStatus.ACTIVE,
+            )
+        )
+    )

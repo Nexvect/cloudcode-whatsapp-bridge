@@ -7,8 +7,11 @@ names other modules subscribe to.
 
 from app.modules.contacts.events import CONTACTS_MERGED, EXPORT_REQUESTED, IMPORT_QUEUED
 from app.modules.contacts.models import ContactSource, IdentityType
+from app.modules.contacts.records import add_tags
 from app.modules.contacts.service import (
     IdentityRef,
+    contact_tag_ids,
+    existing_tag_ids,
     get_identities,
     get_identity,
     normalize_wa_id,
@@ -22,6 +25,9 @@ __all__ = [
     "ContactSource",
     "IdentityRef",
     "IdentityType",
+    "add_tags",
+    "contact_tag_ids",
+    "existing_tag_ids",
     "get_identities",
     "get_identity",
     "normalize_wa_id",

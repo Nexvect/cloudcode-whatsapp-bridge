@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from app.modules.audit.routes import router as audit_router
+from app.modules.automation.routes import router as automation_router
 from app.modules.contacts.routes import router as contacts_router
 from app.modules.identity.routes import auth_router, me_router, members_router
 from app.modules.messaging.routes import platform_router as outbound_pauses_router
@@ -25,6 +26,7 @@ for router in (
     whatsapp_router,
     contacts_router,
     messaging_router,
+    automation_router,
     outbound_pauses_router,
     webhooks_router,
 ):

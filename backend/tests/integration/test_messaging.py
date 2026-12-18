@@ -128,11 +128,17 @@ class Env:
         }
 
     def customer_says(
-        self, body: str, *, wamid: str, wa_id: str | None = CUSTOMER, bsuid: str | None = None
+        self,
+        body: str,
+        *,
+        wamid: str,
+        wa_id: str | None = CUSTOMER,
+        bsuid: str | None = None,
+        timestamp: int | None = None,
     ) -> httpx.Response:
         message: dict[str, Any] = {
             "id": wamid,
-            "timestamp": str(int(time.time())),
+            "timestamp": str(timestamp if timestamp is not None else int(time.time())),
             "type": "text",
             "text": {"body": body},
         }
@@ -301,8 +307,10 @@ class TestWebhookEndpoint:
         assert "12345" not in wrong.text
 
     def test_valid_signature_is_stored_once(self, env: Env) -> None:
-        assert env.customer_says("hello", wamid="wamid.IN1").status_code == 200
-        assert env.customer_says("hello", wamid="wamid.IN1").status_code == 200  # Meta retries
+        # Meta retries with the very same payload, so the timestamp must not move between posts.
+        sent_at = int(time.time())
+        assert env.customer_says("hello", wamid="wamid.IN1", timestamp=sent_at).status_code == 200
+        assert env.customer_says("hello", wamid="wamid.IN1", timestamp=sent_at).status_code == 200
         with platform_scope(env.db):
             rows = env.db.scalar(select(func.count()).select_from(WebhookEvent))
         assert rows == 1
