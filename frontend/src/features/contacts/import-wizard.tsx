@@ -1,9 +1,15 @@
 "use client";
 
+import { Download } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
+import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { cn } from "@/components/ui/cn";
 import { Button, FormError, Notice, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
+import { Stepper } from "@/components/ui/stepper";
+import { Table, TD, TH, THead, TR } from "@/components/ui/table";
 import {
   useCustomFields,
   useImportErrors,
@@ -24,6 +30,7 @@ import {
   type ImportChoices,
 } from "@/features/contacts/mapping";
 import { ContactsNav, EmptyState, formatDate } from "@/features/contacts/shared";
+import { downloadCsv } from "@/lib/csv";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { ApiError } from "@/lib/api/client";
 
@@ -35,34 +42,57 @@ export function ImportWizard() {
   );
 }
 
+const STEPS = ["Upload", "Match columns", "Review", "Import"];
+
+type Stage =
+  | { step: "upload" }
+  | { step: "map"; job: ImportUploaded; choices?: ImportChoices }
+  | { step: "review"; job: ImportUploaded; choices: ImportChoices; rows: PreviewRow[] }
+  | { step: "import"; importId: string };
+
+const STEP_INDEX: Record<Stage["step"], number> = { upload: 0, map: 1, review: 2, import: 3 };
+
 function Wizard({ organizationId }: { organizationId: string }) {
-  const [uploaded, setUploaded] = useState<ImportUploaded | null>(null);
-  const [watching, setWatching] = useState<string | null>(null);
+  const [stage, setStage] = useState<Stage>({ step: "upload" });
+  const restart = () => setStage({ step: "upload" });
 
   return (
     <div className="max-w-5xl space-y-6">
       <PageHeader title="Contacts" />
       <ContactsNav current="/contacts/import/" />
-      {watching ? (
-        <Progress
+      <Stepper label="Import steps" steps={STEPS} current={STEP_INDEX[stage.step]} />
+      {stage.step === "upload" ? (
+        <Upload
           organizationId={organizationId}
-          importId={watching}
-          onDone={() => {
-            setWatching(null);
-            setUploaded(null);
-          }}
+          onUploaded={(job) => setStage({ step: "map", job })}
         />
-      ) : uploaded ? (
+      ) : stage.step === "map" ? (
         <MapColumns
           organizationId={organizationId}
-          job={uploaded}
-          onStarted={() => setWatching(uploaded.id)}
-          onCancelled={() => setUploaded(null)}
+          job={stage.job}
+          initial={stage.choices}
+          onPreviewed={(choices, rows) =>
+            setStage({ step: "review", job: stage.job, choices, rows })
+          }
+          onCancelled={restart}
+        />
+      ) : stage.step === "review" ? (
+        <Review
+          organizationId={organizationId}
+          job={stage.job}
+          choices={stage.choices}
+          rows={stage.rows}
+          onBack={() => setStage({ step: "map", job: stage.job, choices: stage.choices })}
+          onStarted={() => setStage({ step: "import", importId: stage.job.id })}
+          onCancelled={restart}
         />
       ) : (
-        <Upload organizationId={organizationId} onUploaded={setUploaded} />
+        <Progress organizationId={organizationId} importId={stage.importId} onDone={restart} />
       )}
-      <RecentImports organizationId={organizationId} onOpen={setWatching} />
+      <RecentImports
+        organizationId={organizationId}
+        onOpen={(importId) => setStage({ step: "import", importId })}
+      />
     </div>
   );
 }
@@ -89,8 +119,8 @@ function Upload({
   };
 
   return (
-    <section aria-label="Upload a CSV file" className="border-line space-y-3 rounded border p-4">
-      <h2 className="font-medium">1. Upload a CSV file</h2>
+    <section aria-label="Upload a CSV file" className={STEP_CARD}>
+      <h2 className="text-fg text-base font-semibold">Upload a CSV file</h2>
       <p className="text-fg-muted text-sm">
         The first line must name the columns. One column must hold phone numbers. UTF-8, up to 10 MB
         and 50,000 rows. Nothing is imported until you check the preview and start.
@@ -125,25 +155,30 @@ function Upload({
 function MapColumns({
   organizationId,
   job,
-  onStarted,
+  initial,
+  onPreviewed,
   onCancelled,
 }: {
   organizationId: string;
   job: ImportUploaded;
-  onStarted: () => void;
+  initial?: ImportChoices;
+  onPreviewed: (choices: ImportChoices, rows: PreviewRow[]) => void;
   onCancelled: () => void;
 }) {
   const fields = useCustomFields(organizationId);
   const tags = useTags(organizationId);
-  const { preview, start, cancel } = useImportMutations(organizationId);
-  const [choices, setChoices] = useState<ImportChoices>({
-    columns: Object.fromEntries(
-      job.headers.map((header) => [header, job.suggested_mapping[header] ?? "ignore"]),
-    ),
-    updateExisting: true,
-    defaultCountry: "",
-    tagIds: [],
-  });
+  const { preview, cancel } = useImportMutations(organizationId);
+  const [choices, setChoices] = useState<ImportChoices>(
+    () =>
+      initial ?? {
+        columns: Object.fromEntries(
+          job.headers.map((header) => [header, job.suggested_mapping[header] ?? "ignore"]),
+        ),
+        updateExisting: true,
+        defaultCountry: "",
+        tagIds: [],
+      },
+  );
   const problems = mappingProblems(choices.columns);
   const options = targetOptions(fields.data ?? []);
   const mapping = buildMapping(choices);
@@ -154,8 +189,8 @@ function MapColumns({
   };
 
   return (
-    <section aria-label="Map columns" className="border-line space-y-4 rounded border p-4">
-      <h2 className="font-medium">2. Choose where each column goes</h2>
+    <section aria-label="Map columns" className={STEP_CARD}>
+      <h2 className="text-fg text-base font-semibold">Choose where each column goes</h2>
       <p className="text-fg-muted text-sm">
         {job.filename} · {formatBytes(job.size_bytes)} · {job.total_rows} rows
       </p>
@@ -187,6 +222,7 @@ function MapColumns({
         />
         <label className="flex items-center gap-2 text-sm">
           <input
+            className="size-4"
             type="checkbox"
             checked={choices.updateExisting}
             onChange={(event) => setChoices({ ...choices, updateExisting: event.target.checked })}
@@ -227,35 +263,105 @@ function MapColumns({
         </ul>
       ) : null}
 
-      <div className="flex gap-2">
+      <FormError error={preview.error ?? cancel.error} />
+      <div className="flex flex-wrap justify-between gap-2">
         <Button
-          variant="secondary"
-          disabled={problems.length > 0}
-          busy={preview.isPending}
-          onClick={() => preview.mutate({ importId: job.id, mapping })}
-        >
-          Preview
-        </Button>
-        <Button
-          disabled={problems.length > 0 || !preview.isSuccess}
-          busy={start.isPending}
-          onClick={() => start.mutate({ importId: job.id, mapping }, { onSuccess: onStarted })}
-        >
-          Start import
-        </Button>
-        <Button
-          variant="danger"
+          variant="ghost"
           busy={cancel.isPending}
           onClick={() => cancel.mutate(job.id, { onSuccess: onCancelled })}
         >
-          Cancel
+          Cancel import
+        </Button>
+        <Button
+          disabled={problems.length > 0}
+          busy={preview.isPending}
+          onClick={() =>
+            preview.mutate(
+              { importId: job.id, mapping },
+              { onSuccess: (result) => onPreviewed(choices, result.rows) },
+            )
+          }
+        >
+          Preview
         </Button>
       </div>
-      <FormError error={preview.error ?? start.error ?? cancel.error} />
-      {preview.data ? <PreviewTable rows={preview.data.rows} /> : null}
     </section>
   );
 }
+
+function Review({
+  organizationId,
+  job,
+  choices,
+  rows,
+  onBack,
+  onStarted,
+  onCancelled,
+}: {
+  organizationId: string;
+  job: ImportUploaded;
+  choices: ImportChoices;
+  rows: PreviewRow[];
+  onBack: () => void;
+  onStarted: () => void;
+  onCancelled: () => void;
+}) {
+  const { start, cancel } = useImportMutations(organizationId);
+  const counts = countOutcomes(rows);
+  return (
+    <section aria-label="Review the import" className={STEP_CARD}>
+      <h2 className="text-fg text-base font-semibold">Check the preview, then start</h2>
+      <p className="text-fg-muted text-sm">
+        {job.filename} · {job.total_rows} rows. The first {rows.length} rows would give:{" "}
+        {counts.created} new, {counts.updated} updated, {counts.skipped} skipped, {counts.failed}{" "}
+        failing.
+      </p>
+      <PreviewTable rows={rows} />
+      <FormError error={start.error ?? cancel.error} />
+      <div className="flex flex-wrap justify-between gap-2">
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={onBack}>
+            Back
+          </Button>
+          <Button
+            variant="ghost"
+            busy={cancel.isPending}
+            onClick={() => cancel.mutate(job.id, { onSuccess: onCancelled })}
+          >
+            Cancel import
+          </Button>
+        </div>
+        <Button
+          busy={start.isPending}
+          onClick={() =>
+            start.mutate(
+              { importId: job.id, mapping: buildMapping(choices) },
+              { onSuccess: onStarted },
+            )
+          }
+        >
+          Start import
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/** How many preview rows would be created, updated, skipped or fail. */
+export function countOutcomes(rows: PreviewRow[]) {
+  const counts = { created: 0, updated: 0, skipped: 0, failed: 0 };
+  for (const row of rows) counts[row.outcome] += 1;
+  return counts;
+}
+
+const STEP_CARD = "border-line bg-surface space-y-4 rounded-xl border p-5 shadow-xs";
+
+const OUTCOME_TONES: Record<PreviewRow["outcome"], BadgeTone> = {
+  created: "success",
+  updated: "info",
+  skipped: "neutral",
+  failed: "danger",
+};
 
 const OUTCOME_LABELS: Record<PreviewRow["outcome"], string> = {
   created: "New contact",
@@ -267,31 +373,33 @@ const OUTCOME_LABELS: Record<PreviewRow["outcome"], string> = {
 export function PreviewTable({ rows }: { rows: PreviewRow[] }) {
   return (
     <div className="space-y-2">
-      <h3 className="text-sm font-medium">The first {rows.length} rows would do this:</h3>
-      <table className="w-full text-left text-sm">
-        <thead className="border-line text-fg-muted border-b">
+      <Table>
+        <caption className="sr-only">The first {rows.length} rows of the file</caption>
+        <THead>
           <tr>
-            <th className="py-1 font-medium">Row</th>
-            <th className="py-1 font-medium">Result</th>
-            <th className="py-1 font-medium">Details</th>
+            <TH scope="col">Row</TH>
+            <TH scope="col">Result</TH>
+            <TH scope="col">Details</TH>
           </tr>
-        </thead>
+        </THead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.row_number} className="border-line-subtle border-b align-top">
-              <td className="py-1">{row.row_number}</td>
-              <td className="py-1">{OUTCOME_LABELS[row.outcome]}</td>
-              <td className="py-1">
+            <TR key={row.row_number}>
+              <TD className="tabular-nums">{row.row_number}</TD>
+              <TD>
+                <Badge tone={OUTCOME_TONES[row.outcome]}>{OUTCOME_LABELS[row.outcome]}</Badge>
+              </TD>
+              <TD className="text-fg-secondary">
                 {row.error_code
                   ? `${rowProblem(row.error_code)}${row.column ? ` (column "${row.column}")` : ""}`
                   : Object.entries(row.values)
                       .map(([key, value]) => `${key}: ${value}`)
                       .join(" · ")}
-              </td>
-            </tr>
+              </TD>
+            </TR>
           ))}
         </tbody>
-      </table>
+      </Table>
     </div>
   );
 }
@@ -317,22 +425,34 @@ function Progress({
   const job = useImportJob(organizationId, importId);
   const { cancel } = useImportMutations(organizationId);
   if (job.isPending) return <Loading />;
-  if (job.isError) return <FormError error={job.error} />;
+  if (job.isError) return <QueryError query={job} what="this import" />;
   const data = job.data;
   const running = data.state === "queued" || data.state === "running";
   const finished = !running && data.state !== "uploaded";
 
   return (
-    <section aria-label="Import progress" className="border-line space-y-3 rounded border p-4">
-      <h2 className="font-medium">
-        3. {data.filename}: {STATE_LABELS[data.state]}
+    <section aria-label="Import progress" className={STEP_CARD}>
+      <h2 className="text-fg text-base font-semibold">
+        {data.filename}: {STATE_LABELS[data.state]}
       </h2>
-      <progress
-        className="w-full"
-        max={Math.max(data.total_rows, 1)}
-        value={data.processed_rows}
+      <div
+        role="progressbar"
         aria-label="Rows processed"
-      />
+        aria-valuemin={0}
+        aria-valuemax={Math.max(data.total_rows, 1)}
+        aria-valuenow={data.processed_rows}
+        className="bg-muted h-2 overflow-hidden rounded-full"
+      >
+        <div
+          className={cn(
+            "h-full rounded-full transition-[width] duration-300",
+            data.state === "failed" ? "bg-danger" : "bg-whatsapp",
+          )}
+          style={{
+            width: `${Math.min(100, (data.processed_rows / Math.max(data.total_rows, 1)) * 100)}%`,
+          }}
+        />
+      </div>
       <p className="text-sm">
         {data.processed_rows} of {data.total_rows} rows · {data.created_count} new ·{" "}
         {data.updated_count} updated · {data.skipped_count} skipped · {data.failed_count} failed
@@ -366,10 +486,29 @@ function Progress({
 function RowErrors({ organizationId, importId }: { organizationId: string; importId: string }) {
   const errors = useImportErrors(organizationId, importId, true);
   if (errors.isPending) return <Loading />;
-  if (errors.isError) return <FormError error={errors.error} />;
+  if (errors.isError) return <QueryError query={errors} what="the error report" />;
   return (
-    <div className="space-y-1">
-      <h3 className="text-sm font-medium">Rows that were not imported</h3>
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-medium">Rows that were not imported</h3>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() =>
+            downloadCsv(`import-${importId}-errors.csv`, [
+              ["Row", "Column", "Problem"],
+              ...errors.data.items.map((error) => [
+                error.row_number,
+                error.column ?? "",
+                rowProblem(error.error_code),
+              ]),
+            ])
+          }
+        >
+          <Download aria-hidden="true" />
+          Download error report
+        </Button>
+      </div>
       <ul className="text-sm">
         {errors.data.items.map((error) => (
           <li key={error.id}>
@@ -379,7 +518,7 @@ function RowErrors({ organizationId, importId }: { organizationId: string; impor
         ))}
       </ul>
       {errors.data.next_cursor ? (
-        <p className="text-fg-muted text-xs">Only the first 100 are shown.</p>
+        <p className="text-fg-muted text-xs">Only the first 100 are shown and downloaded.</p>
       ) : null}
     </div>
   );
@@ -394,7 +533,7 @@ function RecentImports({
 }) {
   const imports = useImports(organizationId);
   if (imports.isPending) return null;
-  if (imports.isError) return <FormError error={imports.error} />;
+  if (imports.isError) return <QueryError query={imports} what="imports" />;
   return (
     <section aria-label="Recent imports" className="space-y-2">
       <h2 className="font-medium">Recent imports</h2>
@@ -409,7 +548,12 @@ function RecentImports({
                 {job.created_count} new, {job.updated_count} updated, {job.failed_count} failed
               </span>
               {job.state !== "uploaded" ? (
-                <Button variant="secondary" onClick={() => onOpen(job.id)}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={`Details for ${job.filename}`}
+                  onClick={() => onOpen(job.id)}
+                >
                   Details
                 </Button>
               ) : null}

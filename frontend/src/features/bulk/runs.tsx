@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm";
 import { Button, FormError, Notice, SelectField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import { Badge } from "@/features/automation/shared";
 import {
   UNFINISHED,
@@ -46,7 +47,7 @@ function History({ organizationId }: { organizationId: string }) {
       <PageHeader title="Bulk messaging" />
       <BulkNav current="/bulk-messaging/runs/" />
       {runs.isPending ? <Loading /> : null}
-      <FormError error={runs.error} />
+      {runs.isError ? <QueryError query={runs} what="runs" /> : null}
       {runs.data && runs.data.items.length === 0 ? (
         <p className="text-fg-muted text-sm">No runs yet.</p>
       ) : null}
@@ -114,7 +115,7 @@ function Monitor({ organizationId, runId }: { organizationId: string; runId: str
   const run = useRun(organizationId, runId);
   if (!runId) return <p className="text-fg-muted text-sm">No run chosen.</p>;
   if (run.isPending) return <Loading />;
-  if (run.error || !run.data) return <FormError error={run.error} />;
+  if (run.isError) return <QueryError query={run} what="this run" />;
   return <RunView organizationId={organizationId} run={run.data} />;
 }
 
@@ -311,7 +312,7 @@ function Recipients({
           ))}
         </SelectField>
       </div>
-      <FormError error={recipients.error} />
+      {recipients.isError ? <QueryError query={recipients} what="recipients" /> : null}
       <table className="w-full text-left text-sm">
         <thead className="text-fg-muted">
           <tr>

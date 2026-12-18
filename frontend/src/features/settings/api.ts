@@ -7,6 +7,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch, type Schemas } from "@/lib/api/client";
+import { useOptimisticMutation } from "@/lib/query/optimistic";
 
 export type Member = Schemas["MemberRead"];
 export type Team = Schemas["TeamRead"];
@@ -33,11 +34,21 @@ export function useOrganizationDetails(organizationId: string) {
   });
 }
 
+/** Saves the name and time zone; the page shows them at once (pattern B) and rolls back on error. */
 export function useUpdateOrganization(organizationId: string) {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useOptimisticMutation({
+    mutationKey: [organizationId, "organization", "update"],
+    scope: `${organizationId}-organization`,
+    errorTitle: "Could not save the organization",
     mutationFn: (body: Schemas["OrganizationUpdate"]) =>
       apiFetch<Organization>(org(organizationId), { method: "PATCH", json: body }),
+    changes: (body) => [
+      {
+        queryKey: keys.organization(organizationId),
+        update: (data) => (data ? { ...(data as Organization), ...body } : data),
+      },
+    ],
     onSuccess: (updated) => {
       queryClient.setQueryData(keys.organization(organizationId), updated);
       // The organization name is also shown in the top bar, which reads /me.

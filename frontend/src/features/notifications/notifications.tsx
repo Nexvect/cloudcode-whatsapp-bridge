@@ -10,8 +10,8 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/components/ui/cn";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FormError } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import { Popover } from "@/components/ui/popover";
 import { SkeletonRows } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -24,6 +24,7 @@ import {
   useUnreadCount,
   type Notification,
 } from "@/features/notifications/api";
+import { dayKey, dayLabel } from "@/features/inbox/timeline";
 import { useAuth } from "@/lib/auth/auth-provider";
 
 const BELL_ITEMS = 8;
@@ -110,7 +111,7 @@ function BellPanel({
           <SkeletonRows rows={3} className="p-3" />
         ) : list.isError ? (
           <div className="p-3">
-            <FormError error={list.error} />
+            {list.isError ? <QueryError query={list} what="notifications" /> : null}
           </div>
         ) : items.length === 0 ? (
           <p className="text-fg-muted px-3 py-8 text-center text-sm">You are all caught up.</p>
@@ -229,17 +230,33 @@ function NotificationList({ organizationId }: { organizationId: string }) {
       {list.isPending ? (
         <Loading />
       ) : list.isError ? (
-        <FormError error={list.error} />
+        <QueryError query={list} what="notifications" />
       ) : items.length === 0 ? (
         <EmptyState icon={BellOff} title="Nothing here yet.">
           New assignments and alerts will show up here.
         </EmptyState>
       ) : (
-        <ul className="divide-line-subtle border-line bg-surface divide-y overflow-hidden rounded-xl border">
-          {items.map((item) => (
-            <NotificationRow key={item.id} item={item} onRead={() => markRead.mutate(item.id)} />
+        <div className="space-y-5">
+          {groupByDay(items).map((group) => (
+            <section key={group.key} aria-labelledby={`day-${group.key}`}>
+              <h3
+                id={`day-${group.key}`}
+                className="text-fg-muted mb-2 text-xs font-semibold tracking-wide uppercase"
+              >
+                {group.label}
+              </h3>
+              <ul className="divide-line-subtle border-line bg-surface divide-y overflow-hidden rounded-xl border">
+                {group.items.map((item) => (
+                  <NotificationRow
+                    key={item.id}
+                    item={item}
+                    onRead={() => markRead.mutate(item.id)}
+                  />
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
       {list.hasNextPage ? (
         <Button
@@ -253,6 +270,18 @@ function NotificationList({ organizationId }: { organizationId: string }) {
       ) : null}
     </section>
   );
+}
+
+/** Notifications under day headings ("Today", "Yesterday", a date), newest day first. */
+export function groupByDay<T extends { created_at: string }>(items: T[], now = new Date()) {
+  const groups: { key: string; label: string; items: T[] }[] = [];
+  for (const item of items) {
+    const key = dayKey(item.created_at);
+    const last = groups[groups.length - 1];
+    if (last?.key === key) last.items.push(item);
+    else groups.push({ key, label: dayLabel(item.created_at, now), items: [item] });
+  }
+  return groups;
 }
 
 function NotificationRow({ item, onRead }: { item: Notification; onRead: () => void }) {
@@ -304,7 +333,7 @@ function Preferences({ organizationId }: { organizationId: string }) {
       {preferences.isPending ? (
         <Loading />
       ) : preferences.isError ? (
-        <FormError error={preferences.error} />
+        <QueryError query={preferences} what="notification settings" />
       ) : (
         <div className="border-line bg-surface overflow-hidden rounded-xl border">
           <table className="w-full text-left text-sm">

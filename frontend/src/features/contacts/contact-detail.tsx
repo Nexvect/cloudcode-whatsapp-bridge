@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 
 import { Button, FormError, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import {
   useContact,
   useContactMutations,
@@ -37,7 +38,7 @@ function Detail({ organizationId, contactId }: { organizationId: string; contact
   const { can } = useAuth();
   const contact = useContact(organizationId, contactId);
   if (contact.isPending) return <Loading />;
-  if (contact.isError) return <FormError error={contact.error} />;
+  if (contact.isError) return <QueryError query={contact} what="this contact" />;
   const data = contact.data;
   // A merged contact stays readable for history but can no longer be changed.
   const canEdit = can("contacts.manage") && data.status !== "merged";

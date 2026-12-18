@@ -1,8 +1,10 @@
 "use client";
 
+import { Eye, EyeOff } from "lucide-react";
 import {
   useLayoutEffect,
   useRef,
+  useState,
   type InputHTMLAttributes,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
@@ -20,6 +22,33 @@ export const controlClasses = cn(
 
 export function Input({ className, ...input }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(controlClasses, "h-9 py-1.5", className)} {...input} />;
+}
+
+/**
+ * A password box with a Show / Hide button, so people can check what they typed. Pasting and
+ * password managers keep working (WCAG 3.3.8): the field is a normal password input.
+ */
+export function PasswordInput({ className, ...input }: InputHTMLAttributes<HTMLInputElement>) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <Input {...input} type={visible ? "text" : "password"} className={cn("pr-10", className)} />
+      <button
+        type="button"
+        aria-label="Show password"
+        aria-pressed={visible}
+        aria-controls={input.id}
+        onClick={() => setVisible((value) => !value)}
+        className="text-fg-muted hover:text-fg focus-visible:ring-ring/40 absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-md focus-visible:ring-3 focus-visible:outline-none"
+      >
+        {visible ? (
+          <EyeOff aria-hidden="true" className="size-4" />
+        ) : (
+          <Eye aria-hidden="true" className="size-4" />
+        )}
+      </button>
+    </div>
+  );
 }
 
 type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {

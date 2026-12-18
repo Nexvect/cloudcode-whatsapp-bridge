@@ -86,3 +86,18 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
 export function formatTime(value: string | null | undefined): string {
   return value ? new Date(value).toLocaleString() : "";
 }
+
+/**
+ * A WhatsApp-style bubble showing the message as recipients will see it, updated as the job
+ * is edited. Stand-ins in brackets are filled per contact when the job runs.
+ */
+export function MessagePreview({ text }: { text: string }) {
+  return (
+    <figure className="bg-subtle rounded-xl p-4">
+      <figcaption className="text-fg-muted mb-2 text-xs font-medium">Preview</figcaption>
+      <div className="bg-whatsapp-subtle text-fg ml-auto max-w-sm rounded-2xl rounded-tr-sm px-3 py-2 text-sm whitespace-pre-wrap shadow-xs">
+        {text}
+      </div>
+    </figure>
+  );
+}

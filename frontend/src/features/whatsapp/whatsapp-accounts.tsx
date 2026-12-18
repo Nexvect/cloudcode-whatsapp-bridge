@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm";
 import { Button, FormError, Notice, SelectField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import { RequirePermission } from "@/features/settings/require-permission";
 import {
   useConnections,
@@ -103,7 +104,7 @@ function Accounts({ organizationId }: { organizationId: string }) {
       {connections.isPending ? (
         <Loading />
       ) : connections.isError ? (
-        <FormError error={connections.error} />
+        <QueryError query={connections} what="WhatsApp numbers" />
       ) : connections.data.length === 0 ? (
         <p className="border-line-strong text-fg-muted rounded border border-dashed p-6 text-center text-sm">
           No WhatsApp account connected yet.

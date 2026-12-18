@@ -1,10 +1,5 @@
-import { PageHeader } from "@/components/ui/page";
+import { SettingsOverview } from "@/features/settings/settings-overview";
 
 export default function SettingsPage() {
-  return (
-    <>
-      <PageHeader title="Settings" />
-      <p className="text-fg-muted">Choose a section on the left.</p>
-    </>
-  );
+  return <SettingsOverview />;
 }

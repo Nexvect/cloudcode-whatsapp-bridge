@@ -1,11 +1,17 @@
 "use client";
 
+import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 
+import { buttonClasses } from "@/components/ui/button";
+import { SectionCard } from "@/components/ui/card";
+import { cn } from "@/components/ui/cn";
 import { Button, FormError, SelectField, TextField } from "@/components/ui/form";
+import { Menu, MenuItem } from "@/components/ui/menu";
 import { Loading, PageHeader, PermissionDenied } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import {
   useRule,
   useRuleMutations,
@@ -18,12 +24,14 @@ import {
   ACTION_LABELS,
   CONDITION_LABELS,
   conditionTypesFor,
+  describeRule,
   MAX_ACTIONS,
   MAX_CONDITIONS,
   newAction,
   newCondition,
   splitList,
   TRIGGER_LABELS,
+  triggerNoun,
   WEEKDAYS,
   type ActionType,
   type ConditionType,
@@ -48,7 +56,7 @@ function LoadRule({ organizationId, ruleId }: { organizationId: string; ruleId: 
   const rule = useRule(organizationId, ruleId);
   if (!can("automation.manage")) return <PermissionDenied what="changing automations" />;
   if (ruleId && rule.isPending) return <Loading />;
-  if (ruleId && rule.error) return <FormError error={rule.error} />;
+  if (ruleId && rule.error) return <QueryError query={rule} what="this rule" />;
   return <Editor organizationId={organizationId} rule={rule.data ?? null} />;
 }
 
@@ -114,218 +122,387 @@ function Editor({ organizationId, rule }: { organizationId: string; rule: Rule |
     }
   };
 
+  const moveAction = (index: number, by: -1 | 1) => {
+    const actions = [...draft.actions];
+    const [moved] = actions.splice(index, 1);
+    actions.splice(index + by, 0, moved!);
+    set({ actions });
+  };
+
   return (
     <div className="max-w-3xl space-y-6">
-      <PageHeader title={rule ? `Edit ${rule.name}` : "New rule"}>
-        <Link href="/automations/" className="text-sm underline">
+      <PageHeader
+        title={rule ? `Edit ${rule.name}` : "New rule"}
+        description={describeRule({
+          trigger: draft.trigger,
+          noReplyMinutes: Number(draft.noReplyMinutes) || null,
+          conditions: draft.conditions.length,
+          actions: draft.actions.length,
+        })}
+      >
+        <Link href="/automations/" className={buttonClasses({ variant: "ghost" })}>
           Back to rules
         </Link>
       </PageHeader>
 
-      <form onSubmit={onSubmit} className="space-y-6">
-        <section className="space-y-3">
-          <TextField
-            label="Name"
-            required
-            maxLength={120}
-            value={draft.name}
-            onChange={(event) => set({ name: event.target.value })}
-          />
-          <TextField
-            label="Description"
-            maxLength={500}
-            value={draft.description}
-            onChange={(event) => set({ description: event.target.value })}
-          />
-          <SelectField
-            label="When to check this rule"
-            value={draft.trigger}
-            disabled={Boolean(rule)}
-            onChange={(event) => {
-              const trigger = event.target.value as Trigger;
-              const allowed = new Set(conditionTypesFor(trigger));
-              set({
-                trigger,
-                conditions: draft.conditions.filter((condition) => allowed.has(condition.type)),
-              });
-            }}
-          >
-            {Object.entries(TRIGGER_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </SelectField>
-          {draft.trigger === "no_reply" ? (
+      <form onSubmit={onSubmit} className="space-y-4">
+        <SectionCard title="About this rule">
+          <div className="grid gap-3 sm:grid-cols-2">
             <TextField
-              label="Minutes the customer waits without a reply"
-              type="number"
+              label="Name"
               required
-              min={1}
-              max={10080}
-              value={draft.noReplyMinutes}
-              onChange={(event) => set({ noReplyMinutes: event.target.value })}
+              maxLength={120}
+              value={draft.name}
+              onChange={(event) => set({ name: event.target.value })}
             />
-          ) : null}
-          <TextField
-            label="Wait before acting on the same conversation again (seconds)"
-            type="number"
-            min={0}
-            max={86400}
-            value={draft.cooldownSeconds}
-            onChange={(event) => set({ cooldownSeconds: event.target.value })}
-          />
-          <MultiPick
-            legend="Only for these numbers (none ticked means every number)"
-            options={phoneNumbers}
-            selected={draft.phoneNumberIds}
-            onChange={(phoneNumberIds) => set({ phoneNumberIds })}
-            empty="No WhatsApp numbers are connected yet."
-          />
-          <Checkbox
-            label="Dry run: record what the rule would do, without doing it"
-            checked={draft.dryRun}
-            onChange={(dryRun) => set({ dryRun })}
-          />
-          <Checkbox label="On" checked={draft.enabled} onChange={(enabled) => set({ enabled })} />
-        </section>
+            <TextField
+              label="Description"
+              maxLength={500}
+              value={draft.description}
+              onChange={(event) => set({ description: event.target.value })}
+            />
+          </div>
+        </SectionCard>
 
-        <ListSection
-          title="Conditions"
-          hint="All conditions must hold. With none, the rule acts every time."
-          addLabel="Add condition"
-          options={conditionTypes.map((type) => ({ value: type, label: CONDITION_LABELS[type] }))}
-          canAdd={draft.conditions.length < MAX_CONDITIONS}
-          onAdd={(type) =>
-            set({ conditions: [...draft.conditions, newCondition(type as ConditionType)] })
+        <Block word="When" tone="info" title="What starts the rule">
+          <div className="space-y-3">
+            <SelectField
+              label="When to check this rule"
+              value={draft.trigger}
+              disabled={Boolean(rule)}
+              onChange={(event) => {
+                const trigger = event.target.value as Trigger;
+                const allowed = new Set(conditionTypesFor(trigger));
+                set({
+                  trigger,
+                  conditions: draft.conditions.filter((condition) => allowed.has(condition.type)),
+                });
+              }}
+            >
+              {Object.entries(TRIGGER_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </SelectField>
+            {rule ? (
+              <p className="text-fg-muted -mt-1 text-xs">
+                A rule keeps its trigger. Make a new rule for a different one.
+              </p>
+            ) : null}
+            {draft.trigger === "no_reply" ? (
+              <TextField
+                label="Minutes the customer waits without a reply"
+                type="number"
+                required
+                min={1}
+                max={10080}
+                value={draft.noReplyMinutes}
+                onChange={(event) => set({ noReplyMinutes: event.target.value })}
+              />
+            ) : null}
+            <MultiPick
+              legend="Only for these numbers (none ticked means every number)"
+              options={phoneNumbers}
+              selected={draft.phoneNumberIds}
+              onChange={(phoneNumberIds) => set({ phoneNumberIds })}
+              empty="No WhatsApp numbers are connected yet."
+            />
+          </div>
+        </Block>
+
+        <Joint />
+
+        <Block
+          word="If"
+          tone="note"
+          title={draft.conditions.length ? "All of these hold" : "Every time (no conditions)"}
+          actions={
+            <AddMenu
+              label="Add condition"
+              disabled={draft.conditions.length >= MAX_CONDITIONS}
+              options={conditionTypes.map((type) => ({
+                value: type,
+                label: CONDITION_LABELS[type],
+              }))}
+              onAdd={(type) =>
+                set({ conditions: [...draft.conditions, newCondition(type as ConditionType)] })
+              }
+            />
           }
         >
-          {draft.conditions.map((condition, index) => (
-            <Item
-              key={`${index}-${condition.type}`}
-              title={CONDITION_LABELS[condition.type]}
-              onRemove={() =>
-                set({ conditions: draft.conditions.filter((_, other) => other !== index) })
-              }
-            >
-              <ConditionFields
-                organizationId={organizationId}
-                condition={condition}
-                onChange={(next) =>
-                  set({
-                    conditions: draft.conditions.map((old, other) =>
-                      other === index ? next : old,
-                    ),
-                  })
-                }
-              />
-            </Item>
-          ))}
-        </ListSection>
+          {draft.conditions.length === 0 ? (
+            <p className="text-fg-muted text-sm">
+              With no conditions the rule acts on every {triggerNoun(draft.trigger)}. Add one to
+              narrow it down.
+            </p>
+          ) : (
+            <ol className="space-y-2">
+              {draft.conditions.map((condition, index) => (
+                <li key={`${index}-${condition.type}`}>
+                  {index > 0 ? <Connector word="and" /> : null}
+                  <Item
+                    title={CONDITION_LABELS[condition.type]}
+                    onRemove={() =>
+                      set({ conditions: draft.conditions.filter((_, other) => other !== index) })
+                    }
+                  >
+                    <ConditionFields
+                      organizationId={organizationId}
+                      condition={condition}
+                      onChange={(next) =>
+                        set({
+                          conditions: draft.conditions.map((old, other) =>
+                            other === index ? next : old,
+                          ),
+                        })
+                      }
+                    />
+                  </Item>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Block>
 
-        <ListSection
-          title="Actions"
-          hint="Done in this order. If one fails, the others still run and the run log says which."
-          addLabel="Add action"
-          options={(Object.keys(ACTION_LABELS) as ActionType[]).map((type) => ({
-            value: type,
-            label: ACTION_LABELS[type],
-          }))}
-          canAdd={draft.actions.length < MAX_ACTIONS}
-          onAdd={(type) => set({ actions: [...draft.actions, newAction(type as ActionType)] })}
+        <Joint />
+
+        <Block
+          word="Then"
+          tone="success"
+          title="Do these, in order"
+          description="If one fails, the others still run and the run log says which."
+          actions={
+            <AddMenu
+              label="Add action"
+              disabled={draft.actions.length >= MAX_ACTIONS}
+              options={(Object.keys(ACTION_LABELS) as ActionType[]).map((type) => ({
+                value: type,
+                label: ACTION_LABELS[type],
+              }))}
+              onAdd={(type) => set({ actions: [...draft.actions, newAction(type as ActionType)] })}
+            />
+          }
         >
-          {draft.actions.map((action, index) => (
-            <Item
-              key={`${index}-${action.type}`}
-              title={ACTION_LABELS[action.type]}
-              onRemove={() => set({ actions: draft.actions.filter((_, other) => other !== index) })}
-            >
-              <ActionFields
-                organizationId={organizationId}
-                action={action}
-                onChange={(next) =>
-                  set({
-                    actions: draft.actions.map((old, other) => (other === index ? next : old)),
-                  })
-                }
-              />
-            </Item>
-          ))}
-        </ListSection>
+          {draft.actions.length === 0 ? (
+            <p className="text-fg-muted text-sm">Add at least one action.</p>
+          ) : (
+            <ol className="space-y-2">
+              {draft.actions.map((action, index) => (
+                <li key={`${index}-${action.type}`}>
+                  {index > 0 ? <Connector word="then" /> : null}
+                  <Item
+                    number={index + 1}
+                    title={ACTION_LABELS[action.type]}
+                    onRemove={() =>
+                      set({ actions: draft.actions.filter((_, other) => other !== index) })
+                    }
+                    onMoveUp={index > 0 ? () => moveAction(index, -1) : undefined}
+                    onMoveDown={
+                      index < draft.actions.length - 1 ? () => moveAction(index, 1) : undefined
+                    }
+                  >
+                    <ActionFields
+                      organizationId={organizationId}
+                      action={action}
+                      onChange={(next) =>
+                        set({
+                          actions: draft.actions.map((old, other) =>
+                            other === index ? next : old,
+                          ),
+                        })
+                      }
+                    />
+                  </Item>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Block>
+
+        <SectionCard title="Safety">
+          <div className="space-y-3">
+            <TextField
+              label="Wait before acting on the same conversation again (seconds)"
+              type="number"
+              min={0}
+              max={86400}
+              value={draft.cooldownSeconds}
+              onChange={(event) => set({ cooldownSeconds: event.target.value })}
+            />
+            <Checkbox
+              label="Dry run: record what the rule would do, without doing it"
+              checked={draft.dryRun}
+              onChange={(dryRun) => set({ dryRun })}
+            />
+            <Checkbox label="On" checked={draft.enabled} onChange={(enabled) => set({ enabled })} />
+          </div>
+        </SectionCard>
 
         <FormError error={create.error ?? update.error} />
-        <Button type="submit" busy={create.isPending || update.isPending}>
-          Save rule
-        </Button>
+        <div className="flex justify-end gap-2">
+          <Link href="/automations/" className={buttonClasses({ variant: "ghost" })}>
+            Cancel
+          </Link>
+          <Button type="submit" busy={create.isPending || update.isPending}>
+            Save rule
+          </Button>
+        </div>
       </form>
     </div>
   );
 }
 
-function ListSection({
+const BLOCK_TONES = {
+  info: "bg-info-subtle text-info-fg border-info-line",
+  note: "bg-note-subtle text-note-fg border-note-line",
+  success: "bg-success-subtle text-success-fg border-success-line",
+} as const;
+
+/** One part of the sentence "When … If … Then …". */
+function Block({
+  word,
+  tone,
   title,
-  hint,
-  addLabel,
-  options,
-  canAdd,
-  onAdd,
+  description,
+  actions,
   children,
 }: {
+  word: string;
+  tone: keyof typeof BLOCK_TONES;
   title: string;
-  hint: string;
-  addLabel: string;
-  options: { value: string; label: string }[];
-  canAdd: boolean;
-  onAdd: (value: string) => void;
+  description?: string;
+  actions?: ReactNode;
   children: ReactNode;
 }) {
-  const [choice, setChoice] = useState(options[0]?.value ?? "");
-  const value = options.some((option) => option.value === choice) ? choice : options[0]?.value;
   return (
-    <section className="space-y-3">
-      <h2 className="font-semibold">{title}</h2>
-      <p className="text-fg-muted text-sm">{hint}</p>
-      <div className="space-y-3">{children}</div>
-      <div className="flex items-end gap-2">
-        <SelectField
-          label={`${addLabel}: type`}
-          value={value}
-          onChange={(event) => setChoice(event.target.value)}
-        >
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </SelectField>
-        <Button
-          variant="secondary"
-          disabled={!canAdd || !value}
-          onClick={() => value && onAdd(value)}
-        >
-          {addLabel}
-        </Button>
-      </div>
+    <section
+      aria-label={`${word}: ${title}`}
+      className="border-line bg-surface rounded-xl border shadow-xs"
+    >
+      <header className="border-line-subtle flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
+        <div className="flex items-center gap-3">
+          <span
+            className={cn(
+              "rounded-md border px-2 py-0.5 text-xs font-bold tracking-wide uppercase",
+              BLOCK_TONES[tone],
+            )}
+          >
+            {word}
+          </span>
+          <div>
+            <h2 className="text-fg text-sm font-semibold">{title}</h2>
+            {description ? <p className="text-fg-muted text-xs">{description}</p> : null}
+          </div>
+        </div>
+        {actions}
+      </header>
+      <div className="p-5">{children}</div>
     </section>
+  );
+}
+
+/** The short line between two blocks. */
+function Joint() {
+  return <div aria-hidden="true" className="bg-line-strong mx-auto -my-2 h-4 w-px" />;
+}
+
+function Connector({ word }: { word: string }) {
+  return (
+    <p className="text-fg-muted my-1 pl-3 text-xs font-semibold tracking-wide uppercase">{word}</p>
+  );
+}
+
+function AddMenu({
+  label,
+  options,
+  disabled,
+  onAdd,
+}: {
+  label: string;
+  options: { value: string; label: string }[];
+  disabled: boolean;
+  onAdd: (value: string) => void;
+}) {
+  return (
+    <Menu
+      align="end"
+      trigger={
+        <button
+          type="button"
+          disabled={disabled || options.length === 0}
+          className={buttonClasses({ variant: "secondary", size: "sm" })}
+        >
+          <Plus aria-hidden="true" />
+          {label}
+        </button>
+      }
+    >
+      {options.map((option) => (
+        <MenuItem key={option.value} onClick={() => onAdd(option.value)}>
+          {option.label}
+        </MenuItem>
+      ))}
+    </Menu>
   );
 }
 
 function Item({
   title,
+  number,
   onRemove,
+  onMoveUp,
+  onMoveDown,
   children,
 }: {
   title: string;
+  number?: number;
   onRemove: () => void;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
   children: ReactNode;
 }) {
   return (
-    <fieldset className="border-line space-y-3 rounded border p-3">
-      <div className="flex items-center justify-between">
-        <legend className="font-medium">{title}</legend>
-        <Button variant="secondary" aria-label={`Remove: ${title}`} onClick={onRemove}>
-          Remove
-        </Button>
+    <fieldset className="border-line bg-surface-raised space-y-3 rounded-lg border p-3">
+      <div className="flex items-center justify-between gap-2">
+        <legend className="flex items-center gap-2 text-sm font-medium">
+          {number ? (
+            <span
+              aria-hidden="true"
+              className="bg-fg text-surface flex size-5 items-center justify-center rounded-full text-xs tabular-nums"
+            >
+              {number}
+            </span>
+          ) : null}
+          {title}
+        </legend>
+        <div className="flex items-center gap-1">
+          {onMoveUp || onMoveDown ? (
+            <>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Move up: ${title}`}
+                disabled={!onMoveUp}
+                onClick={onMoveUp}
+              >
+                <ArrowUp aria-hidden="true" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Move down: ${title}`}
+                disabled={!onMoveDown}
+                onClick={onMoveDown}
+              >
+                <ArrowDown aria-hidden="true" />
+              </Button>
+            </>
+          ) : null}
+          <Button variant="ghost" size="icon-sm" aria-label={`Remove: ${title}`} onClick={onRemove}>
+            <X aria-hidden="true" />
+          </Button>
+        </div>
       </div>
       {children}
     </fieldset>
@@ -351,7 +528,7 @@ function TextArea({
         maxLength={maxLength}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="border-line-strong mt-1 w-full rounded border px-3 py-2 font-normal"
+        className="border-line-strong bg-surface mt-1 w-full rounded-md border px-3 py-2 font-normal"
         rows={3}
       />
     </label>
@@ -607,7 +784,7 @@ function ActionFields({
                     .filter(Boolean),
                 })
               }
-              className="border-line-strong mt-1 w-full rounded border px-3 py-2 font-normal"
+              className="border-line-strong bg-surface mt-1 w-full rounded-md border px-3 py-2 font-normal"
               rows={3}
             />
           </label>

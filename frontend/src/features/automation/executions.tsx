@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { Button, FormError, SelectField } from "@/components/ui/form";
+import { Button, SelectField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import { useExecutions, type Execution, type ExecutionStatus } from "@/features/automation/api";
 import { ACTION_LABELS, REASON_LABELS, TRIGGER_LABELS } from "@/features/automation/rule-form";
 import { AutomationNav, Badge } from "@/features/automation/shared";
@@ -67,7 +68,7 @@ function Log({ organizationId }: { organizationId: string }) {
       </SelectField>
 
       {executions.isPending ? <Loading /> : null}
-      <FormError error={executions.error} />
+      {executions.isError ? <QueryError query={executions} what="the run log" /> : null}
       {executions.data && executions.data.items.length === 0 ? (
         <p className="text-fg-muted text-sm">No runs yet.</p>
       ) : null}

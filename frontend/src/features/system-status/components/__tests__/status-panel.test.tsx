@@ -27,11 +27,12 @@ describe("StatusPanel", () => {
     renderPanel();
     expect(await screen.findByText("All systems operational")).toBeInTheDocument();
     expect(screen.getByText("Queue (Redis)")).toBeInTheDocument();
+    expect(screen.getByText(/Last checked at/)).toBeInTheDocument();
   });
 
   it("shows a degraded state when the backend reports 503", async () => {
     respondWith(503, { status: "error", checks: { database: "ok", redis: "error" } });
     renderPanel();
-    expect(await screen.findByText("Degraded")).toBeInTheDocument();
+    expect(await screen.findByText("Some systems are down")).toBeInTheDocument();
   });
 });

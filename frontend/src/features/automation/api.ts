@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch, type Schemas } from "@/lib/api/client";
+import { useOptimisticMutation } from "@/lib/query/optimistic";
 
 export type Rule = Schemas["RuleRead"];
 export type RuleCreate = Schemas["RuleCreate"];
@@ -68,6 +69,59 @@ export function useRuleMutations(organizationId: string) {
           json: { rule_ids: ruleIds },
         }),
       onSuccess: refresh,
+    }),
+  };
+}
+
+/** Apply the new order to a cached rule list: priorities follow the order of `ruleIds`. */
+export function reorderRules(data: unknown, ruleIds: readonly string[]): unknown {
+  if (!Array.isArray(data)) return data;
+  const rank = new Map(ruleIds.map((id, index) => [id, index + 1]));
+  return (data as Rule[]).map((rule) => {
+    const priority = rank.get(rule.id);
+    return priority === undefined ? rule : { ...rule, priority };
+  });
+}
+
+/** Turn one cached rule on or off. */
+export function setRuleEnabled(data: unknown, ruleId: string, enabled: boolean): unknown {
+  if (!Array.isArray(data)) return data;
+  return (data as Rule[]).map((rule) =>
+    rule.id === ruleId ? { ...rule, status: enabled ? "active" : "disabled" } : rule,
+  );
+}
+
+/**
+ * The rule list's quick changes, shown before the server answers (pattern B). A version
+ * conflict (409) puts the old state back and says someone else changed the rule.
+ */
+export function useRuleQuickActions(organizationId: string) {
+  const rulesKey = automationKeys.rules(organizationId);
+  const mutationKey = [organizationId, "automation", "quick"];
+  return {
+    setEnabled: useOptimisticMutation({
+      mutationKey,
+      scope: `${organizationId}-rules`,
+      mutationFn: ({ rule, enabled }: { rule: Rule; enabled: boolean }) =>
+        apiFetch<Rule>(`${base(organizationId)}/rules/${rule.id}`, {
+          method: "PATCH",
+          json: { enabled, version: rule.version },
+        }),
+      changes: ({ rule, enabled }) => [
+        { queryKey: rulesKey, update: (data) => setRuleEnabled(data, rule.id, enabled) },
+      ],
+      errorTitle: "Could not change the rule",
+    }),
+    reorder: useOptimisticMutation({
+      mutationKey,
+      scope: `${organizationId}-rules`,
+      mutationFn: (ruleIds: string[]) =>
+        apiFetch<Rule[]>(`${base(organizationId)}/rules/order`, {
+          method: "PUT",
+          json: { rule_ids: ruleIds },
+        }),
+      changes: (ruleIds) => [{ queryKey: rulesKey, update: (data) => reorderRules(data, ruleIds) }],
+      errorTitle: "Could not reorder the rules",
     }),
   };
 }

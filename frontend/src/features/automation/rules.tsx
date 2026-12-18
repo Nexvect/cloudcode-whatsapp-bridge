@@ -1,13 +1,24 @@
 "use client";
 
+import { ArrowDown, ArrowUp, Ellipsis, Pencil, Plus, Trash2, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
+import { Badge } from "@/components/ui/badge";
+import { buttonClasses } from "@/components/ui/button";
+import { cn } from "@/components/ui/cn";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Menu, MenuItem, MenuLinkItem } from "@/components/ui/menu";
+import { Switch } from "@/components/ui/switch";
+import { notifyError, toast } from "@/components/ui/toaster";
+
 import { useConfirm } from "@/components/ui/confirm";
-import { Button, FormError, Notice, SelectField, TextField } from "@/components/ui/form";
+import { Button, FormError, SelectField, TextField } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import {
   useRuleMutations,
+  useRuleQuickActions,
   useRules,
   useRuleTest,
   type Rule,
@@ -22,7 +33,7 @@ import {
   TRIGGER_LABELS,
   type Names,
 } from "@/features/automation/rule-form";
-import { AutomationNav, Badge, Checkbox, useNames } from "@/features/automation/shared";
+import { AutomationNav, Checkbox, useNames } from "@/features/automation/shared";
 import { RequirePermission } from "@/features/settings/require-permission";
 import { useAuth } from "@/lib/auth/auth-provider";
 
@@ -39,31 +50,17 @@ function Rules({ organizationId }: { organizationId: string }) {
   const canManage = can("automation.manage");
   const rules = useRules(organizationId);
   const names = useNames(organizationId);
-  const mutations = useRuleMutations(organizationId);
+  const { remove } = useRuleMutations(organizationId);
+  const quick = useRuleQuickActions(organizationId);
   const confirm = useConfirm();
-  const [notice, setNotice] = useState<string | null>(null);
 
   const ordered = [...(rules.data ?? [])].sort((a, b) => a.priority - b.priority);
   const ids = ordered.map((rule) => rule.id);
-  const busy =
-    mutations.reorder.isPending || mutations.update.isPending || mutations.remove.isPending;
-  const error = mutations.reorder.error ?? mutations.update.error ?? mutations.remove.error;
+  // The rule whose on/off change is on its way: its switch waits, so a second flip cannot
+  // reach the server with an old version.
+  const toggling = quick.setEnabled.isPending ? quick.setEnabled.variables?.rule.id : undefined;
 
-  const move = (index: number, delta: number) => {
-    setNotice(null);
-    mutations.reorder.mutate(moveRule(ids, index, delta));
-  };
-  const toggle = (rule: Rule) => {
-    setNotice(null);
-    mutations.update.mutate(
-      { ruleId: rule.id, body: { enabled: rule.status !== "active", version: rule.version } },
-      {
-        onSuccess: (saved) =>
-          setNotice(`${saved.name} is ${saved.status === "active" ? "on" : "off"}.`),
-      },
-    );
-  };
-  const remove = async (rule: Rule) => {
+  const deleteRule = async (rule: Rule) => {
     const ok = await confirm({
       title: `Delete the rule “${rule.name}”?`,
       description: "It stops running straight away. Its run log stays.",
@@ -71,95 +68,134 @@ function Rules({ organizationId }: { organizationId: string }) {
       tone: "danger",
     });
     if (!ok) return;
-    setNotice(null);
-    mutations.remove.mutate(rule.id, { onSuccess: () => setNotice(`${rule.name} was deleted.`) });
+    remove.mutate(rule.id, {
+      onSuccess: () => toast.success(`${rule.name} was deleted.`),
+      onError: (error) => notifyError(error, "Could not delete the rule"),
+    });
   };
 
   return (
     <div className="max-w-5xl space-y-6">
-      <PageHeader title="Automations">
+      <PageHeader
+        title="Automations"
+        description="Rules are checked from top to bottom on each customer message. The first live rule that matches acts, and the rest are skipped. Rules in dry run only record what they would do."
+      >
         {canManage ? (
-          <Link
-            href="/automations/edit/"
-            className="bg-accent text-on-accent hover:bg-accent-hover inline-flex h-9 items-center rounded-md px-3 text-sm font-medium shadow-xs transition-colors"
-          >
+          <Link href="/automations/edit/" className={buttonClasses()}>
+            <Plus aria-hidden="true" />
             New rule
           </Link>
         ) : null}
       </PageHeader>
       <AutomationNav current="/automations/" />
-      <p className="text-fg-muted text-sm">
-        Rules are checked from top to bottom on each customer message. The first live rule that
-        matches acts, and the rest are skipped. Rules in dry run only record what they would do.
-      </p>
 
-      <FormError error={error} />
-      {notice ? <Notice>{notice}</Notice> : null}
-
-      {rules.isPending ? <Loading /> : null}
-      <FormError error={rules.error} />
-      {rules.data && ordered.length === 0 ? (
-        <p className="border-line-strong text-fg-muted rounded border border-dashed p-6 text-sm">
-          No rules yet. {canManage ? "Add one to answer or route conversations automatically." : ""}
-        </p>
-      ) : null}
-
-      <ol className="space-y-3">
-        {ordered.map((rule, index) => (
-          <li key={rule.id} className="border-line rounded border p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="space-y-1">
-                <p className="font-medium">
-                  {index + 1}. {rule.name}{" "}
-                  <Badge tone={rule.status === "active" ? "green" : "gray"}>
-                    {rule.status === "active" ? "On" : "Off"}
-                  </Badge>{" "}
-                  {rule.dry_run ? <Badge tone="amber">Dry run</Badge> : null}
-                </p>
-                <p className="text-fg-muted text-sm">
-                  {TRIGGER_LABELS[rule.trigger]}
-                  {rule.trigger === "no_reply" && rule.no_reply_minutes
-                    ? ` (${rule.no_reply_minutes} min)`
-                    : ""}
-                </p>
-                <RuleSummary rule={rule} names={names} />
-              </div>
-              {canManage ? (
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="secondary"
-                    aria-label={`Move ${rule.name} up`}
-                    disabled={busy || index === 0}
-                    onClick={() => move(index, -1)}
+      {rules.isPending ? (
+        <Loading label="Loading rules…" />
+      ) : rules.isError ? (
+        <QueryError query={rules} what="rules" />
+      ) : ordered.length === 0 ? (
+        <EmptyState
+          icon={Workflow}
+          title="No rules yet"
+          action={
+            canManage ? (
+              <Link href="/automations/edit/" className={buttonClasses({ variant: "secondary" })}>
+                Add a rule
+              </Link>
+            ) : undefined
+          }
+        >
+          {canManage
+            ? "Add one to answer or route conversations automatically."
+            : "An administrator can add rules that answer or route conversations."}
+        </EmptyState>
+      ) : (
+        <ol className="space-y-3">
+          {ordered.map((rule, index) => {
+            const on = rule.status === "active";
+            return (
+              <li
+                key={rule.id}
+                className={cn(
+                  "border-line bg-surface rounded-xl border p-4 shadow-xs transition-opacity",
+                  !on && "opacity-80",
+                )}
+              >
+                <div className="flex flex-wrap items-start gap-4">
+                  <span
+                    aria-hidden="true"
+                    className="bg-muted text-fg-secondary flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums"
                   >
-                    Up
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    aria-label={`Move ${rule.name} down`}
-                    disabled={busy || index === ordered.length - 1}
-                    onClick={() => move(index, 1)}
-                  >
-                    Down
-                  </Button>
-                  <Button variant="secondary" disabled={busy} onClick={() => toggle(rule)}>
-                    {rule.status === "active" ? "Turn off" : "Turn on"}
-                  </Button>
-                  <Link
-                    href={`/automations/edit/?id=${rule.id}`}
-                    className="border-line-strong rounded border px-3 py-2 text-sm font-medium"
-                  >
-                    Edit
-                  </Link>
-                  <Button variant="danger" disabled={busy} onClick={() => remove(rule)}>
-                    Delete
-                  </Button>
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <p className="text-fg flex flex-wrap items-center gap-2 font-medium">
+                      <span>
+                        <span className="sr-only">{index + 1}. </span>
+                        {rule.name}
+                      </span>
+                      <Badge tone={on ? "success" : "neutral"} dot>
+                        {on ? "On" : "Off"}
+                      </Badge>
+                      {rule.dry_run ? <Badge tone="warning">Dry run</Badge> : null}
+                    </p>
+                    <RuleSummary rule={rule} names={names} />
+                  </div>
+                  {canManage ? (
+                    <div className="flex items-center gap-1">
+                      <Switch
+                        checked={on}
+                        disabled={toggling === rule.id}
+                        aria-label={`${rule.name} on`}
+                        onCheckedChange={(enabled) => quick.setEnabled.mutate({ rule, enabled })}
+                        className="mr-2"
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Move ${rule.name} up`}
+                        disabled={index === 0}
+                        onClick={() => quick.reorder.mutate(moveRule(ids, index, -1))}
+                      >
+                        <ArrowUp aria-hidden="true" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Move ${rule.name} down`}
+                        disabled={index === ordered.length - 1}
+                        onClick={() => quick.reorder.mutate(moveRule(ids, index, 1))}
+                      >
+                        <ArrowDown aria-hidden="true" />
+                      </Button>
+                      <Menu
+                        trigger={
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`More for ${rule.name}`}
+                          >
+                            <Ellipsis aria-hidden="true" />
+                          </Button>
+                        }
+                      >
+                        <MenuLinkItem render={<Link href={`/automations/edit/?id=${rule.id}`} />}>
+                          <Pencil aria-hidden="true" />
+                          Edit
+                        </MenuLinkItem>
+                        <MenuItem tone="danger" onClick={() => void deleteRule(rule)}>
+                          <Trash2 aria-hidden="true" />
+                          Delete
+                        </MenuItem>
+                      </Menu>
+                    </div>
+                  ) : null}
                 </div>
-              ) : null}
-            </div>
-          </li>
-        ))}
-      </ol>
+              </li>
+            );
+          })}
+        </ol>
+      )}
 
       <TestPanel organizationId={organizationId} rules={ordered} names={names} />
     </div>
@@ -169,18 +205,23 @@ function Rules({ organizationId }: { organizationId: string }) {
 function RuleSummary({ rule, names }: { rule: Rule; names: Names }) {
   const conditions = rule.definition.conditions ?? [];
   return (
-    <div className="text-sm">
-      <p>
-        <span className="text-fg-muted">When: </span>
+    <dl className="text-fg-secondary grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
+      <dt className="text-fg-muted">When</dt>
+      <dd>
+        {TRIGGER_LABELS[rule.trigger]}
+        {rule.trigger === "no_reply" && rule.no_reply_minutes
+          ? ` (${rule.no_reply_minutes} min)`
+          : ""}
+      </dd>
+      <dt className="text-fg-muted">If</dt>
+      <dd>
         {conditions.length === 0
           ? "always"
           : conditions.map((condition) => describeCondition(condition, names)).join("; ")}
-      </p>
-      <p>
-        <span className="text-fg-muted">Then: </span>
-        {rule.definition.actions.map((action) => describeAction(action, names)).join("; ")}
-      </p>
-    </div>
+      </dd>
+      <dt className="text-fg-muted">Then</dt>
+      <dd>{rule.definition.actions.map((action) => describeAction(action, names)).join("; ")}</dd>
+    </dl>
   );
 }
 

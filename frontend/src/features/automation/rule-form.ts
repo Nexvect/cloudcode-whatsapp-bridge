@@ -33,6 +33,49 @@ export const ACTION_LABELS: Record<ActionType, string> = {
   notify: "Notify people",
 };
 
+/** What one run of the trigger is about, for sentences like "acts on every message". */
+export function triggerNoun(trigger: Trigger): string {
+  return trigger === "message_received"
+    ? "message"
+    : trigger === "no_reply"
+      ? "wait without a reply"
+      : "conversation";
+}
+
+const TRIGGER_PHRASES: Record<Trigger, string> = {
+  message_received: "When a customer sends a message",
+  conversation_opened: "When a new conversation starts",
+  conversation_reopened: "When a resolved conversation is reopened",
+  no_reply: "When a customer waits without a reply",
+};
+
+/** The rule in one plain sentence, e.g. "When a customer sends a message and 2 conditions hold, do 1 thing." */
+export function describeRule({
+  trigger,
+  noReplyMinutes,
+  conditions,
+  actions,
+}: {
+  trigger: Trigger;
+  noReplyMinutes: number | null;
+  conditions: number;
+  actions: number;
+}): string {
+  let when = TRIGGER_PHRASES[trigger];
+  if (trigger === "no_reply" && noReplyMinutes) {
+    when += ` for ${noReplyMinutes} minute${noReplyMinutes === 1 ? "" : "s"}`;
+  }
+  const ifPart =
+    conditions === 0
+      ? ""
+      : conditions === 1
+        ? " and its condition holds"
+        : ` and all ${conditions} conditions hold`;
+  const thenPart =
+    actions === 0 ? "do nothing yet" : `do ${actions} thing${actions === 1 ? "" : "s"}`;
+  return `${when}${ifPart}, ${thenPart}.`;
+}
+
 /** These read the customer's message, so a "no reply" rule cannot use them. */
 const MESSAGE_CONDITIONS: ReadonlySet<ConditionType> = new Set([
   "keywords",

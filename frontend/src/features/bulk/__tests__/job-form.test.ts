@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { Job } from "@/features/bulk/api";
 import {
+  audienceProblems,
+  detailsProblems,
+  messageProblems,
   bodyPlaceholderCount,
   emptyForm,
   fillBody,
@@ -81,6 +84,23 @@ describe("job form", () => {
       "Pick a template.",
       "The template has 2 variables, and the job fills 1.",
       "Variable 1 needs its text.",
+    ]);
+  });
+});
+
+describe("problems per step", () => {
+  it("splits the form's problems by the step that can fix them", () => {
+    const form = { ...emptyForm(), audienceMode: "tags" as const };
+    expect(detailsProblems(form)).toEqual(["Give the job a name."]);
+    expect(messageProblems(form, null)).toEqual([
+      "Pick the number to send from.",
+      "Pick a template.",
+    ]);
+    expect(audienceProblems(form)).toEqual(["Pick at least one tag."]);
+    expect(formProblems(form, null)).toEqual([
+      ...detailsProblems(form),
+      ...messageProblems(form, null),
+      ...audienceProblems(form),
     ]);
   });
 });

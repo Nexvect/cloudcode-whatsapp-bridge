@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm";
 import { Button, FormError, Notice } from "@/components/ui/form";
 import { Loading, PageHeader } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/query-error";
 import {
   useContactMutations,
   useDuplicates,
@@ -48,7 +49,7 @@ function DuplicateGroups({ organizationId }: { organizationId: string }) {
       {groups.isPending ? (
         <Loading />
       ) : groups.isError ? (
-        <FormError error={groups.error} />
+        <QueryError query={groups} what="duplicates" />
       ) : groups.data.length === 0 ? (
         <EmptyState>No likely duplicates found.</EmptyState>
       ) : (
