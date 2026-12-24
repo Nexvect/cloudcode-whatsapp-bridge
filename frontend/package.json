@@ -14,10 +14,10 @@
     "gen:api": "openapi-typescript openapi.json -o src/lib/api/schema.gen.ts"
   },
   "dependencies": {
-    "@base-ui/react": "1.9.0",
+    "@base-ui/react": "1.10.0",
     "@fontsource-variable/inter": "5.3.2",
-    "@tanstack/react-query": "^5.108.7",
-    "@tanstack/react-virtual": "^3.15.3",
+    "@tanstack/react-query": "^5.108.9",
+    "@tanstack/react-virtual": "^3.15.4",
     "lucide-react": "1.94.0",
     "next": "16.5.3",
     "react": "19.3.1",
@@ -25,11 +25,11 @@
     "sonner": "2.0.8"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/turbopack": "4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@types/node": "^20",
+    "@types/node": "^26",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.1",
@@ -40,8 +40,8 @@
     "openapi-typescript": "^7.13.0",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "tailwindcss": "4.3.3",
-    "typescript": "^5",
+    "tailwindcss": "4.3.5",
+    "typescript": "^7",
     "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@10.28.0",
